@@ -4,8 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.ruoyi.blog_article.domain.BlogFrontVO;
-import com.ruoyi.blog_article.mapper.BlogFrontMapper;
+import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.mapper.BlogArticleMapper;
 import com.ruoyi.blog_comment.domain.BlogFrontComment;
 import com.ruoyi.blog_comment.mapper.BlogCommentFrontMapper;
 import com.ruoyi.blog_comment.service.IBlogFrontCommentService;
@@ -31,7 +31,7 @@ public class BlogFrontCommentServiceImpl extends ServiceImpl<BlogCommentFrontMap
     // URL处理工具
     private final BlogUrlUtils blogUrlUtils;
     //文章相关表
-    private final BlogFrontMapper frontMapper;
+    private final BlogArticleMapper blogArticleMapper;
 
     /**
      * 获取评论分页列表（包含子评论预览）
@@ -69,8 +69,8 @@ public class BlogFrontCommentServiceImpl extends ServiceImpl<BlogCommentFrontMap
      */
     @Override
     public Long getTotalCommentCount(Long articleId){
-        BlogFrontVO vo = frontMapper.selectById(articleId);
-        return vo != null ? vo.getCommentCount() : 0L;
+        BlogArticle article = blogArticleMapper.selectById(articleId);
+        return article != null ? article.getCommentCount() : 0L;
     }
     /**
      * 发表评论
@@ -189,12 +189,12 @@ public class BlogFrontCommentServiceImpl extends ServiceImpl<BlogCommentFrontMap
                 .count();
 
         // 更新文章的评论数
-        UpdateWrapper<BlogFrontVO> wrapper = new UpdateWrapper<>();
+        UpdateWrapper<BlogArticle> wrapper = new UpdateWrapper<>();
         wrapper.eq("id", articleId)
                 .set("comment_count", commentCount)
                 .setSql("update_time = now()");
 
-        frontMapper.update(null, wrapper);
+        blogArticleMapper.update(null, wrapper);
     }
 
     /**

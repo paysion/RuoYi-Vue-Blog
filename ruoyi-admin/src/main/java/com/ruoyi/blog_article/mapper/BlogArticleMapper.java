@@ -1,68 +1,53 @@
 package com.ruoyi.blog_article.mapper;
 
-import java.util.List;
-
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import java.util.List;
+import java.util.Map;
 
-/**
- * 博客文章Mapper接口
- *
- * @author ruoyi
- * @date 2026-04-07
- */
 @Mapper
-public interface BlogArticleMapper {
+public interface BlogArticleMapper extends BaseMapper<BlogArticle> {
 
-    // ==================== 若依自动生成的方法（保留） ====================
+    // ==================== 若依 XML 方法（BlogArticleMapper.xml） ====================
+    BlogArticle selectBlogArticleById(Long id);
+    List<BlogArticle> selectBlogArticleList(BlogArticle blogArticle);
+    int insertBlogArticle(BlogArticle blogArticle);
+    int updateBlogArticle(BlogArticle blogArticle);
+    int deleteBlogArticleById(Long id);
+    int deleteBlogArticleByIds(Long[] ids);
 
-    /**
-     * 查询博客文章
-     *
-     * @param id 博客文章主键
-     * @return 博客文章
-     */
-    public BlogArticle selectBlogArticleById(Long id);
+    // ==================== 注解方法（原 BlogFrontMapper） ====================
+    @Select("<script>" +
+            "SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
+            "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
+            "WHERE a.del_flag = '0' " +
+            "<if test='status != null'> AND a.status = 0 </if>" +
+            "<if test='category != null'> AND a.category = #{category} </if>" +
+            "ORDER BY a.create_time DESC" +
+            "</script>")
+    IPage<BlogArticle> selectArticlePage(IPage<BlogArticle> page, @Param("status") String status, @Param("category") String category);
 
-    /**
-     * 查询博客文章列表
-     *
-     * @param blogArticle 博客文章
-     * @return 博客文章集合
-     */
-    public List<BlogArticle> selectBlogArticleList(BlogArticle blogArticle);
+    @Select("<script>" +
+            "SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
+            "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
+            "WHERE a.del_flag = '0' AND a.user_id = #{userId} " +
+            "<if test='status != null'> AND a.status = #{status} </if>" +
+            "ORDER BY a.create_time DESC" +
+            "</script>")
+    IPage<BlogArticle> selectUserArticles(IPage<BlogArticle> page, @Param("userId") Long userId, @Param("status") String status);
 
-    /**
-     * 新增博客文章
-     *
-     * @param blogArticle 博客文章
-     * @return 结果
-     */
-    public int insertBlogArticle(BlogArticle blogArticle);
+    @Select("SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
+            "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
+            "WHERE a.id = #{id} AND a.del_flag = '0'")
+    BlogArticle selectArticleWithAuthor(@Param("id") Long id);
 
-    /**
-     * 修改博客文章
-     *
-     * @param blogArticle 博客文章
-     * @return 结果
-     */
-    public int updateBlogArticle(BlogArticle blogArticle);
-
-    /**
-     * 删除博客文章
-     *
-     * @param id 博客文章主键
-     * @return 结果
-     */
-    public int deleteBlogArticleById(Long id);
-
-    /**
-     * 批量删除博客文章
-     *
-     * @param ids 需要删除的数据主键集合
-     * @return 结果
-     */
-    public int deleteBlogArticleByIds(Long[] ids);
-
-
+    @Select("SELECT COUNT(*) as total_count, SUM(view_count) as total_view, " +
+            "SUM(like_count) as total_like, " +
+            "SUM(CASE WHEN status = '1' THEN 1 ELSE 0 END) as draft_count " +
+            "FROM blog_article WHERE user_id = #{userId}")
+    Map<String, Object> selectStatistics(@Param("userId") Long userId);
 }

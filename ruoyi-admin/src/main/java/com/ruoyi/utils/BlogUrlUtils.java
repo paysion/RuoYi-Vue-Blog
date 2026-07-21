@@ -1,7 +1,6 @@
 package com.ruoyi.utils;
 
 import com.ruoyi.blog_article.domain.BlogArticle;
-import com.ruoyi.blog_article.domain.BlogFrontVO;
 import com.ruoyi.blog_comment.domain.BlogFrontComment;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -11,33 +10,15 @@ import org.springframework.stereotype.Component;
 public class BlogUrlUtils {
     @Value("${ruoyi.domain}")
     private String domain;
-    /**
-     * 统一处理 URL 拼接
-     */
-    public void processUrls(BlogFrontVO article) {
-        if (article == null) return;
 
-        // 处理封面图
+    public void processUrls(BlogArticle article) {
+        if (article == null) return;
         if (article.getCover() != null && !article.getCover().startsWith("http")) {
             article.setCover(domain + article.getCover());
         }
-
-        // 处理作者头像
         if (article.getAuthorAvatar() != null && !article.getAuthorAvatar().startsWith("http")) {
             article.setAuthorAvatar(domain + article.getAuthorAvatar());
         }
-    }
-    /**
-     * 统一处理 URL 拼接
-     */
-    public void processUrlsMB(BlogArticle article) {
-        if (article == null) return;
-
-        // 处理封面图
-        if (article.getCover() != null && !article.getCover().startsWith("http")) {
-            article.setCover(domain + article.getCover());
-        }
-
     }
     /**
      * 统一处理 URL 拼接（评论头像）

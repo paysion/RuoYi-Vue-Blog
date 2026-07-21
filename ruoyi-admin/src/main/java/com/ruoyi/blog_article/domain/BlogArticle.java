@@ -1,11 +1,12 @@
 package com.ruoyi.blog_article.domain;
 
 import com.baomidou.mybatisplus.annotation.*;
-import lombok.Data;
-import org.apache.commons.lang3.builder.ToStringBuilder;
-import org.apache.commons.lang3.builder.ToStringStyle;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import lombok.Data;
+import org.hibernate.validator.constraints.Length;
 
 import java.util.Date;
 
@@ -27,14 +28,19 @@ public class BlogArticle extends BaseEntity
 
     /** 文章标题 */
     @Excel(name = "文章标题")
+    @NotBlank(message = "文章标题不能为空")
+    @Length(min = 1, max = 100, message = "文章标题长度必须在1-100字符之间")
     private String title;
 
     /** 文章摘要 */
     @Excel(name = "文章摘要")
+    @Length(max = 500, message = "文章摘要长度不能超过500字符")
     private String summary;
 
     /** 文章内容 */
     @Excel(name = "文章内容")
+    @NotBlank(message = "文章内容不能为空")
+    @Length(min = 10, max = 100000, message = "文章内容长度必须在10-100000字符之间")
     private String content;
 
     /** 封面图片 */
@@ -43,6 +49,7 @@ public class BlogArticle extends BaseEntity
 
     /** 分类（frontend/backend/life） */
     @Excel(name = "分类", readConverterExp = "f=rontend/backend/life")
+    @NotBlank(message = "请选择文章分类")
     private String category;
 
     /** 分类名称 */
@@ -81,24 +88,11 @@ public class BlogArticle extends BaseEntity
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
-    @Override
-    public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
-                .append("id", getId())
-                .append("title", getTitle())
-                .append("summary", getSummary())
-                .append("content", getContent())
-                .append("cover", getCover())
-                .append("category", getCategory())
-                .append("categoryName", getCategoryName())
-                .append("viewCount", getViewCount())
-                .append("likeCount", getLikeCount())
-                .append("commentCount", getCommentCount())
-                .append("userId", getUserId())
-                .append("status", getStatus())
-                .append("createTime", getCreateTime())
-                .append("updateTime", getUpdateTime())
-                .append("delFlag", getDelFlag())
-                .toString();
-    }
+    /** 作者昵称（非数据库字段） */
+    @TableField(exist = false)
+    private String authorName;
+
+    /** 作者头像（非数据库字段） */
+    @TableField(exist = false)
+    private String authorAvatar;
 }

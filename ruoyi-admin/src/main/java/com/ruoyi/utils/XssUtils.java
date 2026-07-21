@@ -1,33 +1,26 @@
 package com.ruoyi.utils;
 
-import com.ruoyi.blog_article.domain.BlogFrontVO;
+import com.ruoyi.blog_article.domain.BlogArticle;
 import org.springframework.stereotype.Component;
 
-@Component  // 确保能被注入
+@Component
 public class XssUtils {
 
-    /**
-     * 转义单个字符串
-     */
     public String escape(String input) {
         if (input == null) return null;
         return input
+                .replace("&", "&amp;")
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
-                .replace("&", "&amp;")
                 .replace("\"", "&quot;")
                 .replace("'", "&#x27;");
     }
 
-    /**
-     * 转义整个 BlogFrontVO 对象
-     */
-    public void escape(BlogFrontVO article) {
+    public void escape(BlogArticle article) {
         if (article == null) return;
-
         article.setTitle(escape(article.getTitle()));
         article.setSummary(escape(article.getSummary()));
-        article.setContent(escape(article.getContent()));
+        // 文章内容不转义，保留富文本 HTML 标签
         article.setCategory(escape(article.getCategory()));
         article.setCategoryName(escape(article.getCategoryName()));
     }

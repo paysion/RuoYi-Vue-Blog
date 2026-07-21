@@ -1,64 +1,31 @@
 package com.ruoyi.blog_article.service;
 
-import java.util.List;
-
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import org.springframework.web.multipart.MultipartFile;
+import java.util.List;
+import java.util.Map;
 
-/**
- * 博客文章Service接口
- *
- * @author ruoyi
- * @date 2026-04-07
- */
-public interface IBlogArticleService
-{
-    /**
-     * 查询博客文章
-     *
-     * @param id 博客文章主键
-     * @return 博客文章
-     */
+public interface IBlogArticleService extends IService<BlogArticle> {
+
+    // ==================== 后台管理 ====================
     BlogArticle selectBlogArticleById(Long id);
-
-    /**
-     * 查询博客文章列表
-     *
-     * @param blogArticle 博客文章
-     * @return 博客文章集合
-     */
     List<BlogArticle> selectBlogArticleList(BlogArticle blogArticle);
-
-    /**
-     * 新增博客文章
-     *
-     * @param blogArticle 博客文章
-     * @return 结果
-     */
     int insertBlogArticle(BlogArticle blogArticle);
-
-    /**
-     * 修改博客文章
-     *
-     * @param blogArticle 博客文章
-     * @return 结果
-     */
     int updateBlogArticle(BlogArticle blogArticle);
-
-    /**
-     * 批量删除博客文章
-     *
-     * @param ids 需要删除的博客文章主键集合
-     * @return 结果
-     */
     int deleteBlogArticleByIds(Long[] ids);
-
-    /**
-     * 删除博客文章信息
-     *
-     * @param id 博客文章主键
-     * @return 结果
-     */
     int deleteBlogArticleById(Long id);
 
-
+    // ==================== 前端博客 ====================
+    IPage<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status);
+    BlogArticle getArticleWithAuthor(Long id);
+    Map<String, Long> getStatistics(Long id);
+    IPage<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);
+    boolean saveArticle(BlogArticle article, Long userId);
+    boolean updateArticle(BlogArticle article);
+    boolean deleteArticles(Long[] ids, Long userId);
+    void incrementViewCount(Long id);
+    boolean toggleLike(Long id);
+    String uploadImage(MultipartFile file);
 }

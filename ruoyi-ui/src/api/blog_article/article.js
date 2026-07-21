@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询博客文章列表
 export function listArticle(query) {
   return request({
-    url: '/blog_article/article/list',
+    url: '/blog/article/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listArticle(query) {
 // 查询博客文章详细
 export function getArticle(id) {
   return request({
-    url: '/blog_article/article/' + id,
+    url: '/blog/article/detail/' + id,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getArticle(id) {
 // 新增博客文章
 export function addArticle(data) {
   return request({
-    url: '/blog_article/article',
+    url: '/blog/article/save',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addArticle(data) {
 // 修改博客文章
 export function updateArticle(data) {
   return request({
-    url: '/blog_article/article',
+    url: '/blog/article/update',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateArticle(data) {
 // 删除博客文章
 export function delArticle(id) {
   return request({
-    url: '/blog_article/article/' + id,
+    url: '/blog/article/delete/' + id,
     method: 'delete'
   })
 }
