@@ -313,7 +313,7 @@ export default {
       }).catch(() => {})
     },
     handleExport() {
-      this.download('blog_article/article/export', {
+      this.download('blog/article/export', {
         ...this.queryParams
       }, `article_${new Date().getTime()}.xlsx`)
     }
