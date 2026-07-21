@@ -95,14 +95,14 @@
 
     <el-table v-loading="loading" :data="commentList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="评论ID" align="center" prop="id" />
-      <el-table-column label="文章ID" align="center" prop="articleId" />
-      <el-table-column label="用户ID" align="center" prop="userId" />
-      <el-table-column label="父评论ID" align="center" prop="parentId" />
-      <el-table-column label="回复的目标用户ID" align="center" prop="replyToUserId" />
-      <el-table-column label="评论内容" align="center" prop="content" />
-      <el-table-column label="点赞数" align="center" prop="likeCount" />
-      <el-table-column label="状态" align="center" prop="status" />
+      <el-table-column label="评论ID" align="center" prop="id" width="70" />
+      <el-table-column label="文章ID" align="center" prop="articleId" width="70" />
+      <el-table-column label="用户ID" align="center" prop="userId" width="70" />
+      <el-table-column label="父评论ID" align="center" prop="parentId" width="70" />
+      <el-table-column label="回复目标" align="center" prop="replyToUserId" width="70" />
+      <el-table-column label="评论内容" align="center" prop="content" width="250" show-overflow-tooltip />
+      <el-table-column label="点赞数" align="center" prop="likeCount" width="70" />
+      <el-table-column label="状态" align="center" prop="status" width="70" />
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template slot-scope="scope">
           <el-button

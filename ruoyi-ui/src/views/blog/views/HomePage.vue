@@ -7,6 +7,24 @@
 
     <!-- 顶部功能栏 -->
     <div class="top-bar glass-card">
+
+
+      <!-- ✅ 分类标签 - 移动端可横向滚动 -->
+      <div class="category-tabs-wrapper">
+        <div class="category-tabs">
+          <div
+            v-for="cat in categories"
+            :key="cat.id"
+            class="category-item"
+            :class="{ active: activeCategory === cat.id }"
+            @click="handleCategoryChange(cat.id)"
+          >
+            <i :class="cat.icon"></i>
+            <span>{{ cat.name }}</span>
+          </div>
+        </div>
+      </div>
+
       <div class="search-wrapper">
         <el-input
           v-model="searchKeyword"
@@ -19,22 +37,6 @@
         >
           <el-button slot="append" icon="el-icon-search" @click="handleSearch"></el-button>
         </el-input>
-      </div>
-      
-      <!-- ✅ 分类标签 - 移动端可横向滚动 -->
-      <div class="category-tabs-wrapper">
-        <div class="category-tabs">
-          <div 
-            v-for="cat in categories" 
-            :key="cat.id"
-            class="category-item"
-            :class="{ active: activeCategory === cat.id }"
-            @click="handleCategoryChange(cat.id)"
-          >
-            <i :class="cat.icon"></i>
-            <span>{{ cat.name }}</span>
-          </div>
-        </div>
       </div>
 
       <div class="view-options">
@@ -50,15 +52,15 @@
     <div class="main-content">
       <!-- 左侧文章列表 -->
       <div class="articles-section">
-        <div 
+        <div
           v-loading="loading"
           element-loading-text="加载文章中..."
           class="article-feed"
         >
           <!-- 文章卡片列表 -->
           <transition-group name="article-list" appear>
-            <ArticleCard 
-              v-for="article in articleList" 
+            <ArticleCard
+              v-for="article in articleList"
               :key="article.id"
               :article="article"
               class="glass-article"
@@ -66,21 +68,21 @@
               @like="handleLike(article)"
             />
           </transition-group>
-          
+
           <!-- 加载更多提示 -->
           <div v-if="loading && articleList.length > 0" class="loading-more glass-card">
             <i class="el-icon-loading"></i>
             <span>加载更多文章...</span>
           </div>
-          
+
           <!-- 没有更多数据 -->
           <div v-if="!hasMore && articleList.length > 0" class="no-more glass-card">
             <span>✨ 已经到底啦 ✨</span>
           </div>
-          
+
           <!-- 空状态 -->
-          <el-empty 
-            v-if="!loading && articleList.length === 0" 
+          <el-empty
+            v-if="!loading && articleList.length === 0"
             description="暂无文章，快去发布一篇吧~"
             class="glass-empty"
           >
@@ -145,7 +147,7 @@ export default {
      */
     initScrollListener() {
       this.scrollContainer = document.querySelector('.content-body')
-      
+
       if (this.scrollContainer) {
         this.scrollContainer.addEventListener('scroll', this.handleScroll)
       } else {
@@ -153,7 +155,7 @@ export default {
         this.scrollContainer = window
       }
     },
-    
+
     /**
      * 移除滚动监听
      */
@@ -166,15 +168,15 @@ export default {
         }
       }
     },
-    
+
     /**
      * 处理滚动事件
      */
     handleScroll() {
       if (this.loading || !this.hasMore) return
-      
+
       let scrollTop, scrollHeight, clientHeight
-      
+
       if (this.scrollContainer === window) {
         scrollTop = document.documentElement.scrollTop || document.body.scrollTop
         scrollHeight = document.documentElement.scrollHeight || document.body.scrollHeight
@@ -184,20 +186,20 @@ export default {
         scrollHeight = this.scrollContainer.scrollHeight
         clientHeight = this.scrollContainer.clientHeight
       }
-      
+
       if (scrollHeight - scrollTop - clientHeight < 100) {
         this.loadMore()
       }
     },
-    
+
     /**
      * 加载文章列表
      */
     async loadArticles() {
       if (this.loading) return
-      
+
       this.loading = true
-      
+
       try {
         const params = {
           pageNum: this.currentPage,
@@ -205,18 +207,18 @@ export default {
           category: this.activeCategory !== 'all' ? this.activeCategory : null,
           keyword: this.searchKeyword || null
         }
-        
+
         const res = await listArticle(params)
-        
+
         if (res.code === 0 || res.code === 200) {
           const data = res.rows || res.data || []
-          
+
           if (this.currentPage === 1) {
             this.articleList = data
           } else {
             this.articleList = [...this.articleList, ...data]
           }
-          
+
           this.total = res.total || 0
           this.hasMore = this.articleList.length < this.total
         }
@@ -227,7 +229,7 @@ export default {
         this.loading = false
       }
     },
-    
+
     /**
      * 加载更多
      */
@@ -236,7 +238,7 @@ export default {
       this.currentPage++
       this.loadArticles()
     },
-    
+
     /**
      * 刷新文章
      */
@@ -247,14 +249,14 @@ export default {
       this.loadArticles()
       this.$message.success('刷新成功')
     },
-    
+
     /**
      * 搜索
      */
     handleSearch() {
       this.refreshArticles()
     },
-    
+
     /**
      * 切换分类
      */
@@ -263,7 +265,7 @@ export default {
       this.activeCategory = categoryId
       this.refreshArticles()
     },
-    
+
     /**
      * 点击文章卡片
      */
@@ -277,14 +279,14 @@ export default {
         console.error('跳转失败:', error)
       }
     },
-    
+
     /**
      * 点赞文章
      */
     async handleLike(article) {
       try {
         const res = await likeArticle(article.id)
-        
+
         if (res.code === 0 || res.code === 200) {
           article.likeCount = (article.likeCount || 0) + 1
           this.$message.success('点赞成功')
@@ -306,7 +308,7 @@ export default {
   position: relative;
   padding: 20px;
   background: transparent;
-  
+
   // 玻璃态卡片基类
   .glass-card {
     background: rgba(255, 255, 255, 0.15);
@@ -317,7 +319,7 @@ export default {
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1),
                 inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
-  
+
   // 顶部功能栏
   .top-bar {
     position: sticky;
@@ -329,11 +331,11 @@ export default {
     align-items: center;
     gap: 20px;
     flex-wrap: wrap;
-    
+
     .search-wrapper {
       flex: 1;
       min-width: 280px;
-      
+
       ::v-deep .search-input {
         .el-input__inner {
           background: rgba(255, 255, 255, 0.1);
@@ -341,28 +343,28 @@ export default {
           color: #fff;
           border-radius: 30px 0 0 30px;
           backdrop-filter: blur(10px);
-          
+
           &::placeholder {
             color: rgba(255, 255, 255, 0.7);
           }
-          
+
           &:focus {
             border-color: rgba(255, 255, 255, 0.5);
             background: rgba(255, 255, 255, 0.15);
           }
         }
-        
+
         .el-input-group__append {
           background: rgba(255, 255, 255, 0.2);
           border: 1px solid rgba(255, 255, 255, 0.2);
           border-left: none;
           border-radius: 0 30px 30px 0;
-          
+
           .el-button {
             background: transparent;
             color: #fff;
             border: none;
-            
+
             &:hover {
               color: #1890ff;
             }
@@ -370,13 +372,13 @@ export default {
         }
       }
     }
-    
+
     // ✅ 分类标签外层包装 - 用于移动端横向滚动
     .category-tabs-wrapper {
       overflow-x: auto;
       overflow-y: hidden;
       -webkit-overflow-scrolling: touch;
-      
+
       // 隐藏滚动条但保留功能
       &::-webkit-scrollbar {
         display: none;
@@ -384,12 +386,12 @@ export default {
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    
+
     .category-tabs {
       display: flex;
       gap: 8px;
       padding: 2px 0;
-      
+
       .category-item {
         display: flex;
         align-items: center;
@@ -404,17 +406,17 @@ export default {
         font-size: 14px;
         white-space: nowrap;
         flex-shrink: 0;
-        
+
         i {
           font-size: 16px;
         }
-        
+
         &:hover {
           background: rgba(255, 255, 255, 0.15);
           transform: translateY(-2px);
           border-color: rgba(255, 255, 255, 0.3);
         }
-        
+
         &.active {
           background: rgba(255, 255, 255, 0.25);
           color: #fff;
@@ -423,11 +425,11 @@ export default {
         }
       }
     }
-    
+
     .view-options {
       display: flex;
       gap: 8px;
-      
+
       .option-btn {
         width: 40px;
         height: 40px;
@@ -440,11 +442,11 @@ export default {
         color: #fff;
         cursor: pointer;
         transition: all 0.3s;
-        
+
         i {
           font-size: 18px;
         }
-        
+
         &:hover {
           background: rgba(255, 255, 255, 0.2);
           transform: rotate(180deg);
@@ -453,7 +455,7 @@ export default {
       }
     }
   }
-  
+
   // 主内容区
   .main-content {
     position: relative;
@@ -462,17 +464,17 @@ export default {
     gap: 24px;
     max-width: 1600px;
     margin: 0 auto;
-    
+
     // 左侧文章区
     .articles-section {
       flex: 1;
       min-width: 0;
-      
+
       .article-feed {
         display: flex;
         flex-direction: column;
         gap: 20px;
-        
+
         .glass-article {
           background: rgba(255, 255, 255, 0.12);
           backdrop-filter: blur(20px) saturate(180%);
@@ -480,7 +482,7 @@ export default {
           border: 1px solid rgba(255, 255, 255, 0.15);
           border-radius: 24px;
           transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          
+
           &:hover {
             background: rgba(255, 255, 255, 0.18);
             border-color: rgba(255, 255, 255, 0.3);
@@ -489,60 +491,60 @@ export default {
                         inset 0 1px 0 rgba(255, 255, 255, 0.3);
           }
         }
-        
+
         // 文章列表动画
         .article-list-enter-active {
           transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        
+
         .article-list-enter {
           opacity: 0;
           transform: translateY(30px);
         }
-        
+
         .article-list-enter-to {
           opacity: 1;
           transform: translateY(0);
         }
-        
+
         .loading-more,
         .no-more {
           text-align: center;
           padding: 20px;
           color: rgba(255, 255, 255, 0.9);
-          
+
           i {
             margin-right: 8px;
             animation: rotate 1s linear infinite;
           }
         }
-        
+
         .glass-empty {
           background: rgba(255, 255, 255, 0.1);
           backdrop-filter: blur(20px);
           border-radius: 24px;
           padding: 60px 20px;
           border: 1px solid rgba(255, 255, 255, 0.15);
-          
+
           ::v-deep .el-empty__description {
             color: rgba(255, 255, 255, 0.8);
           }
         }
       }
     }
-    
+
     // 右侧音乐区
     .music-section {
       width: 360px;
       flex-shrink: 0;
-      
+
       .sticky-player {
         position: sticky;
         top: 100px;
       }
     }
   }
-  
+
   // 自定义回到顶部按钮
   ::v-deep .custom-backtop {
     .el-backtop {
@@ -550,7 +552,7 @@ export default {
       backdrop-filter: blur(10px);
       border: 1px solid rgba(255, 255, 255, 0.3);
       color: #fff;
-      
+
       &:hover {
         background: rgba(255, 255, 255, 0.3);
       }
@@ -581,35 +583,35 @@ export default {
 @media (max-width: 968px) {
   .home-page {
     padding: 16px;
-    
+
     .main-content {
       flex-direction: column;
-      
+
       .music-section {
         width: 100%;
         order: -1;
-        
+
         .sticky-player {
           position: relative;
           top: 0;
         }
       }
     }
-    
+
     .top-bar {
       padding: 12px 16px;
       flex-wrap: nowrap;
-      
+
       .search-wrapper {
         min-width: 200px;
         flex-shrink: 1;
       }
-      
+
       .category-tabs-wrapper {
         flex-shrink: 1;
         min-width: 0;
       }
-      
+
       .view-options {
         flex-shrink: 0;
       }
@@ -621,47 +623,47 @@ export default {
 @media (max-width: 768px) {
   .home-page {
     padding: 12px;
-    
+
     .top-bar {
       position: sticky;
       top: 12px;
       padding: 12px;
       flex-direction: column;
       gap: 12px;
-      
+
       .search-wrapper {
         width: 100%;
         min-width: auto;
-        
+
         ::v-deep .search-input {
           .el-input__inner {
             font-size: 14px;
             height: 40px;
             line-height: 40px;
           }
-          
+
           .el-input-group__append {
             padding: 0 12px;
-            
+
             .el-button {
               padding: 10px 12px;
             }
           }
         }
       }
-      
+
       .category-tabs-wrapper {
         width: 100%;
-        
+
         .category-tabs {
           .category-item {
             padding: 6px 14px;
             font-size: 13px;
-            
+
             i {
               font-size: 14px;
             }
-            
+
             span {
               // 超小屏时隐藏文字只显示图标
               @media (max-width: 480px) {
@@ -671,29 +673,29 @@ export default {
           }
         }
       }
-      
+
       .view-options {
         width: 100%;
         justify-content: flex-end;
-        
+
         .option-btn {
           width: 36px;
           height: 36px;
-          
+
           i {
             font-size: 16px;
           }
         }
       }
     }
-    
+
     .main-content {
       gap: 16px;
-      
+
       .articles-section {
         .article-feed {
           gap: 16px;
-          
+
           .glass-empty {
             padding: 40px 16px;
           }
@@ -707,25 +709,25 @@ export default {
 @media (max-width: 480px) {
   .home-page {
     padding: 8px;
-    
+
     .top-bar {
       top: 8px;
       padding: 10px;
       border-radius: 16px;
-      
+
       .category-tabs {
         gap: 6px;
-        
+
         .category-item {
           padding: 6px 12px;
-          
+
           i {
             margin-right: 0;
           }
         }
       }
     }
-    
+
     .main-content {
       gap: 12px;
     }

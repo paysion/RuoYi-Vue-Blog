@@ -9,8 +9,8 @@
 
     <!-- ✅ 移动端遮罩层 - 点击关闭侧边栏 -->
     <transition name="mask-fade">
-      <div 
-        v-if="isMobile && !isCollapsed" 
+      <div
+        v-if="isMobile && !isCollapsed"
         class="sidebar-mask"
         @click="toggleSidebar"
         @touchmove.prevent
@@ -19,13 +19,13 @@
 
     <!-- 左侧伸缩栏 -->
     <div class="blog-sidebar" :class="{ 'sidebar-collapsed': isCollapsed }">
-      <UserSidebar 
-        :is-collapsed="isCollapsed" 
+      <UserSidebar
+        :is-collapsed="isCollapsed"
         @toggle-sidebar="toggleSidebar"
         @menu-change="handleMenuChange"
       />
     </div>
-    
+
     <!-- 右侧内容区 -->
     <div class="blog-content">
       <!-- 顶部导航栏 -->
@@ -38,19 +38,19 @@
           </div>
           <h2>{{ currentPageTitle }}</h2>
         </div>
-        
+
         <!-- 用户操作区域 -->
         <div class="header-right">
           <!-- 通知图标 -->
           <div class="notification-icon" v-if="!isMobile">
             <i class="el-icon-bell"></i>
           </div>
-          
+
           <!-- 用户头像下拉菜单 -->
           <el-dropdown @command="handleUserCommand" trigger="click">
             <div class="user-avatar-wrapper">
-              <el-avatar 
-                :size="36" 
+              <el-avatar
+                :size="36"
                 :src="userAvatar"
                 @error="handleAvatarError"
               >
@@ -59,7 +59,7 @@
               <span class="user-name" v-if="!isMobile">{{ userName }}</span>
               <i class="el-icon-arrow-down" v-if="!isMobile"></i>
             </div>
-            
+
             <el-dropdown-menu slot="dropdown">
               <el-dropdown-item command="profile">
                 <i class="el-icon-user"></i>
@@ -77,7 +77,7 @@
           </el-dropdown>
         </div>
       </div>
-      
+
       <!-- 页面内容区 - 动态加载子页面 -->
       <div class="content-body" @click="handleContentClick">
         <transition name="fade" mode="out-in">
@@ -114,18 +114,18 @@ export default {
   },
   computed: {
     ...mapGetters(['name', 'avatar']),
-    
+
     userAvatar() {
       const baseUrl = process.env.VUE_APP_BASE_API || ''
       const avatar = this.$store.state.user.avatar
       if (!avatar) return ''
       return avatar.startsWith('http') ? avatar : baseUrl + avatar
     },
-    
+
     userName() {
       return this.$store.state.user.name || this.$store.state.user.nickName || '用户'
     },
-    
+
     userInitial() {
       const name = this.userName
       return name ? name.charAt(0).toUpperCase() : 'U'
@@ -156,7 +156,7 @@ export default {
         document.body.style.overflow = this.isCollapsed ? '' : 'hidden'
       }
     },
-    
+
     handleContentClick() {
       // ✅ 点击内容区时自动收起侧边栏（移动端）
       if (this.isMobile && !this.isCollapsed) {
@@ -164,7 +164,7 @@ export default {
         document.body.style.overflow = ''
       }
     },
-    
+
     handleMenuChange(menuKey) {
       const routes = {
         'home': '/blog/home',
@@ -175,18 +175,18 @@ export default {
         'bilibili': '/blog/bilibili',
         'runaway': '/blog/runaway'
       }
-      
+
       if (routes[menuKey]) {
         this.$router.push(routes[menuKey])
       }
-      
+
       // ✅ 移动端选择菜单后自动收起侧边栏
       if (this.isMobile) {
         this.isCollapsed = true
         document.body.style.overflow = ''
       }
     },
-    
+
     updatePageTitle(routeName) {
       const titles = {
         'BlogHome': '首页',
@@ -200,7 +200,7 @@ export default {
       }
       this.currentPageTitle = titles[routeName] || '博客'
     },
-    
+
     checkMobile() {
       this.isMobile = window.innerWidth <= 768
       // ✅ 移动端默认收起侧边栏
@@ -213,27 +213,27 @@ export default {
         document.body.style.overflow = ''
       }
     },
-    
+
     handleAvatarError(e) {
       e.target.src = ''
     },
-    
+
     handleUserCommand(command) {
       switch (command) {
         case 'profile':
           this.$router.push('/my/profile')
           break
-          
+
         case 'my-articles':
           this.$router.push('/blog/my-articles')
           break
-          
+
         case 'logout':
           this.handleLogout()
           break
       }
     },
-    
+
     async handleLogout() {
       try {
         await this.$confirm('确定要退出登录吗？', '提示', {
@@ -241,10 +241,10 @@ export default {
           cancelButtonText: '取消',
           type: 'warning'
         })
-        
+
         await this.$store.dispatch('LogOut')
         this.$message.success('退出成功')
-        
+
         setTimeout(() => {
           location.href = '/index'
         }, 500)
@@ -263,7 +263,7 @@ export default {
   width: 100vw;
   overflow: hidden;
   position: relative;
-  
+
   // ✅ 全局背景层
   .global-background {
     position: fixed;
@@ -272,7 +272,7 @@ export default {
     right: 0;
     bottom: 0;
     z-index: 0;
-    
+
     .blur-bg {
       width: 100%;
       height: 100%;
@@ -283,20 +283,20 @@ export default {
       filter: blur(8px) brightness(0.7);
       transform: scale(1.1);
     }
-    
+
     .bg-overlay {
       position: absolute;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: linear-gradient(135deg, 
-        rgba(0, 0, 0, 0.15) 0%, 
+      background: linear-gradient(135deg,
+        rgba(0, 0, 0, 0.15) 0%,
         rgba(0, 0, 0, 0.08) 100%);
       backdrop-filter: blur(2px);
     }
   }
-  
+
   // ✅ 移动端遮罩层
   .sidebar-mask {
     position: fixed;
@@ -310,7 +310,7 @@ export default {
     z-index: 999;
     cursor: pointer;
   }
-  
+
   .blog-sidebar {
     width: 260px;
     height: 100%;
@@ -320,12 +320,12 @@ export default {
     box-shadow: 2px 0 8px rgba(0, 0, 0, 0.04);
     transition: width 0.3s ease, transform 0.3s ease;
     flex-shrink: 0;
-    
+
     &.sidebar-collapsed {
       width: 80px;
     }
   }
-  
+
   .blog-content {
     flex: 1;
     height: 100%;
@@ -334,7 +334,7 @@ export default {
     overflow: hidden;
     position: relative;
     z-index: 5;
-    
+
     .content-header {
       height: 60px;
       padding: 0 24px;
@@ -346,11 +346,11 @@ export default {
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
-      
+
       .header-left {
         display: flex;
         align-items: center;
-        
+
         .mobile-menu-btn {
           display: none;
           margin-right: 16px;
@@ -358,16 +358,16 @@ export default {
           cursor: pointer;
           color: rgba(255, 255, 255, 0.9);
           transition: color 0.2s;
-          
+
           &:hover {
             color: #fff;
           }
-          
+
           &:active {
             transform: scale(0.95);
           }
         }
-        
+
         h2 {
           font-size: 20px;
           font-weight: 600;
@@ -376,33 +376,33 @@ export default {
           text-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
       }
-      
+
       .header-right {
         display: flex;
         align-items: center;
         gap: 16px;
-        
+
         .notification-icon {
           font-size: 20px;
           color: rgba(255, 255, 255, 0.9);
           cursor: pointer;
           transition: color 0.2s;
-          
+
           &:hover {
             color: #fff;
           }
         }
-        
+
         .user-avatar-wrapper {
           display: flex;
           align-items: center;
           cursor: pointer;
-          
+
           .el-avatar {
             border: 2px solid rgba(255, 255, 255, 0.8);
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
           }
-          
+
           .user-name {
             margin: 0 8px;
             font-size: 14px;
@@ -413,7 +413,7 @@ export default {
             white-space: nowrap;
             text-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
           }
-          
+
           i {
             color: rgba(255, 255, 255, 0.8);
             font-size: 12px;
@@ -421,26 +421,26 @@ export default {
         }
       }
     }
-    
+
     .content-body {
       flex: 1;
       overflow-y: auto;
       padding: 24px;
       background: transparent;
-      
+
       &::-webkit-scrollbar {
         width: 6px;
       }
-      
+
       &::-webkit-scrollbar-track {
         background: rgba(255, 255, 255, 0.1);
         border-radius: 3px;
       }
-      
+
       &::-webkit-scrollbar-thumb {
         background: rgba(255, 255, 255, 0.3);
         border-radius: 3px;
-        
+
         &:hover {
           background: rgba(255, 255, 255, 0.5);
         }
@@ -481,7 +481,7 @@ export default {
     color: #fff;
     z-index: 100;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    
+
     &:hover {
       background: rgba(255, 255, 255, 0.3) !important;
     }
@@ -498,7 +498,7 @@ export default {
       height: 100vh;
       z-index: 1000;
       box-shadow: 2px 0 20px rgba(0, 0, 0, 0.2);
-      
+
       // ✅ 收起状态完全隐藏
       &.sidebar-collapsed {
         transform: translateX(-100%);
@@ -506,20 +506,20 @@ export default {
         box-shadow: none;
       }
     }
-    
+
     .blog-content {
       .content-header {
         padding: 0 16px;
-        
+
         .header-left {
           .mobile-menu-btn {
             display: block;
           }
         }
-        
+
         .header-right {
           gap: 8px;
-          
+
           .user-avatar-wrapper {
             .user-name,
             .el-icon-arrow-down {
@@ -528,7 +528,7 @@ export default {
           }
         }
       }
-      
+
       .content-body {
         padding: 16px;
       }
@@ -541,17 +541,17 @@ export default {
   .blog-container {
     .blog-sidebar {
       width: 200px;
-      
+
       &.sidebar-collapsed {
         width: 70px;
       }
     }
-    
+
     .blog-content {
       .content-header {
         padding: 0 20px;
       }
-      
+
       .content-body {
         padding: 20px;
       }

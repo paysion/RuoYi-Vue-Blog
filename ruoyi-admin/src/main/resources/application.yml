@@ -17,13 +17,13 @@ ruoyi:
   # Linux示例: /home/ruoyi/uploadPath
   profile: D:/ruoyi/uploadPath
   # 【填写】你的服务器域名或IP
-  domain: http://localhost:8080
+  domain: http://localhost:8086
   addressEnabled: false
   captchaType: math
 
 # ==================== 服务器配置 ====================
 server:
-  port: 8080
+  port: 8086
   servlet:
     context-path: /
   tomcat:
@@ -93,7 +93,7 @@ spring:
         # 【填写】数据库用户名
         username: root
         # 【填写】数据库密码
-        password: your-password-here
+        password: 123456
       slave:
         enabled: false
         url:
@@ -134,13 +134,13 @@ spring:
   mail:
     # 【填写】邮件服务器地址
     # QQ邮箱: smtp.qq.com | 163: smtp.163.com | Gmail: smtp.gmail.com
-    host: smtp.qq.com
+    host: smtp.163.com
     # 【填写】SMTP端口（587=TLS, 465=SSL）
     port: 587
     # 【填写】发件人邮箱（完整地址）
-    username: your-email@example.com
+    username: s1543795068@163.com
     # 【填写】邮箱授权码（不是登录密码！）
-    password: your-auth-code
+    password: PPim4W6qjqGnRTHU
     default-encoding: UTF-8
     properties:
       mail:

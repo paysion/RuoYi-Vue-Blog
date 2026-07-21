@@ -183,17 +183,25 @@ const blogRouter = [
   },
 
     {
-    path: '/my/profile',  // ✅ 改成不冲突的路径
+    path: '/my/profile',
     component: () => import('@/views/blog/views/User.vue'),
     name: 'UserProfile',
-    meta: { 
+    meta: {
         title: '个人主页',
         requireAuth: true
     }
+    },
+
+  // ==================== 云烟博客独立首页 ====================
+  {
+    path: '/cloud-smoke',
+    name: 'CloudSmokeHome',
+    component: () => import('@/views/blog/views/CloudSmokeHome.vue'),
+    meta: {
+      title: '云烟博客',
+      roles: ['common']
     }
+  }
 ]
-
-
-
 
 export default blogRouter

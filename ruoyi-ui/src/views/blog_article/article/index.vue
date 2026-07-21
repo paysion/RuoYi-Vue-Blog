@@ -79,35 +79,22 @@
 
     <el-table v-loading="loading" :data="articleList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="文章ID" align="center" prop="id" width="70" />
-      
-      <!-- 文章标题：带省略号和悬停提示 -->
+      <el-table-column label="文章编号" align="center" prop="id" width="70" />
       <el-table-column label="文章标题" align="center" prop="title" width="180" show-overflow-tooltip />
-      
-      <!-- 文章摘要：带省略号和悬停提示 -->
-      <el-table-column label="文章摘要" align="center" prop="summary" width="200" show-overflow-tooltip />
-      
-      <!-- 封面图片：显示缩略图，悬停看大图 -->
+      <el-table-column label="文章摘要" align="center" prop="summary" width="220" show-overflow-tooltip />
       <el-table-column label="封面图片" align="center" prop="cover" width="100">
         <template slot-scope="scope">
-          <el-popover
-            placement="right"
-            title="封面大图"
-            trigger="hover"
-            v-if="scope.row.cover">
+          <el-popover placement="right" title="封面大图" trigger="hover" v-if="scope.row.cover">
             <img :src="scope.row.cover" style="max-width: 300px; max-height: 200px;" />
             <img slot="reference" :src="scope.row.cover" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; cursor: pointer;" />
           </el-popover>
           <span v-else>-</span>
         </template>
       </el-table-column>
-      
       <el-table-column label="分类" align="center" prop="categoryName" width="100" show-overflow-tooltip />
-      <el-table-column label="浏览量" align="center" prop="viewCount" width="80" />
-      <el-table-column label="点赞数" align="center" prop="likeCount" width="80" />
-      <el-table-column label="评论数" align="center" prop="commentCount" width="80" />
-      
-      <!-- 作者信息：显示昵称，悬停显示ID -->
+      <el-table-column label="浏览量" align="center" prop="viewCount" width="70" />
+      <el-table-column label="点赞数" align="center" prop="likeCount" width="70" />
+      <el-table-column label="评论数" align="center" prop="commentCount" width="70" />
       <el-table-column label="作者" align="center" prop="nickName" width="120" show-overflow-tooltip>
         <template slot-scope="scope">
           <el-tooltip :content="`作者ID: ${scope.row.userId}`" placement="top">
@@ -115,38 +102,20 @@
           </el-tooltip>
         </template>
       </el-table-column>
-      
-      <!-- 状态：用标签显示 -->
-      <el-table-column label="状态" align="center" prop="status" width="80">
+      <el-table-column label="状态" align="center" prop="status" width="70" />
+      <el-table-column label="创建时间" align="center" prop="createTime" width="165">
         <template slot-scope="scope">
-          <el-tag v-if="scope.row.status === '0'" type="success" size="small">发布</el-tag>
-          <el-tag v-else-if="scope.row.status === '1'" type="info" size="small">草稿</el-tag>
-          <el-tag v-else type="danger" size="small">未知</el-tag>
+          <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      
-      <el-table-column label="创建时间" align="center" prop="createTime" width="160" />
-      
-      <el-table-column label="操作" align="center" class-name="small-padding fixed-width" width="150" fixed="right">
+      <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template slot-scope="scope">
-          <el-button
-            size="mini"
-            type="text"
-            icon="el-icon-edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['blog_article:article:edit']"
-          >修改</el-button>
-          <el-button
-            size="mini"
-            type="text"
-            icon="el-icon-delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['blog_article:article:remove']"
-          >删除</el-button>
+          <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['blog_article:article:edit']">修改</el-button>
+          <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['blog_article:article:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
-    
+
     <pagination
       v-show="total>0"
       :total="total"
@@ -351,12 +320,3 @@ export default {
   }
 }
 </script>
-
-<style scoped>
-/* 表格内容省略样式 */
-.el-table .cell {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-</style>
