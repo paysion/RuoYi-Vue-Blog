@@ -1,7 +1,5 @@
 package com.ruoyi.ai_user_account.domain;
 
-import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.annotation.Version;
 import lombok.Data;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -15,7 +13,6 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * @date 2026-04-20
  */
 @Data
-@TableName("ai_user_account")
 public class AiUserAccount extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
@@ -35,7 +32,6 @@ public class AiUserAccount extends BaseEntity
     private Long totalSpent;
     /** 乐观锁版本号，每次更新+1 */
     @Excel(name = "乐观锁版本号，每次更新+1")
-    @Version
     private Long version;
 
 

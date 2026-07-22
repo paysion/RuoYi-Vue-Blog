@@ -2,7 +2,6 @@ package com.ruoyi.ai_chat.service;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.ai_chat.domain.AiPersonality;
 import com.ruoyi.common.core.domain.AjaxResult;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -13,8 +12,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * @author ruoyi
  * @date 2026-04-20
  */
-public interface IAiPersonalityService extends IService<AiPersonality>
-{
+public interface IAiPersonalityService{
     /**
      * 查询AI性格
      * 

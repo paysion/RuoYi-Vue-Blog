@@ -2,7 +2,6 @@ package com.ruoyi.ai_points_product.domain;
 
 import java.util.Date;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -17,7 +16,6 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * @date 2026-04-20
  */
 @Data
-@TableName("ai_user_purchase")
 public class AiUserPurchase extends BaseEntity
 {
     private static final long serialVersionUID = 1L;

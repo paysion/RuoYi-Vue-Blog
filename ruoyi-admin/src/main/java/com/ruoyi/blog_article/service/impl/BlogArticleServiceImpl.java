@@ -1,9 +1,7 @@
 package com.ruoyi.blog_article.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.mapper.BlogArticleMapper;
 import com.ruoyi.blog_article.service.IBlogArticleService;
@@ -21,13 +19,11 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-public class BlogArticleServiceImpl extends ServiceImpl<BlogArticleMapper, BlogArticle> implements IBlogArticleService {
+public class BlogArticleServiceImpl implements IBlogArticleService {
     @Autowired
     private BlogArticleMapper blogArticleMapper;
     @Autowired
     private BlogUrlUtils blogUrlUtils;
-
-    // ==================== 后台管理 ====================
 
     @Override
     public BlogArticle selectBlogArticleById(Long id) {
@@ -65,14 +61,12 @@ public class BlogArticleServiceImpl extends ServiceImpl<BlogArticleMapper, BlogA
         return blogArticleMapper.deleteBlogArticleById(id);
     }
 
-    // ==================== 前端博客 ====================
-
     @Override
-    public IPage<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status) {
-        Page<BlogArticle> page = new Page<>(pageNum, pageSize);
-        IPage<BlogArticle> result = blogArticleMapper.selectArticlePage(page, status, category);
-        result.getRecords().forEach(blogUrlUtils::processUrls);
-        return result;
+    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status) {
+        PageHelper.startPage(pageNum, pageSize);
+        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, category);
+        list.forEach(blogUrlUtils::processUrls);
+        return new PageInfo<>(list);
     }
 
     @Override
@@ -94,11 +88,11 @@ public class BlogArticleServiceImpl extends ServiceImpl<BlogArticleMapper, BlogA
     }
 
     @Override
-    public IPage<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status) {
-        Page<BlogArticle> page = new Page<>(pageNum, pageSize);
-        IPage<BlogArticle> result = blogArticleMapper.selectUserArticles(page, userId, status);
-        result.getRecords().forEach(blogUrlUtils::processUrls);
-        return result;
+    public PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status) {
+        PageHelper.startPage(pageNum, pageSize);
+        List<BlogArticle> list = blogArticleMapper.selectUserArticles(userId, status);
+        list.forEach(blogUrlUtils::processUrls);
+        return new PageInfo<>(list);
     }
 
     @Override
@@ -111,41 +105,37 @@ public class BlogArticleServiceImpl extends ServiceImpl<BlogArticleMapper, BlogA
         article.setCommentCount(0L);
         article.setCreateTime(new Date());
         article.setUpdateTime(new Date());
-        return this.save(article);
+        System.out.println("insert前：" + article.getId());
+
+        int i = blogArticleMapper.insertBlogArticle(article);
+
+        System.out.println("insert后：" + article.getId());
+        return i > 0;
     }
 
     @Override
     @Transactional
     public boolean updateArticle(BlogArticle article) {
         article.setUpdateTime(new Date());
-        return this.updateById(article);
+        return blogArticleMapper.updateBlogArticle(article) > 0;
     }
 
     @Override
     @Transactional
     public boolean deleteArticles(Long[] ids, Long userId) {
-        LambdaQueryWrapper<BlogArticle> wrapper = new LambdaQueryWrapper<>();
-        wrapper.in(BlogArticle::getId, ids).eq(BlogArticle::getUserId, userId);
-        return this.remove(wrapper);
+        return blogArticleMapper.softDeleteByIds(ids, userId) > 0;
     }
 
     @Override
     @Transactional
     public void incrementViewCount(Long id) {
-        BlogArticle article = this.getById(id);
-        if (article != null) {
-            article.setViewCount(article.getViewCount() + 1);
-            this.updateById(article);
-        }
+        blogArticleMapper.incrementViewCount(id);
     }
 
     @Override
     @Transactional
     public boolean toggleLike(Long id) {
-        BlogArticle article = this.getById(id);
-        if (article == null) return false;
-        article.setLikeCount(article.getLikeCount() + 1);
-        return this.updateById(article);
+        return blogArticleMapper.incrementLikeCount(id) > 0;
     }
 
     @Override

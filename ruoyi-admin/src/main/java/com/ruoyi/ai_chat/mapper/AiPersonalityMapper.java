@@ -2,9 +2,10 @@ package com.ruoyi.ai_chat.mapper;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.ai_chat.domain.AiPersonality;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 /**
  * AI性格Mapper接口
@@ -13,7 +14,7 @@ import org.apache.ibatis.annotations.Mapper;
  * @date 2026-04-20
  */
 @Mapper
-public interface AiPersonalityMapper extends BaseMapper<AiPersonality>
+public interface AiPersonalityMapper
 {
     /**
      * 查询AI性格
@@ -63,5 +64,8 @@ public interface AiPersonalityMapper extends BaseMapper<AiPersonality>
      */
     public int deleteAiPersonalityByPersonalityIds(Long[] personalityIds);
 
-
+    @Select("SELECT * FROM ai_personality WHERE user_id = #{userId} AND is_active = '1' AND status = '0' LIMIT 1")
+    AiPersonality selectActiveByUserId(@Param("userId") Long userId);
+    @Select("SELECT * FROM ai_personality WHERE user_id = 0 AND status = '0' LIMIT 1")
+    AiPersonality selectDefault();
 }

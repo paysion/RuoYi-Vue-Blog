@@ -1,20 +1,32 @@
 package com.ruoyi.blog_comment.mapper;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.blog_comment.domain.BlogFrontComment;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+import org.apache.ibatis.annotations.*;
 
 import java.util.List;
 
 @Mapper
-public interface BlogCommentFrontMapper extends BaseMapper<BlogFrontComment> {
+public interface BlogCommentFrontMapper {
 
-    /**
-     * 获取顶级评论分页（带子评论数量）
-     */
+    @Insert("INSERT INTO blog_comment(id, article_id, user_id, parent_id, reply_to_user_id, content, like_count, status, create_time, update_time) " +
+            "VALUES(#{id}, #{articleId}, #{userId}, #{parentId}, #{replyToUserId}, #{content}, #{likeCount}, #{status}, #{createTime}, #{updateTime})")
+    int insert(BlogFrontComment comment);
+
+    @Select("SELECT * FROM blog_comment WHERE id = #{id}")
+    BlogFrontComment selectById(@Param("id") String id);
+
+    @Update("UPDATE blog_comment SET like_count = #{likeCount}, status = #{status}, update_time = #{updateTime} WHERE id = #{id}")
+    int updateById(BlogFrontComment comment);
+
+    @Select("SELECT COUNT(*) FROM blog_comment WHERE article_id = #{articleId} AND parent_id = #{parentId} AND status = #{status}")
+    Long countByCondition(@Param("articleId") Long articleId, @Param("parentId") String parentId, @Param("status") String status);
+
+    @Select("SELECT COUNT(*) FROM blog_comment WHERE article_id = #{articleId} AND status != #{status}")
+    Long countByArticleIdExcludeStatus(@Param("articleId") Long articleId, @Param("status") String status);
+
+    @Update("UPDATE blog_comment SET status = #{status}, update_time = NOW() WHERE parent_id = #{parentId} AND status != '2'")
+    int updateStatusByParentId(@Param("parentId") String parentId, @Param("status") String status);
+
     @Select("SELECT c.*, u.user_name as user_name, u.avatar as user_avatar, " +
             "COALESCE(t.reply_count, 0) as reply_count " +
             "FROM blog_comment c " +
@@ -32,11 +44,6 @@ public interface BlogCommentFrontMapper extends BaseMapper<BlogFrontComment> {
                                                   @Param("offset") Integer offset,
                                                   @Param("limit") Integer limit);
 
-
-    /**
-     * 获取所有子评论（用于查看更多回复）
-     */
-    // 改名，避免与 BaseMapper 方法冲突
     @Select("SELECT c.*, u.user_name as user_name, u.avatar as user_avatar, " +
             "ru.user_name as reply_to_user_name " +
             "FROM blog_comment c " +
@@ -48,6 +55,4 @@ public interface BlogCommentFrontMapper extends BaseMapper<BlogFrontComment> {
     List<BlogFrontComment> selectChildCommentsByParentId(@Param("parentId") String parentId,
                                                          @Param("offset") int offset,
                                                          @Param("pageSize") int pageSize);
-
-
 }

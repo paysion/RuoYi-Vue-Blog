@@ -53,17 +53,16 @@
             <groupId>com.ruoyi</groupId>
             <artifactId>ruoyi-generator</artifactId>
         </dependency>
-        <!--MP-->
+        <!-- MyBatis Spring Boot Starter（禁用自动配置，由框架 MyBatisConfig 管理） -->
         <dependency>
-            <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-spring-boot4-starter</artifactId>
-            <version>3.5.15</version> <!-- 推荐使用 3.5.13 或更高版本 -->
+            <groupId>org.mybatis.spring.boot</groupId>
+            <artifactId>mybatis-spring-boot-starter</artifactId>
         </dependency>
-        <!-- MyBatis-Plus 分页插件依赖（3.5.9+ 版本必需） -->
+
+        <!-- PageHelper 分页插件 -->
         <dependency>
-            <groupId>com.baomidou</groupId>
-            <artifactId>mybatis-plus-jsqlparser</artifactId>
-            <version>3.5.15</version>  <!-- 版本号与主包保持一致 -->
+            <groupId>com.github.pagehelper</groupId>
+            <artifactId>pagehelper-spring-boot-starter</artifactId>
         </dependency>
 
 <!--  lombok-->

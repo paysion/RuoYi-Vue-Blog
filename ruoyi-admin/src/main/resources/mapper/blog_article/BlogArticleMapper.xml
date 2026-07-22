@@ -28,7 +28,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectBlogArticleList" parameterType="BlogArticle" resultMap="BlogArticleResult">
         <include refid="selectBlogArticleVo"/>
-        <where>  
+        <where>
+            del_flag = '0'
             <if test="title != null  and title != ''"> and title = #{title}</if>
             <if test="summary != null  and summary != ''"> and summary = #{summary}</if>
             <if test="content != null  and content != ''"> and content = #{content}</if>
@@ -38,14 +39,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="viewCount != null "> and view_count = #{viewCount}</if>
             <if test="likeCount != null "> and like_count = #{likeCount}</if>
             <if test="commentCount != null "> and comment_count = #{commentCount}</if>
-            <if test="userId != null "> an d user_id = #{userId}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
             <if test="status != null  and status != ''"> and status = #{status}</if>
         </where>
     </select>
-    
+
     <select id="selectBlogArticleById" parameterType="Long" resultMap="BlogArticleResult">
         <include refid="selectBlogArticleVo"/>
-        where id = #{id}
+        where id = #{id} and del_flag = '0'
     </select>
 
     <insert id="insertBlogArticle" parameterType="BlogArticle" useGeneratedKeys="true" keyProperty="id">
@@ -111,8 +112,26 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <delete id="deleteBlogArticleByIds" parameterType="String">
         delete from blog_article where id in 
-        <foreach item="id" collection="array" open="(" separator="," close=")">
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
             #{id}
         </foreach>
     </delete>
+
+    <select id="selectArticlePage" resultType="com.ruoyi.blog_article.domain.BlogArticle">
+        SELECT
+        a.*,
+        u.nick_name AS author_name,
+        u.avatar AS author_avatar
+        FROM blog_article a
+        LEFT JOIN sys_user u ON a.user_id = u.user_id
+        WHERE a.del_flag = '0'
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        <if test="category != null and category != ''">
+            AND a.category = #{category}
+        </if>
+        ORDER BY a.create_time DESC
+    </select>
+
 </mapper>

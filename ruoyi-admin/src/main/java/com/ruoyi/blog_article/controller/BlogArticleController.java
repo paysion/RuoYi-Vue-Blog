@@ -1,10 +1,11 @@
 package com.ruoyi.blog_article.controller;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.SecurityUtils;
@@ -29,7 +30,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/blog/article")
 @RequiredArgsConstructor
-public class BlogArticleController {
+public class BlogArticleController extends BaseController {
 
     @Value("${ruoyi.domain}")
     private String domain;
@@ -44,9 +45,9 @@ public class BlogArticleController {
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "5") Integer pageSize,
                            @RequestParam(required = false) String category) {
-        IPage<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, category, "0");
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, category, "0");
         AjaxResult ajax = AjaxResult.success();
-        ajax.put("rows", page.getRecords());
+        ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
         return ajax;
     }
@@ -66,9 +67,9 @@ public class BlogArticleController {
                                     @RequestParam(defaultValue = "10") Integer pageSize,
                                     @RequestParam(required = false) String status) {
         Long userId = SecurityUtils.getUserId();
-        IPage<BlogArticle> page = blogArticleService.getUserArticles(userId, pageNum, pageSize, status);
+        PageInfo<BlogArticle> page = blogArticleService.getUserArticles(userId, pageNum, pageSize, status);
         AjaxResult ajax = AjaxResult.success();
-        ajax.put("rows", page.getRecords());
+        ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
         return ajax;
     }
@@ -95,7 +96,7 @@ public class BlogArticleController {
     public AjaxResult update(@Validated @RequestBody BlogArticle article) {
         Long userId = SecurityUtils.getUserId();
         xssUtils.escape(article);
-        BlogArticle exist = blogArticleService.getById(article.getId());
+        BlogArticle exist = blogArticleService.selectBlogArticleById(article.getId());
         if (exist == null) return AjaxResult.error("文章不存在");
         if (!exist.getUserId().equals(userId)) return AjaxResult.error("无权修改他人文章");
         article.setCover(blogUrlUtils.extractRelativePath(article.getCover()));

@@ -2,7 +2,6 @@ package com.ruoyi.ai_chat.service;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.ai_chat.domain.AiChatMessage;
 import com.ruoyi.ai_chat.domain.AiChatSession;
 
@@ -12,8 +11,7 @@ import com.ruoyi.ai_chat.domain.AiChatSession;
  * @author ruoyi
  * @date 2026-04-20
  */
-public interface IAiChatSessionService extends IService<AiChatSession>
-{
+public interface IAiChatSessionService{
     /**
      * 查询AI聊天会话
      * 

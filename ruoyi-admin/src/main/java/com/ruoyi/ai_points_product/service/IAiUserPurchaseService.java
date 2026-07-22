@@ -2,7 +2,6 @@ package com.ruoyi.ai_points_product.service;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.ai_points_product.domain.AiPointsProduct;
 import com.ruoyi.ai_points_product.domain.AiUserPurchase;
 
@@ -12,8 +11,7 @@ import com.ruoyi.ai_points_product.domain.AiUserPurchase;
  * @author ruoyi
  * @date 2026-04-20
  */
-public interface IAiUserPurchaseService extends IService<AiUserPurchase>
-{
+public interface IAiUserPurchaseService{
     /**
      * 查询用户购买记录
      * 

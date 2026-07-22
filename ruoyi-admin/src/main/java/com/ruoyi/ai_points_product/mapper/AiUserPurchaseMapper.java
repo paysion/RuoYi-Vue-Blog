@@ -2,9 +2,10 @@ package com.ruoyi.ai_points_product.mapper;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.ai_points_product.domain.AiUserPurchase;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 /**
  * 用户购买记录Mapper接口
@@ -13,7 +14,7 @@ import org.apache.ibatis.annotations.Mapper;
  * @date 2026-04-20
  */
 @Mapper
-public interface AiUserPurchaseMapper extends BaseMapper<AiUserPurchase>
+public interface AiUserPurchaseMapper
 {
     /**
      * 查询用户购买记录
@@ -62,4 +63,9 @@ public interface AiUserPurchaseMapper extends BaseMapper<AiUserPurchase>
      * @return 结果
      */
     public int deleteAiUserPurchaseByPurchaseIds(Long[] purchaseIds);
+
+    @Select("SELECT * FROM ai_user_purchase WHERE user_id = #{userId} ORDER BY create_time DESC")
+    List<AiUserPurchase> selectByUserId(@Param("userId") Long userId);
+    @Select("SELECT COUNT(*) FROM ai_user_purchase WHERE user_id = #{userId} AND product_id = #{productId}")
+    Long countByUserIdAndProductId(@Param("userId") Long userId, @Param("productId") Long productId);
 }

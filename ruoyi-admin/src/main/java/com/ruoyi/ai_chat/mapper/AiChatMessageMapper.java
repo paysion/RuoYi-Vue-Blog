@@ -2,9 +2,10 @@ package com.ruoyi.ai_chat.mapper;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.ai_chat.domain.AiChatMessage;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 /**
  * AI聊天消息Mapper接口
@@ -13,7 +14,7 @@ import org.apache.ibatis.annotations.Mapper;
  * @date 2026-04-20
  */
 @Mapper
-public interface AiChatMessageMapper extends BaseMapper<AiChatMessage>
+public interface AiChatMessageMapper
 {
     /**
      * 查询AI聊天消息
@@ -63,4 +64,6 @@ public interface AiChatMessageMapper extends BaseMapper<AiChatMessage>
      */
     public int deleteAiChatMessageByMessageIds(Long[] messageIds);
 
+    @Select("SELECT * FROM ai_chat_message WHERE session_id = #{sessionId} AND user_id = #{userId} ORDER BY create_time ASC")
+    List<AiChatMessage> selectBySessionAndUser(@Param("sessionId") Long sessionId, @Param("userId") Long userId);
 }

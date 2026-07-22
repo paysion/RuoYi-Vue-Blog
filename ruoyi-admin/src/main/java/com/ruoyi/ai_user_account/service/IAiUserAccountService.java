@@ -2,7 +2,6 @@ package com.ruoyi.ai_user_account.service;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.ai_user_account.domain.AiUserAccount;
 
 /**
@@ -11,8 +10,7 @@ import com.ruoyi.ai_user_account.domain.AiUserAccount;
  * @author ruoyi
  * @date 2026-04-20
  */
-public interface IAiUserAccountService extends IService<AiUserAccount>
-{
+public interface IAiUserAccountService{
     /**
      * 查询用户积分账户
      * 

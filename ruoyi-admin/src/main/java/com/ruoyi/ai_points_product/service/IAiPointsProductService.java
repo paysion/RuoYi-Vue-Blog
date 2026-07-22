@@ -2,7 +2,6 @@ package com.ruoyi.ai_points_product.service;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.extension.service.IService;
 import com.ruoyi.ai_chat.service.IAiChatService;
 import com.ruoyi.ai_points_product.domain.AiPointsProduct;
 
@@ -12,8 +11,7 @@ import com.ruoyi.ai_points_product.domain.AiPointsProduct;
  * @author ruoyi
  * @date 2026-04-20
  */
-public interface IAiPointsProductService extends IService<AiPointsProduct>
-{
+public interface IAiPointsProductService{
     /**
      * 查询积分商品
      * 

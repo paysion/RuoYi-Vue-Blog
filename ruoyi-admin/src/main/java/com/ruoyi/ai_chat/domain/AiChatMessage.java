@@ -1,8 +1,5 @@
 package com.ruoyi.ai_chat.domain;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -23,7 +20,6 @@ public class AiChatMessage extends BaseEntity
     private static final long serialVersionUID = 1L;
 
     /** 消息ID，主键自增 */
-    @TableId(value = "message_id", type = IdType.AUTO)
     private Long messageId;
 
     /** 所属会话ID，关联ai_chat_session.session_id */
@@ -50,7 +46,7 @@ public class AiChatMessage extends BaseEntity
     @Excel(name = "创建时间")
     private Date createTime;
 
-    @TableField(exist = false)
+    /** 更新时间（非数据库字段，覆盖 BaseEntity） */
     private Date updateTime;
     @Override
     public String toString() {

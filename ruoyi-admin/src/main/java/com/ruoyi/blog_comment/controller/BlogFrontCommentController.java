@@ -1,6 +1,6 @@
 package com.ruoyi.blog_comment.controller;
 
-import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_comment.domain.BlogFrontComment;
 import com.ruoyi.blog_comment.service.IBlogFrontCommentService;
 import com.ruoyi.common.annotation.Anonymous;
@@ -32,11 +32,10 @@ public class BlogFrontCommentController extends BaseController {
                               @RequestParam(defaultValue = "1") Integer pageNum,
                               @RequestParam(defaultValue = "10") Integer pageSize) {
         AjaxResult ajax = AjaxResult.success();
-        IPage<BlogFrontComment> page =  commentService.getCommentPage(pageNum, pageSize, articleId);
-        //查询评论总数
+        PageInfo<BlogFrontComment> page =  commentService.getCommentPage(pageNum, pageSize, articleId);
         Long totalCommentCount = commentService.getTotalCommentCount(articleId);
         return ajax.success()
-                .put("data", page.getRecords())
+                .put("data", page.getList())
                 .put("total", page.getTotal())
                 .put("totalPages", page.getPages())
                 .put("totalCommentCount", totalCommentCount);

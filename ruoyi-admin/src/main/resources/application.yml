@@ -47,6 +47,9 @@ user:
 
 # ==================== Spring 核心配置 ====================
 spring:
+  autoconfigure:
+    exclude:
+      - org.mybatis.spring.boot.autoconfigure.MybatisAutoConfiguration
   messages:
     basename: i18n/messages
   profiles:

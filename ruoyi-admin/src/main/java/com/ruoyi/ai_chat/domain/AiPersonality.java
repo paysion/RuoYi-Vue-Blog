@@ -1,6 +1,5 @@
 package com.ruoyi.ai_chat.domain;
 
-import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.Data;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -48,7 +47,7 @@ public class AiPersonality
     @Excel(name = "状态：0正常 1删除", readConverterExp = "软=删除")
     private String status;
 
-    @TableField(exist = false)
+    /** 更新时间（非数据库字段，覆盖 BaseEntity） */
     private Date updateTime;
 
     @Override

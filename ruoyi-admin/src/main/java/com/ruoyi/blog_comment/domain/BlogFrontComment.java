@@ -1,7 +1,5 @@
 package com.ruoyi.blog_comment.domain;
 
-import com.baomidou.mybatisplus.annotation.TableField;
-import com.baomidou.mybatisplus.annotation.TableName;
 import com.ruoyi.common.annotation.Excel;
 import lombok.Data;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -11,7 +9,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
-@TableName("blog_comment")
 public class BlogFrontComment {
     /** 评论ID（雪花算法） */
     private String id;
@@ -52,28 +49,22 @@ public class BlogFrontComment {
 
     // ⭐ 这些字段不在数据库表中，用于接收关联查询结果
 
-    /** 评论名字 */
-    @TableField(exist = false)
+    /** 评论名字（非数据库字段，用于接收关联查询结果） */
     private String userName;
 
-    /** 评论头像 */
-    @TableField(exist = false)
+    /** 评论头像（非数据库字段，用于接收关联查询结果） */
     private String userAvatar;
 
-    /** 回复目标用户名 */
-    @TableField(exist = false)
+    /** 回复目标用户名（非数据库字段，用于接收关联查询结果） */
     private String replyToUserName;
 
-    /** 子评论 */
-    @TableField(exist = false)
+    /** 子评论（非数据库字段） */
     private List<BlogFrontComment> children;
 
-    /** 子评论数 */
-    @TableField(exist = false)
+    /** 子评论数（非数据库字段，用于接收关联查询结果） */
     private Long replyCount;
 
-    /** 是否点赞 */
-    @TableField(exist = false)
+    /** 是否点赞（非数据库字段） */
     private Boolean isLiked;
     @Override
     public String toString() {

@@ -2,7 +2,6 @@ package com.ruoyi.ai_points_product.mapper;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.ai_points_product.domain.AiPointsProduct;
 import org.apache.ibatis.annotations.Mapper;
 
@@ -14,7 +13,7 @@ import org.apache.ibatis.annotations.Mapper;
  */
 
 @Mapper
-public interface AiPointsProductMapper extends BaseMapper<AiPointsProduct>
+public interface AiPointsProductMapper
 {
     /**
      * 查询积分商品

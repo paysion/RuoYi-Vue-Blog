@@ -1,7 +1,5 @@
 package com.ruoyi.ai_chat.domain;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.Data;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -20,7 +18,6 @@ public class AiChatSession extends BaseEntity
     private static final long serialVersionUID = 1L;
 
     /** 会话ID，主键自增 */
-    @TableId(value = "session_id", type = IdType.AUTO)
     private Long sessionId;
 
     /** 用户ID，关联sys_user.user_id */

@@ -1,6 +1,5 @@
 package com.ruoyi.blog_article.domain;
 
-import com.baomidou.mybatisplus.annotation.*;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
@@ -17,13 +16,11 @@ import java.util.Date;
  * @date 2026-04-07
  */
 @Data
-@TableName("blog_article")
 public class BlogArticle extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 文章ID */
-    @TableId(value = "id", type = IdType.AUTO)
     private Long id;
 
     /** 文章标题 */
@@ -77,22 +74,17 @@ public class BlogArticle extends BaseEntity
     private String status;
 
     /** 删除标志 */
-    @TableLogic
     private String delFlag;
 
     /** 创建时间 */
-    @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
     /** 更新时间 */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
-    /** 作者昵称（非数据库字段） */
-    @TableField(exist = false)
+    /** 作者昵称（非数据库字段，用于接收关联查询结果） */
     private String authorName;
 
-    /** 作者头像（非数据库字段） */
-    @TableField(exist = false)
+    /** 作者头像（非数据库字段，用于接收关联查询结果） */
     private String authorAvatar;
 }

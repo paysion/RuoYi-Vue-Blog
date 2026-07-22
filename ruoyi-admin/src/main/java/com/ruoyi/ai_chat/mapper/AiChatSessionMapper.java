@@ -2,7 +2,6 @@ package com.ruoyi.ai_chat.mapper;
 
 import java.util.List;
 
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.ruoyi.ai_chat.domain.AiChatSession;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -14,7 +13,7 @@ import org.apache.ibatis.annotations.Select;
  * @date 2026-04-20
  */
 @Mapper
-public interface AiChatSessionMapper extends BaseMapper<AiChatSession>
+public interface AiChatSessionMapper
 {
     /**
      * 查询AI聊天会话
