@@ -110,6 +110,7 @@
       </el-table-column>
       <el-table-column label="操作" align="center" class-name="small-padding fixed-width">
         <template slot-scope="scope">
+          <el-button size="mini" type="text" icon="el-icon-edit-outline" @click="handleEditFull(scope.row)" v-hasPermi="['blog_article:article:edit']">编辑文章</el-button>
           <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['blog_article:article:edit']">修改</el-button>
           <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['blog_article:article:remove']">删除</el-button>
         </template>
@@ -123,6 +124,15 @@
       :limit.sync="queryParams.pageSize"
       @pagination="getList"
     />
+
+    <!-- 编辑文章内容对话框（专注 Markdown 书写） -->
+    <el-dialog :title="'编辑文章 — ' + editingTitle" :visible.sync="editorOpen" width="1200px" top="3vh" append-to-body :close-on-click-modal="false">
+      <md-editor v-if="editorOpen" v-model="editingContent" :min-height="620" />
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="editorOpen = false">取 消</el-button>
+        <el-button type="primary" @click="saveContent" :loading="contentSaving">保 存</el-button>
+      </div>
+    </el-dialog>
 
     <!-- 添加或修改博客文章对话框 -->
     <el-dialog :title="title" :visible.sync="open" width="700px" append-to-body>
@@ -140,15 +150,15 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="文章内容">
-              <editor v-model="form.content" :min-height="300"/>
+              <md-editor v-model="form.content" :min-height="300"/>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="24">
             <el-form-item label="封面图片" prop="cover">
-              <el-input v-model="form.cover" placeholder="请输入图片URL" />
+              <image-upload v-model="form.cover" :limit="1" />
             </el-form-item>
           </el-col>
-          <el-col :span="12">
+          <el-col :span="24">
             <el-form-item label="分类" prop="category">
               <el-select v-model="form.category" placeholder="请选择分类" clearable style="width: 100%">
                 <el-option label="前端技术" value="frontend" />
@@ -189,9 +199,13 @@
 
 <script>
 import { listArticle, getArticle, delArticle, addArticle, updateArticle } from "@/api/blog_article/article"
+import {parseTime} from "../../../utils/ruoyi";
+import MdEditor from "@/components/MdEditor"
+import {deleteArticle} from "@/views/blog/api/article";
 
 export default {
   name: "Article",
+  components: { MdEditor },
   data() {
     return {
       loading: true,
@@ -211,6 +225,11 @@ export default {
         userId: null,
       },
       form: {},
+      editorOpen: false,
+      editingTitle: '',
+      editingContent: '',
+      editingArticle: null,
+      contentSaving: false,
       rules: {
         title: [
           { required: true, message: "文章标题不能为空", trigger: "blur" }
@@ -225,6 +244,7 @@ export default {
     this.getList()
   },
   methods: {
+    parseTime,
     getList() {
       this.loading = true
       listArticle(this.queryParams).then(response => {
@@ -284,6 +304,40 @@ export default {
         this.title = "修改博客文章"
       })
     },
+
+    // 编辑文章
+    handleEditFull(row) {
+      console.log('编辑文章', row)
+      this.editingArticle = row
+      this.editingContent = row.content || ''
+      this.editingTitle = row.title
+      this.contentSaving = false
+      this.editorOpen = true
+    },
+
+    // 保存文章
+    saveContent() {
+      if (!this.editingContent || this.editingContent.trim().length < 10) {
+        this.$message.warning('文章内容不能少于10个字符')
+        return
+      }
+      this.contentSaving = true
+      updateArticle({ ...this.editingArticle, content: this.editingContent }).then(response => {
+        if (response.code === 200) {
+          this.$modal.msgSuccess('内容保存成功')
+          this.editorOpen = false
+          this.getList()
+        } else {
+          this.$message.error(response.msg || '保存失败')
+        }
+      }).catch(() => {
+        this.$message.error('保存失败')
+      }).finally(() => {
+        this.contentSaving = false
+      })
+    },
+
+    // 提交表单
     submitForm() {
       this.$refs["form"].validate(valid => {
         if (valid) {

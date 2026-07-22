@@ -763,78 +763,53 @@ export default {
         }
       }
       
-      .content-body {
-        font-size: 16px;
-        line-height: 1.8;
-        color: rgba(255, 255, 255, 0.95);
-        
-        ::v-deep {
-          h1, h2, h3, h4, h5, h6 {
-            margin: 24px 0 16px;
-            font-weight: 600;
-            color: #fff;
-          }
-          
-          p {
-            margin-bottom: 16px;
-          }
-          
-          a {
-            color: rgba(255, 255, 255, 0.9);
-            text-decoration: underline;
-            text-underline-offset: 4px;
-            
-            &:hover {
-              color: #fff;
-            }
-          }
-          
-          img {
-            max-width: 100%;
-            border-radius: 8px;
-          }
-          
-          code {
-            background: rgba(0, 0, 0, 0.2);
-            padding: 2px 6px;
-            border-radius: 4px;
-            color: rgba(255, 255, 255, 0.9);
-          }
-          
-          pre {
-            background: rgba(0, 0, 0, 0.3);
-            padding: 16px;
-            border-radius: 8px;
-            overflow-x: auto;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            
-            code {
-              background: none;
-              color: #abb2bf;
-            }
-          }
-          
-          blockquote {
-            border-left: 4px solid rgba(255, 255, 255, 0.5);
-            padding-left: 16px;
-            margin: 16px 0;
-            color: rgba(255, 255, 255, 0.8);
-          }
-          
-          table {
-            border-collapse: collapse;
-            
-            th, td {
-              border: 1px solid rgba(255, 255, 255, 0.2);
-              padding: 8px 12px;
-            }
-            
-            th {
-              background: rgba(255, 255, 255, 0.1);
-            }
-          }
-        }
-      }
+      // .content-body 的 markdown 样式已由 github-markdown-css 全局接管
+      // .content-body {
+      //   font-size: 16px;
+      //   line-height: 1.8;
+      //   color: rgba(255, 255, 255, 0.95);
+      //
+      //   ::v-deep {
+      //     h1, h2, h3, h4, h5, h6 {
+      //       margin: 24px 0 16px;
+      //       font-weight: 600;
+      //       color: #fff;
+      //     }
+      //     p { margin-bottom: 16px; }
+      //     a {
+      //       color: rgba(255, 255, 255, 0.9);
+      //       text-decoration: underline;
+      //       text-underline-offset: 4px;
+      //       &:hover { color: #fff; }
+      //     }
+      //     img { max-width: 100%; border-radius: 8px; }
+      //     code {
+      //       background: rgba(0, 0, 0, 0.2);
+      //       padding: 2px 6px;
+      //       border-radius: 4px;
+      //       color: rgba(255, 255, 255, 0.9);
+      //     }
+      //     pre {
+      //       background: rgba(0, 0, 0, 0.3);
+      //       padding: 16px;
+      //       border-radius: 8px;
+      //       overflow-x: auto;
+      //       border: 1px solid rgba(255, 255, 255, 0.1);
+      //       code { background: none; color: #abb2bf; }
+      //     }
+      //     blockquote {
+      //       border-left: 4px solid rgba(255, 255, 255, 0.5);
+      //       padding-left: 16px;
+      //       margin: 16px 0;
+      //       color: rgba(255, 255, 255, 0.8);
+      //     }
+      //     table {
+      //       border-collapse: collapse;
+      //       th, td { border: 1px solid rgba(255, 255, 255, 0.2); padding: 8px 12px; }
+      //       th { background: rgba(255, 255, 255, 0.1); }
+      //     }
+      //   }
+      // }
       
       .article-tags {
         margin-top: 32px;

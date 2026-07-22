@@ -89,6 +89,7 @@
 import defaultArticleBg from '@/assets/images/default-article-bg.jpg'
 import { getArticleDetail } from '../api/article'
 import { marked } from 'marked'
+import 'github-markdown-css/github-markdown.css'
 
 export default {
   name: 'CloudSmokeArticle',
@@ -189,18 +190,30 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 
 .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: $text-gray; margin-bottom: 20px; span { cursor: pointer; &:hover { color: $accent-blue; } } i { font-size: 11px; } .current { color: #333; cursor: default; } }
 
-.article-body { margin-bottom: 24px;
-  .content { font-size: 15px; line-height: 1.85; color: #333; word-break: break-word;
-    ::v-deep h1, ::v-deep h2, ::v-deep h3 { margin: 24px 0 12px; color: #1a1a1a; }
-    ::v-deep h2 { font-size: 22px; padding-bottom: 8px; border-bottom: 1px solid #eee; }
-    ::v-deep h3 { font-size: 18px; }
-    ::v-deep p { margin: 12px 0; }
-    ::v-deep img { max-width: 100%; border-radius: 8px; margin: 12px 0; }
-    ::v-deep pre { background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px; overflow-x: auto; }
-    ::v-deep code { font-family: 'Consolas',monospace; font-size: 13px; }
-    ::v-deep blockquote { border-left: 4px solid $accent-blue; margin: 12px 0; padding: 8px 16px; background: #f0f5ff; color: #555; }
-    ::v-deep a { color: $accent-blue; }
+.article-body { margin-bottom: 24px; background: #fff; border-radius: $radius; box-shadow: 0 2px 16px rgba(0,0,0,0.06); overflow: hidden;
+  &::before { content: ''; display: block; height: 3px; background: linear-gradient(90deg,$accent-orange 0%,$accent-blue 35%,$accent-purple 65%,$accent-green 100%); }
+  .content { padding: 36px 40px; }
+}
+
+// ===== 品牌色覆盖 github-markdown-css =====
+::v-deep .markdown-body {
+  font-size: 15px; line-height: 1.85; color: #374151;
+  a { color: $accent-blue; &:hover { color: #2563EB; } }
+  h1 { font-size: 1.7em; font-weight: 700; color: #111827; border-bottom: 2px solid #e5e7eb; padding-bottom: .3em; }
+  h2 { font-size: 1.35em; font-weight: 700; color: #111827; border-left: 4px solid $accent-blue; padding: 4px 0 4px 14px; border-bottom: none; }
+  h3 { font-size: 1.15em; font-weight: 600; color: #1f2937; }
+  h4, h5, h6 { font-weight: 600; color: #374151; }
+  code { color: #e8590c; background-color: rgba(232,89,12,.08); font-family: 'JetBrains Mono','Fira Code','Consolas',monospace; }
+  pre { background: #1a1a2e; border-radius: 8px; padding: 20px 24px;
+    code { color: #e5e7eb; background: none; font-size: 13px; line-height: 1.65; }
   }
+  blockquote { border-left: 4px solid $accent-purple; background: rgba($accent-purple,.04); color: #6b7280; padding: 12px 20px; border-radius: 0 6px 6px 0; }
+  table { border-radius: 8px; overflow: hidden; }
+  th { background: #f8fafc; font-weight: 600; color: #374151; }
+  tr:nth-child(even) { background: #f9fafb; }
+  li > strong { color: inherit; }
+  img { border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  hr { height: 2px; background: linear-gradient(90deg,transparent,#e5e7eb 20%,#e5e7eb 80%,transparent); border: none; }
 }
 
 .article-tags { margin-bottom: 20px; display: flex; .tag { display: inline-block; background: linear-gradient(135deg,$accent-purple,$accent-blue); color: #fff; padding: 4px 14px; border-radius: 20px; font-size: 13px; } }
@@ -225,6 +238,7 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 @media (max-width: 768px) {
   .hero-section { height: 320px; .hero-title { font-size: 26px; } .hero-meta { font-size: 12px; gap: 4px; } }
   .main-content-area { padding: 0 12px 40px; .content-wrapper { flex-direction: column; .right-column { width: 100%; } } }
+  .article-body .content { padding: 24px 18px; }
   .back-to-top { bottom: 20px; right: 16px; width: 38px; height: 38px; font-size: 18px; }
 }
 </style>

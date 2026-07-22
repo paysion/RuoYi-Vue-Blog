@@ -207,7 +207,8 @@ const blogRouter = [
     component: () => import('@/views/blog/views/CloudSmokeArticle.vue'),
     meta: { title: '文章详情', roles: ['common'] },
     hidden: true
-  }
+  },
+
 ]
 
 export default blogRouter
