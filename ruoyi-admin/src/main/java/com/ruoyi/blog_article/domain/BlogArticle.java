@@ -4,7 +4,9 @@ import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.Length;
 
 import java.util.Date;
@@ -16,6 +18,8 @@ import java.util.Date;
  * @date 2026-04-07
  */
 @Data
+@AllArgsConstructor
+@NoArgsConstructor
 public class BlogArticle extends BaseEntity
 {
     private static final long serialVersionUID = 1L;

@@ -10,7 +10,7 @@
           <span class="meta-sep">·</span>
           <span><i class="el-icon-date"></i> {{ formatDate(article.createTime) }}</span>
           <span class="meta-sep">·</span>
-          <span><i class="el-icon-chat-dot-round"></i> {{ article.commentCount || 0 }} 评论</span>
+          <span><i class="el-icon-chat-dot-round"></i> {{ comments.length }} 评论</span>
         </div>
       </div>
     </section>
@@ -40,8 +40,86 @@
             <el-empty v-else description="暂无内容" />
           </div>
 
-          <div v-if="article.categoryName" class="article-tags">
-            <span class="tag">{{ article.categoryName }}</span>
+          <!-- 1. 文章标签 -->
+          <div class="article-tags">
+            <span v-for="tag in tags" :key="tag" class="tag">{{ tag }}</span>
+          </div>
+
+          <!-- 2. 版权声明 -->
+          <div class="copyright-box">
+            <div class="copyright-item">
+              <i class="el-icon-warning-outline"></i>
+              <strong>版权声明：</strong>本文为博主原创文章，遵循 CC 4.0 BY-SA 版权协议，转载请附上原文出处链接和本声明。
+            </div>
+            <div class="copyright-item">
+              <i class="el-icon-user"></i>
+              <strong>本文作者：</strong>{{ article.authorName || '云烟' }}
+            </div>
+            <div class="copyright-item">
+              <i class="el-icon-link"></i>
+              <strong>本文链接：</strong><a :href="currentUrl" target="_blank">{{ currentUrl }}</a>
+            </div>
+            <div class="copyright-item">
+              <i class="el-icon-date"></i>
+              <strong>发布时间：</strong>{{ formatDate(article.createTime) }}
+            </div>
+          </div>
+
+          <!-- 3. 点赞按钮 -->
+          <div class="like-section">
+            <div class="like-btn" :class="{ liked: hasLiked }" @click="doLike">
+              <i :class="hasLiked ? 'el-icon-star-on' : 'el-icon-star-off'"></i>
+              <span class="like-count">{{ likeCount }}</span>
+            </div>
+            <p class="like-hint">{{ hasLiked ? '感谢你的支持' : '觉得不错就点个赞吧' }}</p>
+          </div>
+
+          <!-- 4. 上一篇 / 下一篇 -->
+          <div class="prev-next-nav">
+            <div class="nav-card prev-card" :style="{ backgroundImage: `url(${prevArticle.cover})` }" @click="goPrev">
+              <div class="nav-overlay"></div>
+              <span class="nav-label"><i class="el-icon-arrow-left"></i> 上一篇</span>
+              <h4 class="nav-title">{{ prevArticle.title }}</h4>
+            </div>
+            <div class="nav-card next-card" :style="{ backgroundImage: `url(${nextArticle.cover})` }" @click="goNext">
+              <div class="nav-overlay"></div>
+              <span class="nav-label">下一篇 <i class="el-icon-arrow-right"></i></span>
+              <h4 class="nav-title">{{ nextArticle.title }}</h4>
+            </div>
+          </div>
+
+          <!-- 5. 评论区 -->
+          <div class="comments-section">
+            <h3 class="comments-title">
+              <i class="el-icon-chat-dot-round"></i> 评论 ({{ comments.length }})
+            </h3>
+
+            <div class="comment-form">
+              <div class="form-row">
+                <el-input v-model="commentForm.nickName" placeholder="昵称" class="form-half" size="small" />
+                <el-input v-model="commentForm.email" placeholder="邮箱（选填）" class="form-half" size="small" />
+              </div>
+              <div class="form-row">
+                <el-input v-model="commentForm.content" type="textarea" :rows="3" placeholder="说点什么吧..." />
+              </div>
+              <div class="form-row form-submit-row">
+                <el-button type="primary" size="small" @click="submitComment">发表评论</el-button>
+              </div>
+            </div>
+
+            <div class="comment-list">
+              <div v-for="item in comments" :key="item.id" class="comment-item">
+                <el-avatar :size="40" class="comment-avatar">{{ item.nickName.charAt(0) }}</el-avatar>
+                <div class="comment-body">
+                  <div class="comment-header">
+                    <span class="comment-nick">{{ item.nickName }}</span>
+                    <span class="comment-time">{{ item.time }}</span>
+                  </div>
+                  <p class="comment-content">{{ item.content }}</p>
+                </div>
+              </div>
+              <div v-if="comments.length === 0" class="no-comments">暂无评论，来说两句吧</div>
+            </div>
           </div>
         </div>
 
@@ -55,8 +133,8 @@
               <p class="profile-bio">文章作者</p>
               <div class="profile-stats">
                 <div class="stat-item"><span class="stat-num">{{ article.viewCount || 0 }}</span><span class="stat-label">阅读</span></div>
-                <div class="stat-item"><span class="stat-num">{{ article.likeCount || 0 }}</span><span class="stat-label">点赞</span></div>
-                <div class="stat-item"><span class="stat-num">{{ article.commentCount || 0 }}</span><span class="stat-label">评论</span></div>
+                <div class="stat-item"><span class="stat-num">{{ likeCount }}</span><span class="stat-label">点赞</span></div>
+                <div class="stat-item"><span class="stat-num">{{ comments.length }}</span><span class="stat-label">评论</span></div>
               </div>
             </div>
           </div>
@@ -72,6 +150,8 @@
 
 <script>
 import defaultArticleBg from '@/assets/images/default-article-bg.jpg'
+import prevArticleBg from '@/assets/images/bg-1.png'
+import nextArticleBg from '@/assets/images/bg-3.png'
 import { getArticleDetail } from '@/views/blog/api/article'
 import { marked } from 'marked'
 import 'github-markdown-css/github-markdown.css'
@@ -81,7 +161,29 @@ export default {
   data() {
     return {
       article: {},
-      loading: true
+      loading: true,
+      // 标签（写死，后续接入文章数据）
+      tags: ['Java', 'Spring Boot', 'Vue', '前端开发'],
+      // 点赞
+      hasLiked: false,
+      likeCount: 24,
+      // 上一篇 / 下一篇（写死，后续接入文章数据）
+      prevArticle: {
+        id: 1,
+        title: 'Spring Boot 整合 MyBatis-Plus 快速入门指南',
+        cover: prevArticleBg
+      },
+      nextArticle: {
+        id: 3,
+        title: 'Vue3 组合式 API 实战：从入门到精通',
+        cover: nextArticleBg
+      },
+      // 评论
+      commentForm: { nickName: '', email: '', content: '' },
+      comments: [
+        { id: 1, nickName: '技术爱好者', time: '2024-12-15 14:30', content: '写得太好了，受益匪浅！期待更多技术分享。' },
+        { id: 2, nickName: '小明', time: '2024-12-16 09:15', content: '请问作者，Spring Boot 3.x 版本中有什么需要注意的变化吗？' }
+      ]
     }
   },
   computed: {
@@ -99,6 +201,9 @@ export default {
     },
     authorInitial() {
       return (this.article.authorName || 'U').charAt(0).toUpperCase()
+    },
+    currentUrl() {
+      return window.location.href
     }
   },
   mounted() {
@@ -127,6 +232,30 @@ export default {
       if (!time) return ''
       const d = new Date(time)
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    },
+    doLike() {
+      this.hasLiked = !this.hasLiked
+      this.likeCount += this.hasLiked ? 1 : -1
+    },
+    goPrev() {
+      if (!this.prevArticle.id) return
+      this.$router.push({ name: 'CloudSmokeArticle', params: { id: this.prevArticle.id }, query: { cover: this.prevArticle.cover } })
+    },
+    goNext() {
+      if (!this.nextArticle.id) return
+      this.$router.push({ name: 'CloudSmokeArticle', params: { id: this.nextArticle.id }, query: { cover: this.nextArticle.cover } })
+    },
+    submitComment() {
+      if (!this.commentForm.nickName.trim()) { this.$message.warning('请输入昵称'); return }
+      if (!this.commentForm.content.trim()) { this.$message.warning('请输入评论内容'); return }
+      this.comments.push({
+        id: Date.now(),
+        nickName: this.commentForm.nickName,
+        time: new Date().toLocaleString('zh-CN', { hour12: false }),
+        content: this.commentForm.content
+      })
+      this.commentForm = { nickName: '', email: '', content: '' }
+      this.$message.success('评论成功')
     }
   }
 }
@@ -182,8 +311,78 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
   hr { height: 2px; background: linear-gradient(90deg,transparent,#e5e7eb 20%,#e5e7eb 80%,transparent); border: none; }
 }
 
-.article-tags { margin-bottom: 20px; display: flex; .tag { display: inline-block; background: linear-gradient(135deg,$accent-purple,$accent-blue); color: #fff; padding: 4px 14px; border-radius: 20px; font-size: 13px; } }
+// ==================== 1. 文章标签 ====================
+.article-tags { margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 10px;
+  .tag { display: inline-block; background: linear-gradient(135deg,$accent-purple,$accent-blue); color: #fff; padding: 4px 16px; border-radius: 20px; font-size: 13px; }
+}
 
+// ==================== 2. 版权声明 ====================
+.copyright-box {
+  background: #fff; border-radius: $radius; padding: 20px 24px; margin-bottom: 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06); border-left: 4px solid $accent-blue;
+  .copyright-item { font-size: 13px; color: #6b7280; line-height: 2; display: flex; align-items: center; gap: 6px;
+    i { color: $accent-blue; font-size: 15px; flex-shrink: 0; }
+    a { color: $accent-blue; text-decoration: none; word-break: break-all; &:hover { text-decoration: underline; } }
+  }
+}
+
+// ==================== 3. 点赞按钮 ====================
+.like-section { text-align: center; margin-bottom: 28px; padding: 24px 0;
+  .like-btn { display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 72px; height: 72px; border-radius: 50%; background: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.1); cursor: pointer; transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+    i { font-size: 30px; color: $text-gray; transition: all 0.3s; }
+    .like-count { font-size: 14px; font-weight: 700; color: $text-gray; margin-top: 2px; }
+    &:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba($accent-orange,0.25); i { color: $accent-orange; } }
+    &.liked { background: linear-gradient(135deg,$accent-orange,#ff8a65); box-shadow: 0 4px 16px rgba($accent-orange,0.35);
+      i { color: #fff; } .like-count { color: #fff; }
+    }
+  }
+  .like-hint { font-size: 12px; color: $text-gray; margin-top: 10px; }
+}
+
+// ==================== 4. 上一篇 / 下一篇 ====================
+.prev-next-nav { display: flex; gap: 16px; margin-bottom: 28px;
+  .nav-card { flex: 1; min-height: 140px; border-radius: $radius; overflow: hidden;
+    background-size: cover; background-position: center; position: relative;
+    cursor: pointer; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end;
+    transition: transform 0.3s ease; box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    &:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+    .nav-overlay { position: absolute; inset: 0; background: linear-gradient(to top,rgba(0,0,0,0.7) 0%,rgba(0,0,0,0.2) 100%); z-index: 1; }
+    .nav-label { position: relative; z-index: 2; font-size: 12px; color: rgba(255,255,255,0.75); display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+    .nav-title { position: relative; z-index: 2; font-size: 16px; font-weight: 700; color: #fff; margin: 0;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.3); line-height: 1.4;
+    }
+  }
+  .next-card { text-align: right; .nav-label { justify-content: flex-end; } }
+}
+
+// ==================== 5. 评论区 ====================
+.comments-section {
+  background: #fff; border-radius: $radius; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  .comments-title { font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 0 0 20px; display: flex; align-items: center; gap: 8px;
+    i { color: $accent-red; font-size: 20px; }
+  }
+  .comment-form { margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid #f0f0f0;
+    .form-row { display: flex; gap: 14px; margin-bottom: 14px; }
+    .form-half { width: 50%; }
+    .form-submit-row { justify-content: flex-end; margin-bottom: 0; }
+  }
+  .comment-list { display: flex; flex-direction: column; gap: 20px; }
+  .comment-item { display: flex; gap: 14px;
+    .comment-avatar { flex-shrink: 0; background: linear-gradient(135deg,$accent-blue,$accent-purple); color: #fff; font-weight: 600; }
+    .comment-body { flex: 1; min-width: 0; }
+    .comment-header { display: flex; align-items: center; gap: 12px; margin-bottom: 6px;
+      .comment-nick { font-size: 14px; font-weight: 600; color: #1a1a1a; }
+      .comment-time { font-size: 12px; color: $text-gray; }
+    }
+    .comment-content { font-size: 14px; color: #4b5563; margin: 0; line-height: 1.6; }
+  }
+  .no-comments { text-align: center; color: $text-gray; font-size: 14px; padding: 24px 0; }
+}
+
+// ===== 右侧栏 =====
 .profile-card { border-radius: $radius; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
   .profile-decor { height: 64px; background: radial-gradient(circle at 20% 50%,$accent-orange 6px,transparent 6px), radial-gradient(circle at 40% 30%,$accent-blue 8px,transparent 8px), radial-gradient(circle at 55% 70%,$accent-green 5px,transparent 5px), radial-gradient(circle at 70% 25%,$accent-purple 7px,transparent 7px), radial-gradient(circle at 85% 55%,$accent-red 5px,transparent 5px), linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); }
   .profile-body { padding: 0 20px 20px; text-align: center; margin-top: -36px; position: relative;
@@ -202,5 +401,9 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
   .hero-section { height: 320px; .hero-title { font-size: 26px; } .hero-meta { font-size: 12px; gap: 4px; } }
   .main-content-area { padding: 0 12px 40px; .content-wrapper { flex-direction: column; .right-column { width: 100%; } } }
   .article-body .content { padding: 24px 18px; }
+  .prev-next-nav { flex-direction: column; .nav-card { min-height: 110px; } }
+  .comments-section { padding: 20px 16px;
+    .comment-form .form-row { flex-direction: column; .form-half { width: 100%; } }
+  }
 }
 </style>
