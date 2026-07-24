@@ -1,28 +1,5 @@
 <template>
   <div class="cloud-smoke-home">
-    <!-- ==================== 导航栏 ==================== -->
-    <header class="navbar" :class="{ 'navbar-scrolled': isScrolled }">
-      <div class="navbar-inner">
-        <div class="nav-left" @click="$router.push('/cloud-smoke')">
-          <span class="logo-icon">☁️</span>
-          <span class="logo-text">云烟博客</span>
-        </div>
-        <nav class="nav-center">
-          <div class="nav-item"><i class="el-icon-document"></i> 网站文档<i class="el-icon-arrow-down arrow-down"></i></div>
-          <div class="nav-item"><i class="el-icon-edit-outline"></i> 随笔</div>
-          <div class="nav-item"><i class="el-icon-footprint"></i> 足迹</div>
-          <div class="nav-item"><i class="el-icon-chat-line-square"></i> 留言</div>
-          <div class="nav-item"><i class="el-icon-user"></i> 友人帐</div>
-          <div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>
-          <div class="nav-item"><i class="el-icon-guide"></i> 开往</div>
-        </nav>
-        <div class="nav-right">
-          <i class="el-icon-search nav-icon"></i>
-          <i class="el-icon-moon nav-icon"></i>
-        </div>
-      </div>
-    </header>
-
     <!-- ==================== Hero 轮播背景 ==================== -->
     <section class="hero-section">
       <div class="hero-bg-track" :style="{ transform: `translateX(-${carouselIndex * 100}%)` }">
@@ -122,16 +99,11 @@
         </div>
       </div>
     </main>
-
-    <!-- 返回顶部 -->
-    <transition name="fade">
-      <div v-show="showBackTop" class="back-to-top" @click="scrollToTop"><i class="el-icon-caret-top"></i></div>
-    </transition>
   </div>
 </template>
 
 <script>
-import { listArticle, getStatistics } from '../api/article'
+import { listArticle, getStatistics } from '@/views/blog/api/article'
 import bg1 from '@/assets/images/bg-1.png'
 import bg2 from '@/assets/images/bg-2.png'
 import bg3 from '@/assets/images/bg-3.png'
@@ -141,7 +113,6 @@ export default {
   name: 'CloudSmokeHome',
   data() {
     return {
-      isScrolled: false, showBackTop: false,
       fullText: '实迷途其未远　觉今是而昨非', typedText: '', typingIndex: 0, isTypingDone: false,
       carouselIndex: 0, carouselTimer: null,
       carouselSlides: [
@@ -167,11 +138,9 @@ export default {
   },
   mounted() {
     this.startTyping(); this.startCarousel(); this.loadData()
-    window.addEventListener('scroll', this.handleScroll)
   },
   beforeDestroy() {
     clearInterval(this.carouselTimer); clearInterval(this.typingTimer)
-    window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {
     startTyping() {
@@ -202,8 +171,6 @@ export default {
         this.latestComments = []
       } catch (error) { console.error('加载数据失败:', error) } finally { this.loading = false }
     },
-    handleScroll() { this.isScrolled = window.scrollY > 60; this.showBackTop = window.scrollY > 400 },
-    scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }) },
     scrollToContent() { const el = this.$el.querySelector('.main-content-area'); if (el) el.scrollIntoView({ behavior: 'smooth' }) },
     goArticle(article) {
       this.$router.push({ name: 'CloudSmokeArticle', params: { id: article.id }, query: { cover: article.cover || '' } })
@@ -222,22 +189,7 @@ $bg-light: #F5F5F7; $card-dark: #1A2A3A; $accent-red: #E64545; $accent-orange: #
 $accent-green: #2FBF71; $accent-purple: #8B5CF6; $accent-blue: #3B82F6;
 $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 
-.cloud-smoke-home { min-height: 100vh; background: $bg-light; font-family: 'Microsoft YaHei','PingFang SC',sans-serif; }
-
-.navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: 64px; background: rgba(20,25,35,0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.08); transition: all 0.3s ease;
-  &.navbar-scrolled { background: rgba(20,25,35,0.95); box-shadow: 0 2px 20px rgba(0,0,0,0.3); }
-  .navbar-inner { max-width: 1200px; margin: 0 auto; height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
-  .nav-left { display: flex; align-items: center; gap: 8px; cursor: pointer; .logo-icon { font-size: 24px; } .logo-text { font-size: 20px; font-weight: 700; color: $text-white; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; } }
-  .nav-center { display: flex; gap: 4px;
-    .nav-item { display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px; color: $text-gray; font-size: 14px; cursor: pointer; transition: all 0.25s; white-space: nowrap;
-      .arrow-down { font-size: 10px; margin-left: -2px; }
-      i[class^='el-icon-'] { font-size: 15px; }
-      &:nth-child(1) i[class^='el-icon-'] { color: #60A5FA; } &:nth-child(2) i[class^='el-icon-'] { color: #FBBF24; } &:nth-child(3) i[class^='el-icon-'] { color: #F87171; } &:nth-child(4) i[class^='el-icon-'] { color: #34D399; } &:nth-child(5) i[class^='el-icon-'] { color: #A78BFA; } &:nth-child(6) i[class^='el-icon-'] { color: #F472B6; } &:nth-child(7) i[class^='el-icon-'] { color: #38BDF8; }
-      &:hover { color: $text-white; background: rgba(255,255,255,0.1); }
-    }
-  }
-  .nav-right { display: flex; gap: 16px; .nav-icon { font-size: 20px; color: $text-gray; cursor: pointer; transition: color 0.2s; &:hover { color: $text-white; } } }
-}
+.cloud-smoke-home { font-family: 'Microsoft YaHei','PingFang SC',sans-serif; }
 
 .hero-section { position: relative; width: 100%; height: 500px; display: flex; align-items: center; justify-content: center; overflow: hidden;
   .hero-bg-track { position: absolute; inset: 0; display: flex; transition: transform 0.7s cubic-bezier(0.4,0,0.2,1); }
@@ -314,15 +266,10 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
   .no-comments { text-align: center; color: $text-gray; font-size: 13px; padding: 12px 0; }
 }
 
-.back-to-top { position: fixed; bottom: 40px; right: 40px; width: 44px; height: 44px; border-radius: 50%; background: rgba($accent-blue,0.85); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; z-index: 500; box-shadow: 0 4px 14px rgba($accent-blue,0.35); transition: all 0.3s; &:hover { background: $accent-blue; transform: translateY(-2px); } }
-.fade-enter-active,.fade-leave-active { transition: opacity 0.3s; } .fade-enter,.fade-leave-to { opacity: 0; }
-
-@media (max-width: 1024px) { .navbar .nav-center .nav-item { padding: 6px 10px; font-size: 13px; } .main-content-area .content-wrapper .right-column { width: 280px; } .hero-section .hero-title { font-size: 40px; } }
+@media (max-width: 1024px) { .main-content-area .content-wrapper .right-column { width: 280px; } .hero-section .hero-title { font-size: 40px; } }
 @media (max-width: 768px) {
-  .navbar { .nav-center { display: none; } .navbar-inner { padding: 0 16px; } }
   .hero-section { height: 360px; .hero-title { font-size: 28px; letter-spacing: 4px; } .hero-subtitle { font-size: 14px; letter-spacing: 2px; } .slide-info { left: 16px; bottom: 60px; .slide-title { font-size: 18px; } .slide-meta { font-size: 11px; gap: 12px; } } .scroll-hint { bottom: 44px; } .carousel-arrow { width: 34px; height: 34px; font-size: 18px; &.carousel-prev { left: 10px; } &.carousel-next { right: 10px; } } }
   .main-content-area { padding: 0 12px 40px; .content-wrapper { flex-direction: column; gap: 16px; .right-column { width: 100%; order: -1; } } }
   .article-card { flex-direction: column; .article-cover { width: 100%; height: 160px; min-height: auto; } }
-  .back-to-top { bottom: 20px; right: 16px; width: 38px; height: 38px; font-size: 18px; }
 }
 </style>

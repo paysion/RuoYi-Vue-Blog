@@ -1,0 +1,44 @@
+/**
+ * 云烟博客模块路由配置
+ * 使用方法：在若依主路由文件中导入此配置
+ *
+ * 示例：
+ * import blogNewRouter from '@/views/blog_new/router'
+ *
+ * // 在动态路由中添加
+ * const router = new Router({
+ *   routes: [
+ *     ...constantRoutes,
+ *     ...blogNewRouter  // 添加云烟博客路由
+ *   ]
+ * })
+ */
+
+const blogNewRouter = [
+  {
+    path: '/cloud-smoke',
+    component: () => import('@/views/blog_new/index.vue'),
+    meta: { title: '云烟博客', roles: ['common'] },
+    children: [
+      {
+        path: '',
+        redirect: '/cloud-smoke/home'
+      },
+      {
+        path: 'home',
+        name: 'CloudSmokeHome',
+        component: () => import('@/views/blog_new/views/CloudSmokeHome.vue'),
+        meta: { title: '首页', roles: ['common'] }
+      },
+      {
+        path: 'article/:id',
+        name: 'CloudSmokeArticle',
+        component: () => import('@/views/blog_new/views/CloudSmokeArticle.vue'),
+        meta: { title: '文章详情', roles: ['common'] },
+        hidden: true
+      }
+    ]
+  }
+]
+
+export default blogNewRouter

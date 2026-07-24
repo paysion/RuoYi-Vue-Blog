@@ -1,15 +1,5 @@
 <template>
   <div class="cloud-smoke-article">
-    <!-- ==================== 导航栏 ==================== -->
-    <header class="navbar" :class="{ 'navbar-scrolled': isScrolled }">
-      <div class="navbar-inner" @click="$router.push('/cloud-smoke')">
-        <div class="nav-left">
-          <span class="logo-icon">☁️</span>
-          <span class="logo-text">云烟博客</span>
-        </div>
-      </div>
-    </header>
-
     <!-- ==================== Hero 封面背景 ==================== -->
     <section class="hero-section" :style="{ backgroundImage: `url(${coverUrl})` }">
       <div class="hero-overlay"></div>
@@ -38,7 +28,7 @@
         <!-- 左栏 -->
         <div class="left-column">
           <div class="breadcrumb">
-            <span @click="$router.push('/cloud-smoke')">首页</span>
+            <span @click="$router.push('/cloud-smoke/home')">首页</span>
             <i class="el-icon-arrow-right"></i>
             <span>{{ article.categoryName || '文章' }}</span>
             <i class="el-icon-arrow-right"></i>
@@ -71,23 +61,18 @@
             </div>
           </div>
 
-          <div class="back-card" @click="$router.push('/cloud-smoke')">
+          <div class="back-card" @click="$router.push('/cloud-smoke/home')">
             <i class="el-icon-arrow-left"></i> 返回首页
           </div>
         </div>
       </div>
     </main>
-
-    <!-- 返回顶部 -->
-    <transition name="fade">
-      <div v-show="showBackTop" class="back-to-top" @click="scrollToTop"><i class="el-icon-caret-top"></i></div>
-    </transition>
   </div>
 </template>
 
 <script>
 import defaultArticleBg from '@/assets/images/default-article-bg.jpg'
-import { getArticleDetail } from '../api/article'
+import { getArticleDetail } from '@/views/blog/api/article'
 import { marked } from 'marked'
 import 'github-markdown-css/github-markdown.css'
 
@@ -96,9 +81,7 @@ export default {
   data() {
     return {
       article: {},
-      loading: true,
-      isScrolled: false,
-      showBackTop: false
+      loading: true
     }
   },
   computed: {
@@ -120,22 +103,18 @@ export default {
   },
   mounted() {
     this.loadArticle()
-    window.addEventListener('scroll', this.handleScroll)
-  },
-  beforeDestroy() {
-    window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {
     async loadArticle() {
       const id = this.$route.params.id
-      if (!id) { this.$message.error('文章不存在'); this.$router.push('/cloud-smoke'); return }
+      if (!id) { this.$message.error('文章不存在'); this.$router.push('/cloud-smoke/home'); return }
       try {
         const res = await getArticleDetail(id)
         if (res.code === 0 || res.code === 200) {
           this.article = res.data || res
         } else {
           this.$message.error(res.msg || '加载失败')
-          this.$router.push('/cloud-smoke')
+          this.$router.push('/cloud-smoke/home')
         }
       } catch (e) {
         console.error('加载文章失败:', e)
@@ -143,13 +122,6 @@ export default {
       } finally {
         this.loading = false
       }
-    },
-    handleScroll() {
-      this.isScrolled = window.scrollY > 60
-      this.showBackTop = window.scrollY > 400
-    },
-    scrollToTop() {
-      window.scrollTo({ top: 0, behavior: 'smooth' })
     },
     formatDate(time) {
       if (!time) return ''
@@ -165,13 +137,7 @@ $bg-light: #F5F5F7; $accent-blue: #3B82F6; $accent-orange: #FF6B4A;
 $accent-purple: #8B5CF6; $accent-red: #E64545; $accent-green: #2FBF71;
 $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 
-.cloud-smoke-article { min-height: 100vh; background: $bg-light; font-family: 'Microsoft YaHei','PingFang SC',sans-serif; }
-
-.navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: 64px; background: rgba(20,25,35,0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.08); transition: all 0.3s;
-  &.navbar-scrolled { background: rgba(20,25,35,0.95); box-shadow: 0 2px 20px rgba(0,0,0,0.3); }
-  .navbar-inner { max-width: 1200px; margin: 0 auto; height: 100%; display: flex; align-items: center; padding: 0 24px; cursor: pointer; }
-  .nav-left { display: flex; align-items: center; gap: 8px; .logo-icon { font-size: 24px; } .logo-text { font-size: 20px; font-weight: 700; color: $text-white; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; } }
-}
+.cloud-smoke-article { font-family: 'Microsoft YaHei','PingFang SC',sans-serif; }
 
 .hero-section { position: relative; width: 100%; height: 420px; display: flex; align-items: center; justify-content: center; overflow: hidden; background-size: cover; background-position: center;
   .hero-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom,rgba(0,0,0,0.4) 0%,rgba(0,0,0,0.2) 35%,rgba(0,0,0,0.55) 100%); z-index: 1; }
@@ -232,13 +198,9 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 
 .back-card { border-radius: $radius; background: #fff; padding: 18px; text-align: center; font-size: 14px; color: $accent-blue; cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,0.06); transition: all 0.2s; &:hover { background: $accent-blue; color: #fff; } i { margin-right: 6px; } }
 
-.back-to-top { position: fixed; bottom: 40px; right: 40px; width: 44px; height: 44px; border-radius: 50%; background: rgba($accent-blue,0.85); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; cursor: pointer; z-index: 500; box-shadow: 0 4px 14px rgba($accent-blue,0.35); transition: all 0.3s; &:hover { background: $accent-blue; transform: translateY(-2px); } }
-.fade-enter-active,.fade-leave-active { transition: opacity 0.3s; } .fade-enter,.fade-leave-to { opacity: 0; }
-
 @media (max-width: 768px) {
   .hero-section { height: 320px; .hero-title { font-size: 26px; } .hero-meta { font-size: 12px; gap: 4px; } }
   .main-content-area { padding: 0 12px 40px; .content-wrapper { flex-direction: column; .right-column { width: 100%; } } }
   .article-body .content { padding: 24px 18px; }
-  .back-to-top { bottom: 20px; right: 16px; width: 38px; height: 38px; font-size: 18px; }
 }
 </style>

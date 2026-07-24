@@ -192,23 +192,6 @@ const blogRouter = [
     }
     },
 
-  // ==================== 云烟博客独立首页 ====================
-  {
-    path: '/cloud-smoke',
-    name: 'CloudSmokeHome',
-    component: () => import('@/views/blog/views/CloudSmokeHome.vue'),
-    meta: { title: '云烟博客', roles: ['common'] }
-  },
-
-  // ==================== 云烟博客文章详情 ====================
-  {
-    path: '/cloud-smoke/article/:id',
-    name: 'CloudSmokeArticle',
-    component: () => import('@/views/blog/views/CloudSmokeArticle.vue'),
-    meta: { title: '文章详情', roles: ['common'] },
-    hidden: true
-  },
-
 ]
 
 export default blogRouter

@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import Router from 'vue-router'
 import blogRouter from '@/views/blog/router'
+import blogNewRouter from '@/views/blog_new/router'
 
 Vue.use(Router)
 
@@ -189,6 +190,7 @@ export default new Router({
   scrollBehavior: () => ({ y: 0 }),
   routes: [
     ...constantRoutes,
-    ...blogRouter
+    ...blogRouter,
+    ...blogNewRouter
   ]
 })

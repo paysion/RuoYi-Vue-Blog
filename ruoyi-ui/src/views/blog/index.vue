@@ -274,13 +274,28 @@ export default {
     z-index: 0;
 
     .blur-bg {
+      /* 宽高占满父容器 */
       width: 100%;
       height: 100%;
+
+      /* 背景图片完全覆盖容器，可能会裁剪部分图片 */
       background-size: cover;
+
+      /* 背景图片始终居中显示 */
       background-position: center;
+
+      /* 背景图片不重复平铺 */
       background-repeat: no-repeat;
+
+      /* 背景固定，不随页面滚动（视差效果） */
       background-attachment: fixed;
+
+      /* 对背景进行滤镜处理
+         blur(8px)：高斯模糊，模糊半径为8px
+         brightness(0.7)：亮度降低到70%，使背景更暗，方便前景文字阅读 */
       filter: blur(8px) brightness(0.7);
+
+      /* 放大10% 因为 blur 会导致边缘出现透明或白边，所以放大一点，让模糊后的边缘超出容器，从而遮住白边。 */
       transform: scale(1.1);
     }
 
