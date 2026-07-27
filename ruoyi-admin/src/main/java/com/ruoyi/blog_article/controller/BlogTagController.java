@@ -47,6 +47,17 @@ public class BlogTagController extends BaseController
     }
 
     /**
+     * 查询全部博客标签（不分页）
+     */
+    @PreAuthorize("@ss.hasPermi('blog_article:tag:list')")
+    @GetMapping("/listAll")
+    public AjaxResult listAll(BlogTag blogTag)
+    {
+        List<BlogTag> list = blogTagService.selectBlogTagList(blogTag);
+        return success(list);
+    }
+
+    /**
      * 导出博客标签列表
      */
     @PreAuthorize("@ss.hasPermi('blog_article:tag:export')")

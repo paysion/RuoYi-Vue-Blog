@@ -17,11 +17,26 @@ public interface IBlogArticleService {
     int deleteBlogArticleById(Long id);
 
     // ==================== 前端博客 ====================
+
+    /**
+     * 分页查询博客文章
+     * @param pageNum
+     * @param pageSize
+     * @param category
+     * @param status
+     * @return
+     */
     PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status);
     BlogArticle getArticleWithAuthor(Long id);
     Map<String, Long> getStatistics(Long id);
     PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);
     boolean saveArticle(BlogArticle article, Long userId);
+
+    /**
+     * 修改文章
+     * @param article
+     * @return
+     */
     boolean updateArticle(BlogArticle article);
     boolean deleteArticles(Long[] ids, Long userId);
     void incrementViewCount(Long id);

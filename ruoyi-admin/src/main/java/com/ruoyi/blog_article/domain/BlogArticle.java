@@ -1,5 +1,6 @@
 package com.ruoyi.blog_article.domain;
 
+import com.ruoyi.blog_article.domain.vo.BlogTagVO;
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.core.domain.BaseEntity;
 import jakarta.validation.constraints.NotBlank;
@@ -10,6 +11,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.Length;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * 博客文章对象 blog_article
@@ -91,4 +93,10 @@ public class BlogArticle extends BaseEntity
 
     /** 作者头像（非数据库字段，用于接收关联查询结果） */
     private String authorAvatar;
+
+    /** 文章标签 */
+    private List<BlogTagVO> tags;
+
+    /** 标签ids */
+    private List<Long> tagIds;
 }

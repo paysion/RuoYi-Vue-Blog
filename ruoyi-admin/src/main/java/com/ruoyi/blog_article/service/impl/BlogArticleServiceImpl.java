@@ -3,6 +3,8 @@ package com.ruoyi.blog_article.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.vo.BlogTagVO;
+import com.ruoyi.blog_article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog_article.mapper.BlogArticleMapper;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.common.config.RuoYiConfig;
@@ -17,6 +19,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class BlogArticleServiceImpl implements IBlogArticleService {
@@ -24,6 +27,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     private BlogArticleMapper blogArticleMapper;
     @Autowired
     private BlogUrlUtils blogUrlUtils;
+    @Autowired
+    private ArticleTagRelationMapper articleTagRelationMapper;
 
     @Override
     public BlogArticle selectBlogArticleById(Long id) {
@@ -61,11 +66,31 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         return blogArticleMapper.deleteBlogArticleById(id);
     }
 
+    /**
+     * 分页查询博客文章
+     * @param pageNum
+     * @param pageSize
+     * @param category
+     * @param status
+     * @return
+     */
     @Override
     public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status) {
         PageHelper.startPage(pageNum, pageSize);
         List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, category);
-        list.forEach(blogUrlUtils::processUrls);
+        // 查询标签 根据文章ids查询博客标签
+        List<Long> ids = list.stream().map(BlogArticle::getId).toList();
+        List<BlogTagVO> blogTagVOS = articleTagRelationMapper.selectTagsByArticleIds(ids);
+        Map<Long, List<BlogTagVO>> tagMap = blogTagVOS.stream()
+                .collect(Collectors.groupingBy(BlogTagVO::getArticleId));
+        for (BlogArticle article : list) {
+            List<BlogTagVO> tags = tagMap.getOrDefault(article.getId(), List.of());
+            article.setTags(tags);
+            List<Long> tagIds = tags.stream().map(BlogTagVO::getId).toList();
+            article.setTagIds(tagIds);
+            blogUrlUtils.processUrls(article);
+        }
+        //list.forEach(blogUrlUtils::processUrls);
         return new PageInfo<>(list);
     }
 
@@ -75,6 +100,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         if (article == null) return null;
         if ("1".equals(article.getStatus())) return null;
         blogUrlUtils.processUrls(article);
+        List<BlogTagVO> tags = articleTagRelationMapper.selectTagsByArticleIds(List.of(article.getId()));
+        article.setTags(tags);
         return article;
     }
 
@@ -110,13 +137,22 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         int i = blogArticleMapper.insertBlogArticle(article);
 
         System.out.println("insert后：" + article.getId());
+        saveArticleTags(article);
         return i > 0;
     }
 
+    /**
+     * 修改文章
+     * @param article
+     * @return
+     */
     @Override
     @Transactional
     public boolean updateArticle(BlogArticle article) {
         article.setUpdateTime(new Date());
+        articleTagRelationMapper.deleteArticleTagRelationByArticleId(article.getId());
+        // 关联修改标签
+        saveArticleTags(article);
         return blogArticleMapper.updateBlogArticle(article) > 0;
     }
 
@@ -145,5 +181,15 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         } catch (Exception e) {
             throw new RuntimeException("图片上传失败：" + e.getMessage());
         }
+    }
+
+    private void saveArticleTags(BlogArticle article) {
+        if (article.getTagIds() == null || article.getTagIds().isEmpty()) {
+            return;
+        }
+        List<Long> tagIds = article.getTagIds();
+
+        articleTagRelationMapper.batchInsertArticleTagRelation(article.getId(), tagIds);
+
     }
 }

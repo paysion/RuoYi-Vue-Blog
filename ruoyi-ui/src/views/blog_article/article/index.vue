@@ -80,8 +80,6 @@
     <el-table v-loading="loading" :data="articleList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column label="文章编号" align="center" prop="id" width="70" />
-      <el-table-column label="文章标题" align="center" prop="title" width="180" show-overflow-tooltip />
-      <el-table-column label="文章摘要" align="center" prop="summary" width="220" show-overflow-tooltip />
       <el-table-column label="封面图片" align="center" prop="cover" width="100">
         <template slot-scope="scope">
           <el-popover placement="right" title="封面大图" trigger="hover" v-if="scope.row.cover">
@@ -91,7 +89,21 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
+      <el-table-column label="文章标题" align="center" prop="title" width="180" show-overflow-tooltip />
+      <el-table-column label="文章摘要" align="center" prop="summary" width="220" show-overflow-tooltip />
       <el-table-column label="分类" align="center" prop="categoryName" width="100" show-overflow-tooltip />
+      <el-table-column label="标签" align="center" width="160">
+        <template slot-scope="scope">
+          <el-tag
+            v-for="tag in scope.row.tags"
+            :key="tag.id"
+            size="mini"
+            :type="tagType(tag.name)"
+            style="margin: 2px"
+          >{{ tag.name }}</el-tag>
+          <span v-if="!scope.row.tags || scope.row.tags.length === 0">-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="浏览量" align="center" prop="viewCount" width="70" />
       <el-table-column label="点赞数" align="center" prop="likeCount" width="70" />
       <el-table-column label="评论数" align="center" prop="commentCount" width="70" />
@@ -159,6 +171,18 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
+            <el-form-item label="文章标签">
+              <el-select v-model="form.tagIds" multiple filterable placeholder="请选择标签" style="width: 100%">
+                <el-option
+                  v-for="tag in tagList"
+                  :key="tag.id"
+                  :label="tag.name"
+                  :value="tag.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
             <el-form-item label="分类" prop="category">
               <el-select v-model="form.category" placeholder="请选择分类" clearable style="width: 100%">
                 <el-option label="前端技术" value="frontend" />
@@ -169,6 +193,7 @@
               </el-select>
             </el-form-item>
           </el-col>
+          <!--          -->
           <el-col :span="12">
             <el-form-item label="分类名称" prop="categoryName">
               <el-input v-model="form.categoryName" placeholder="自动填充或手动输入" />
@@ -199,6 +224,7 @@
 
 <script>
 import { listArticle, getArticle, delArticle, addArticle, updateArticle } from "@/api/blog_article/article"
+import { listAllTag } from "@/api/blog_article/tag"
 import {parseTime} from "../../../utils/ruoyi";
 import MdEditor from "@/components/MdEditor"
 import {deleteArticle} from "@/views/blog/api/article";
@@ -217,6 +243,7 @@ export default {
       articleList: [],
       title: "",
       open: false,
+      // 查询参数
       queryParams: {
         pageNum: 1,
         pageSize: 10,
@@ -224,6 +251,7 @@ export default {
         category: null,
         userId: null,
       },
+      tagList: [],
       form: {},
       editorOpen: false,
       editingTitle: '',
@@ -242,6 +270,7 @@ export default {
   },
   created() {
     this.getList()
+    this.getTagList()
   },
   methods: {
     parseTime,
@@ -264,6 +293,7 @@ export default {
         summary: null,
         content: null,
         cover: null,
+        tagIds: [],
         category: null,
         categoryName: null,
         viewCount: 0,
@@ -300,6 +330,7 @@ export default {
       const id = row.id || this.ids[0]
       getArticle(id).then(response => {
         this.form = response.data
+        this.form.tagIds = (response.data.tags || []).map(t => t.id)
         this.open = true
         this.title = "修改博客文章"
       })
@@ -341,14 +372,17 @@ export default {
     submitForm() {
       this.$refs["form"].validate(valid => {
         if (valid) {
+          const formData = { ...this.form }
+          // formData.tags = (this.form.tagIds || []).map(id => ({ id }))
+          // delete formData.tagIds
           if (this.form.id != null) {
-            updateArticle(this.form).then(response => {
+            updateArticle(formData).then(response => {
               this.$modal.msgSuccess("修改成功")
               this.open = false
               this.getList()
             })
           } else {
-            addArticle(this.form).then(response => {
+            addArticle(formData).then(response => {
               this.$modal.msgSuccess("新增成功")
               this.open = false
               this.getList()
@@ -365,6 +399,15 @@ export default {
         this.getList()
         this.$modal.msgSuccess("删除成功")
       }).catch(() => {})
+    },
+    getTagList() {
+      listAllTag().then(response => {
+        this.tagList = response.data || []
+      })
+    },
+    tagType(name) {
+      const types = ['', 'success', 'info', 'warning', 'danger']
+      return types[(name || '').charCodeAt(0) % types.length]
     },
     handleExport() {
       this.download('blog/article/export', {

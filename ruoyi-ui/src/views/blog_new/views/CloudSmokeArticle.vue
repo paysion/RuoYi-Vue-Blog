@@ -42,7 +42,8 @@
 
           <!-- 1. 文章标签 -->
           <div class="article-tags">
-            <span v-for="tag in tags" :key="tag" class="tag">{{ tag }}</span>
+            <span v-for="tag in article.tags" :key="tag.id" class="tag">{{ tag.name }}</span>
+            <span v-if="!article.tags || article.tags.length === 0" class="tag">未分类</span>
           </div>
 
           <!-- 2. 版权声明 -->
@@ -162,8 +163,6 @@ export default {
     return {
       article: {},
       loading: true,
-      // 标签（写死，后续接入文章数据）
-      tags: ['Java', 'Spring Boot', 'Vue', '前端开发'],
       // 点赞
       hasLiked: false,
       likeCount: 24,

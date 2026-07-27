@@ -9,6 +9,14 @@ export function listTag(query) {
   })
 }
 
+// 查询全部博客标签（不分页）
+export function listAllTag() {
+  return request({
+    url: '/blog_article/tag/listAll',
+    method: 'get'
+  })
+}
+
 // 查询博客标签详细
 export function getTag(id) {
   return request({

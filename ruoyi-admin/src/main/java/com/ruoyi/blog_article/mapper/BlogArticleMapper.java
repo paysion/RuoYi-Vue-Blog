@@ -25,6 +25,12 @@ public interface BlogArticleMapper {
     int deleteBlogArticleById(Long id);
     int deleteBlogArticleByIds(@Param("ids") Long[] ids);
 
+    /**
+     * 分页查询文章
+     * @param status
+     * @param category
+     * @return
+     */
     List<BlogArticle> selectArticlePage(@Param("status") String status, @Param("category") String category);
 
     @Select("<script>" +
