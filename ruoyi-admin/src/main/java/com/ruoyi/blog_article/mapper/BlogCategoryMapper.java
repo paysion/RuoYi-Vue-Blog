@@ -3,6 +3,7 @@ package com.ruoyi.blog_article.mapper;
 import java.util.List;
 import com.ruoyi.blog_article.domain.BlogCategory;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 博客分类Mapper接口
@@ -59,5 +60,10 @@ public interface BlogCategoryMapper
      * @param ids 需要删除的数据主键集合
      * @return 结果
      */
-    public int deleteBlogCategoryByIds(Long[] ids);
+    public int deleteBlogCategoryByIds(@Param("ids") Long[] ids);
+
+    /**
+     * 根据code查询分类
+     */
+    public BlogCategory selectBlogCategoryByCode(String code);
 }

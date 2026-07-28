@@ -89,22 +89,22 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="文章标题" align="center" min-width="160" show-overflow-tooltip>
+      <el-table-column label="文章标题" align="center" min-width="120" show-overflow-tooltip>
         <template slot-scope="scope">
           <span class="title-cell">{{ scope.row.title }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="文章摘要" align="center" min-width="180" show-overflow-tooltip>
+      <el-table-column label="文章摘要" align="center" min-width="120" show-overflow-tooltip>
         <template slot-scope="scope">
           <span class="summary-cell">{{ scope.row.summary }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="分类" align="center" width="90">
+      <el-table-column label="分类" align="center" width="100">
         <template slot-scope="scope">
           <span class="category-tag">{{ scope.row.categoryName || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="标签" align="center" min-width="140">
+      <el-table-column label="标签" align="center" min-width="100">
         <template slot-scope="scope">
           <div class="tag-list" v-if="scope.row.tags && scope.row.tags.length > 0">
             <span
@@ -117,17 +117,24 @@
           <span v-else class="text-muted">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="浏览" align="center" width="60" sortable prop="viewCount">
+      <el-table-column label="状态" align="center" width="100">
+        <template slot-scope="scope">
+          <span class="status-dot" :class="scope.row.status === '0' ? 'published' : 'draft'">
+            {{ scope.row.status === '0' ? '已发布' : '草稿' }}
+          </span>
+        </template>
+      </el-table-column>
+      <el-table-column label="浏览" align="center" width="80" sortable prop="viewCount">
         <template slot-scope="scope">
           <span class="stat-num">{{ scope.row.viewCount || 0 }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="点赞" align="center" width="60" sortable prop="likeCount">
+      <el-table-column label="点赞" align="center" width="80" sortable prop="likeCount">
         <template slot-scope="scope">
           <span class="stat-num">{{ scope.row.likeCount || 0 }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="评论" align="center" width="60" sortable prop="commentCount">
+      <el-table-column label="评论" align="center" width="80" sortable prop="commentCount">
         <template slot-scope="scope">
           <span class="stat-num">{{ scope.row.commentCount || 0 }}</span>
         </template>
@@ -139,19 +146,13 @@
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="状态" align="center" width="100">
-        <template slot-scope="scope">
-          <span class="status-dot" :class="scope.row.status === '0' ? 'published' : 'draft'">
-            {{ scope.row.status === '0' ? '已发布' : '草稿' }}
-          </span>
-        </template>
-      </el-table-column>
+
       <el-table-column label="创建时间" align="center" width="155" sortable prop="createTime">
         <template slot-scope="scope">
           <span class="time-cell">{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="170" fixed="right">
+      <el-table-column label="操作" align="center" width="400" fixed="right">
         <template slot-scope="scope">
           <el-button size="mini" type="text" icon="el-icon-edit-outline" @click="handleEditFull(scope.row)" v-hasPermi="['blog_article:article:edit']">编辑文章</el-button>
           <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['blog_article:article:edit']">修改</el-button>

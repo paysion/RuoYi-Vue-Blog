@@ -17,6 +17,14 @@ export function treeSelect() {
   })
 }
 
+// 根据code获取分类子树
+export function getCategoryTreeByCode(code) {
+  return request({
+    url: '/blog_article/category/treeByCode/' + code,
+    method: 'get'
+  })
+}
+
 // 查询博客分类详细
 export function getCategory(id) {
   return request({

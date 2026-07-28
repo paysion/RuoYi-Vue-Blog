@@ -71,6 +71,10 @@ public class BlogCategoryServiceImpl implements IBlogCategoryService
         return buildTree(all, 0L);
     }
 
+    /**
+     * 构建分类树
+     * @return
+     */
     @Override
     public List<BlogCategory> buildCategoryTreeSelect()
     {
@@ -84,6 +88,22 @@ public class BlogCategoryServiceImpl implements IBlogCategoryService
         List<BlogCategory> result = new ArrayList<>();
         result.add(top);
         return result;
+    }
+
+    /**
+     * 通过code查询分类树
+     * @param code 分类标识
+     * @return
+     */
+    @Override
+    public BlogCategory getCategoryTreeByCode(String code) {
+        BlogCategory root = blogCategoryMapper.selectBlogCategoryByCode(code);
+        if (root == null) return null;
+
+        List<BlogCategory> all = blogCategoryMapper.selectBlogCategoryList(new BlogCategory());
+        List<BlogCategory> children = buildTree(all, root.getId());
+        root.setChildren(children.isEmpty() ? null : children);
+        return root;
     }
 
     // ==================== 私有方法 ====================

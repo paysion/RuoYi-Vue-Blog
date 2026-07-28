@@ -51,6 +51,9 @@ public class BlogCategory extends BaseEntity
     @Excel(name = "显示排序")
     private Long sort;
 
+    /** icon图标 */
+    private String icon;
+
     /** 文章数量 */
     @Excel(name = "文章数量")
     private Long articleCount;

@@ -85,6 +85,16 @@ public class BlogCategoryController extends BaseController
     }
 
     /**
+     * 根据code获取分类子树
+     */
+    @GetMapping("/treeByCode/{code}")
+    public AjaxResult treeByCode(@PathVariable String code)
+    {
+        BlogCategory tree = blogCategoryService.getCategoryTreeByCode(code);
+        return tree == null ? error("分类不存在") : success(tree);
+    }
+
+    /**
      * 新增博客分类
      */
     @PreAuthorize("@ss.hasPermi('blog_article:category:add')")

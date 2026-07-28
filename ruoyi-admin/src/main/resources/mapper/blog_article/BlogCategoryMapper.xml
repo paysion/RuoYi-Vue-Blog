@@ -14,6 +14,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="sort"    column="sort"    />
         <result property="articleCount"    column="article_count"    />
         <result property="status"    column="status"    />
+        <result property="icon"    column="icon"    />
         <result property="createBy"    column="create_by"    />
         <result property="createTime"    column="create_time"    />
         <result property="updateBy"    column="update_by"    />
@@ -21,7 +22,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectBlogCategoryVo">
-        select id, parent_id, ancestors, name, code, description, sort, article_count, status, create_by, create_time, update_by, update_time from blog_category
+        select id, parent_id, ancestors, name, code, description, sort, article_count, status, icon, create_by, create_time, update_by, update_time from blog_category
     </sql>
 
     <select id="selectBlogCategoryList" parameterType="BlogCategory" resultMap="BlogCategoryResult">
@@ -54,6 +55,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="sort != null">sort,</if>
             <if test="articleCount != null">article_count,</if>
             <if test="status != null">status,</if>
+            <if test="icon != null">icon,</if>
             <if test="createBy != null">create_by,</if>
             <if test="createTime != null">create_time,</if>
             <if test="updateBy != null">update_by,</if>
@@ -68,6 +70,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="sort != null">#{sort},</if>
             <if test="articleCount != null">#{articleCount},</if>
             <if test="status != null">#{status},</if>
+            <if test="icon != null">#{icon},</if>
             <if test="createBy != null">#{createBy},</if>
             <if test="createTime != null">#{createTime},</if>
             <if test="updateBy != null">#{updateBy},</if>
@@ -86,6 +89,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="sort != null">sort = #{sort},</if>
             <if test="articleCount != null">article_count = #{articleCount},</if>
             <if test="status != null">status = #{status},</if>
+            <if test="icon != null">icon = #{icon},</if>
             <if test="createBy != null">create_by = #{createBy},</if>
             <if test="createTime != null">create_time = #{createTime},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
@@ -99,9 +103,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </delete>
 
     <delete id="deleteBlogCategoryByIds" parameterType="String">
-        delete from blog_category where id in 
-        <foreach item="id" collection="array" open="(" separator="," close=")">
+        delete from blog_category where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
             #{id}
         </foreach>
     </delete>
+
+    <select id="selectBlogCategoryByCode" parameterType="String" resultMap="BlogCategoryResult">
+        <include refid="selectBlogCategoryVo"/>
+        where code = #{code}
+    </select>
 </mapper>

@@ -70,4 +70,11 @@ public interface IBlogCategoryService
      * @return 分类树集合
      */
     public List<BlogCategory> buildCategoryTreeSelect();
+
+    /**
+     * 根据code获取分类子树
+     * @param code 分类标识
+     * @return 分类树
+     */
+    public BlogCategory getCategoryTreeByCode(String code);
 }

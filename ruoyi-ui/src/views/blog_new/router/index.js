@@ -30,13 +30,21 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/CloudSmokeHome.vue'),
         meta: { title: '首页', roles: ['common'] }
       },
+
+      // 动态路由参数
+      {
+        path: 'gongkao/:type',
+        name: 'GongKao',
+        component: () => import('@/views/blog_new/views/GongKao.vue'),
+        meta: { title: '公考', roles: ['common'] }
+      },
       {
         path: 'article/:id',
         name: 'CloudSmokeArticle',
         component: () => import('@/views/blog_new/views/CloudSmokeArticle.vue'),
         meta: { title: '文章详情', roles: ['common'] },
         hidden: true
-      }
+      },
     ]
   }
 ]

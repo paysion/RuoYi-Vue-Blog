@@ -8,13 +8,23 @@
           <span class="logo-text">云烟博客</span>
         </div>
         <nav v-if="!isArticlePage" class="nav-center">
-          <div class="nav-item"><i class="el-icon-document"></i> 网站文档<i class="el-icon-arrow-down arrow-down"></i></div>
-          <div class="nav-item"><i class="el-icon-edit-outline"></i> 随笔</div>
-          <div class="nav-item"><i class="el-icon-footprint"></i> 足迹</div>
-          <div class="nav-item"><i class="el-icon-chat-line-square"></i> 留言</div>
-          <div class="nav-item"><i class="el-icon-user"></i> 友人帐</div>
+          <div class="nav-item"><i class="el-icon-edit-outline"></i> 技术 </div>
+          <div class="nav-dropdown">
+            <div class="nav-item nav-trigger">
+              <i class="el-icon-footprint"></i> 公考 <i class="el-icon-arrow-down arrow-down"></i>
+            </div>
+            <div class="dropdown-panel">
+              <div class="dropdown-item" @click=handleXingceClick>
+                <i class="el-icon-document"></i> 行测
+              </div>
+              <div class="dropdown-item" @click="$router.push('/cloud-smoke/gongkao/shenlun')">
+                <i class="el-icon-edit-outline"></i> 申论
+              </div>
+            </div>
+          </div>
+          <div class="nav-item"><i class="el-icon-chat-line-square"></i> 生活 </div>
           <div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>
-          <div class="nav-item"><i class="el-icon-guide"></i> 开往</div>
+          <!--<div class="nav-item"><i class="el-icon-guide"></i> 开往</div>-->
         </nav>
         <div v-if="!isArticlePage" class="nav-right">
           <i class="el-icon-search nav-icon"></i>
@@ -62,6 +72,11 @@ export default {
     },
     scrollToTop() {
       window.scrollTo({ top: 0, behavior: 'smooth' })
+    },
+
+    // 跳转行测页面
+    handleXingceClick() {
+      this.$router.push('/cloud-smoke/gongkao/xingce')
     }
   }
 }
@@ -88,16 +103,31 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $accent-blue: #3B82F6;
     .logo-text { font-size: 20px; font-weight: 700; color: $text-white; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; }
   }
 
-  .nav-center { display: flex; gap: 4px;
+  .nav-center { display: flex; gap: 4px; align-items: center;
     .nav-item { display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px;
       color: $text-gray; font-size: 14px; cursor: pointer; transition: all 0.25s; white-space: nowrap;
       .arrow-down { font-size: 10px; margin-left: -2px; }
       i[class^='el-icon-'] { font-size: 15px; }
-      &:nth-child(1) i[class^='el-icon-'] { color: #60A5FA; } &:nth-child(2) i[class^='el-icon-'] { color: #FBBF24; }
-      &:nth-child(3) i[class^='el-icon-'] { color: #F87171; } &:nth-child(4) i[class^='el-icon-'] { color: #34D399; }
-      &:nth-child(5) i[class^='el-icon-'] { color: #A78BFA; } &:nth-child(6) i[class^='el-icon-'] { color: #F472B6; }
-      &:nth-child(7) i[class^='el-icon-'] { color: #38BDF8; }
       &:hover { color: $text-white; background: rgba(255,255,255,0.1); }
+    }
+
+    .nav-dropdown { position: relative;
+      &:hover .dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
+      &:hover .nav-trigger { color: $text-white; background: rgba(255,255,255,0.1); }
+    }
+
+    .dropdown-panel { position: absolute; top: 100%; left: 0; margin-top: 6px;
+      min-width: 130px; background: rgba(26,32,44,0.96); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 6px;
+      opacity: 0; visibility: hidden; transform: translateY(-6px);
+      transition: all 0.2s cubic-bezier(0.4,0,0.2,1); z-index: 100;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+
+    .dropdown-item { display: flex; align-items: center; gap: 8px;
+      padding: 9px 14px; border-radius: 6px; color: $text-gray; font-size: 14px;
+      cursor: pointer; transition: all 0.2s;
+      i { font-size: 14px; color: #FBBF24; }
+      &:hover { color: $text-white; background: rgba(255,255,255,0.08); }
     }
   }
 
