@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import org.hibernate.validator.constraints.Length;
 
@@ -20,6 +21,7 @@ import java.util.List;
  * @date 2026-04-07
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
 public class BlogArticle extends BaseEntity
@@ -50,14 +52,9 @@ public class BlogArticle extends BaseEntity
     @Excel(name = "封面图片")
     private String cover;
 
-    /** 分类（frontend/backend/life） */
-    @Excel(name = "分类", readConverterExp = "f=rontend/backend/life")
-    @NotBlank(message = "请选择文章分类")
-    private String category;
-
-    /** 分类名称 */
-    @Excel(name = "分类名称")
-    private String categoryName;
+    /** 分类id（frontend/backend/life） */
+    @Excel(name = "分类id")
+    private Long categoryId;
 
     /** 浏览量 */
     @Excel(name = "浏览量")
@@ -79,8 +76,6 @@ public class BlogArticle extends BaseEntity
     @Excel(name = "状态", readConverterExp = "0=发布,1=草稿")
     private String status;
 
-    /** 删除标志 */
-    private String delFlag;
 
     /** 创建时间 */
     private Date createTime;

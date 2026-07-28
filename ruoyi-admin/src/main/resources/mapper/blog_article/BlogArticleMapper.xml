@@ -10,8 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="summary"    column="summary"    />
         <result property="content"    column="content"    />
         <result property="cover"    column="cover"    />
-        <result property="category"    column="category"    />
-        <result property="categoryName"    column="category_name"    />
+        <result property="categoryId"    column="category_id"    />
         <result property="viewCount"    column="view_count"    />
         <result property="likeCount"    column="like_count"    />
         <result property="commentCount"    column="comment_count"    />
@@ -19,23 +18,20 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="status"    column="status"    />
         <result property="createTime"    column="create_time"    />
         <result property="updateTime"    column="update_time"    />
-        <result property="delFlag"    column="del_flag"    />
     </resultMap>
 
     <sql id="selectBlogArticleVo">
-        select id, title, summary, content, cover, category, category_name, view_count, like_count, comment_count, user_id, status, create_time, update_time, del_flag from blog_article
+        select id, title, summary, content, cover, category_id, view_count, like_count, comment_count, user_id, status, create_time, update_time from blog_article
     </sql>
 
     <select id="selectBlogArticleList" parameterType="BlogArticle" resultMap="BlogArticleResult">
         <include refid="selectBlogArticleVo"/>
         <where>
-            del_flag = '0'
             <if test="title != null  and title != ''"> and title = #{title}</if>
             <if test="summary != null  and summary != ''"> and summary = #{summary}</if>
             <if test="content != null  and content != ''"> and content = #{content}</if>
             <if test="cover != null  and cover != ''"> and cover = #{cover}</if>
-            <if test="category != null  and category != ''"> and category = #{category}</if>
-            <if test="categoryName != null  and categoryName != ''"> and category_name like concat('%', #{categoryName}, '%')</if>
+            <if test="categoryId != null  and categoryId != ''"> and category_id = #{categoryId}</if>
             <if test="viewCount != null "> and view_count = #{viewCount}</if>
             <if test="likeCount != null "> and like_count = #{likeCount}</if>
             <if test="commentCount != null "> and comment_count = #{commentCount}</if>
@@ -46,7 +42,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <select id="selectBlogArticleById" parameterType="Long" resultMap="BlogArticleResult">
         <include refid="selectBlogArticleVo"/>
-        where id = #{id} and del_flag = '0'
+        where id = #{id}
     </select>
 
     <insert id="insertBlogArticle" parameterType="BlogArticle" useGeneratedKeys="true" keyProperty="id">
@@ -56,8 +52,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="summary != null">summary,</if>
             <if test="content != null">content,</if>
             <if test="cover != null">cover,</if>
-            <if test="category != null">category,</if>
-            <if test="categoryName != null">category_name,</if>
+            <if test="categoryId != null">category_id,</if>
             <if test="viewCount != null">view_count,</if>
             <if test="likeCount != null">like_count,</if>
             <if test="commentCount != null">comment_count,</if>
@@ -65,15 +60,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null">status,</if>
             <if test="createTime != null">create_time,</if>
             <if test="updateTime != null">update_time,</if>
-            <if test="delFlag != null">del_flag,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="title != null and title != ''">#{title},</if>
             <if test="summary != null">#{summary},</if>
             <if test="content != null">#{content},</if>
             <if test="cover != null">#{cover},</if>
-            <if test="category != null">#{category},</if>
-            <if test="categoryName != null">#{categoryName},</if>
+            <if test="categoryId != null">#{category_id},</if>
             <if test="viewCount != null">#{viewCount},</if>
             <if test="likeCount != null">#{likeCount},</if>
             <if test="commentCount != null">#{commentCount},</if>
@@ -81,7 +74,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null">#{status},</if>
             <if test="createTime != null">#{createTime},</if>
             <if test="updateTime != null">#{updateTime},</if>
-            <if test="delFlag != null">#{delFlag},</if>
          </trim>
     </insert>
 
@@ -92,8 +84,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="summary != null">summary = #{summary},</if>
             <if test="content != null">content = #{content},</if>
             <if test="cover != null">cover = #{cover},</if>
-            <if test="category != null">category = #{category},</if>
-            <if test="categoryName != null">category_name = #{categoryName},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
             <if test="viewCount != null">view_count = #{viewCount},</if>
             <if test="likeCount != null">like_count = #{likeCount},</if>
             <if test="commentCount != null">comment_count = #{commentCount},</if>
@@ -101,7 +92,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null">status = #{status},</if>
             <if test="createTime != null">create_time = #{createTime},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
-            <if test="delFlag != null">del_flag = #{delFlag},</if>
         </trim>
         where id = #{id}
     </update>
@@ -124,7 +114,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         u.avatar AS author_avatar
         FROM blog_article a
         LEFT JOIN sys_user u ON a.user_id = u.user_id
-        WHERE a.del_flag = '0'
         <if test="status != null">
             AND a.status = #{status}
         </if>

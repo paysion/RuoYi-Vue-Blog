@@ -101,7 +101,10 @@
       </el-table-column>
       <el-table-column label="分类" align="center" width="100">
         <template slot-scope="scope">
-          <span class="category-tag">{{ scope.row.categoryName || '-' }}</span>
+          <span class="category-tag" v-if="scope.row.categoryId">
+            {{ getCategoryName(scope.row.categoryId) }}
+          </span>
+          <span v-else class="text-muted">-</span>
         </template>
       </el-table-column>
       <el-table-column label="标签" align="center" min-width="100">
@@ -216,12 +219,13 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="分类" prop="category">
-              <el-select v-model="form.category" placeholder="请选择分类" clearable style="width: 100%">
-                <el-option label="前端技术" value="frontend" />
-                <el-option label="后端架构" value="backend" />
-                <el-option label="数据库" value="database" />
-                <el-option label="运维部署" value="devops" />
-                <el-option label="成长感悟" value="life" />
+              <el-select v-model="form.categoryId" filterable placeholder="请选择标签" style="width: 100%">
+                <el-option
+                  v-for="category in categoryList"
+                  :key="category.id"
+                  :label="category.name"
+                  :value="category.id"
+                />
               </el-select>
             </el-form-item>
           </el-col>
@@ -257,6 +261,7 @@
 <script>
 import { listArticle, getArticle, delArticle, addArticle, updateArticle } from "@/api/blog_article/article"
 import { listAllTag } from "@/api/blog_article/tag"
+import { listCategory } from "@/api/blog_article/category"
 import {parseTime} from "../../../utils/ruoyi";
 import MdEditor from "@/components/MdEditor"
 import {deleteArticle} from "@/views/blog/api/article";
@@ -283,7 +288,10 @@ export default {
         category: null,
         userId: null,
       },
+      // 标签列表
       tagList: [],
+      // 分类列表
+      categoryList: [],
       form: {},
       editorOpen: false,
       editingTitle: '',
@@ -303,9 +311,12 @@ export default {
   created() {
     this.getList()
     this.getTagList()
+    this.getCategoryList()
   },
   methods: {
     parseTime,
+
+    // 获取文章列表
     getList() {
       this.loading = true
       listArticle(this.queryParams).then(response => {
@@ -326,6 +337,7 @@ export default {
         content: null,
         cover: null,
         tagIds: [],
+        categoryId: null,
         category: null,
         categoryName: null,
         viewCount: 0,
@@ -437,6 +449,28 @@ export default {
         this.tagList = response.data || []
       })
     },
+
+    // 标签名字回显
+    getCategoryName(id) {
+      const c = this.categoryList.find(c => c.id === id)
+      return c ? c.name : '-'
+    },
+    // 获取分类列表
+    getCategoryList() {
+      listCategory().then(response => {
+        const tree = response.data || []
+        const flat = []
+        function flatten(nodes) {
+          (nodes || []).forEach(n => {
+            flat.push(n)
+            if (n.children) flatten(n.children)
+          })
+        }
+        flatten(tree)
+        this.categoryList = flat
+      })
+    },
+
     tagStyle(name) {
       const colors = [
         { bg: '#eef2ff', text: '#4f46e5', border: '#c7d2fe' },

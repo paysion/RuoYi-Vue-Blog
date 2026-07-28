@@ -36,7 +36,7 @@ public interface BlogArticleMapper {
     @Select("<script>" +
             "SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
             "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
-            "WHERE a.del_flag = '0' AND a.user_id = #{userId} " +
+            "WHERE a.user_id = #{userId} " +
             "<if test='status != null'> AND a.status = #{status} </if>" +
             "ORDER BY a.create_time DESC" +
             "</script>")
@@ -44,7 +44,7 @@ public interface BlogArticleMapper {
 
     @Select("SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
             "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
-            "WHERE a.id = #{id} AND a.del_flag = '0'")
+            "WHERE a.id = #{id}")
     BlogArticle selectArticleWithAuthor(@Param("id") Long id);
 
     @Select("SELECT COUNT(*) as total_count, SUM(view_count) as total_view, " +
@@ -59,7 +59,7 @@ public interface BlogArticleMapper {
     @Update("UPDATE blog_article SET like_count = like_count + 1 WHERE id = #{id}")
     int incrementLikeCount(@Param("id") Long id);
 
-    @Update("<script>UPDATE blog_article SET del_flag = '2' WHERE del_flag = '0' " +
+    @Update("<script>UPDATE blog_article " +
             "AND id IN <foreach item='id' collection='ids' open='(' separator=',' close=')'>#{id}</foreach> " +
             "AND user_id = #{userId}</script>")
     int softDeleteByIds(@Param("ids") Long[] ids, @Param("userId") Long userId);

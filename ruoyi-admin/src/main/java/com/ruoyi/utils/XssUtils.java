@@ -20,8 +20,5 @@ public class XssUtils {
         if (article == null) return;
         article.setTitle(escape(article.getTitle()));
         article.setSummary(escape(article.getSummary()));
-        // 文章内容不转义，保留富文本 HTML 标签
-        article.setCategory(escape(article.getCategory()));
-        article.setCategoryName(escape(article.getCategoryName()));
     }
 }

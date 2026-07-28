@@ -169,6 +169,7 @@ export default {
   },
   methods: {
     parseTime,
+    // 获取分类列表
     getList() {
       this.loading = true
       const query = this.queryParams.name || this.queryParams.status ? this.queryParams : {}
