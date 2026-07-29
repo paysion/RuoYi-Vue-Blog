@@ -31,7 +31,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="summary != null  and summary != ''"> and summary = #{summary}</if>
             <if test="content != null  and content != ''"> and content = #{content}</if>
             <if test="cover != null  and cover != ''"> and cover = #{cover}</if>
-            <if test="categoryId != null  and categoryId != ''"> and category_id = #{categoryId}</if>
+            <if test="categoryId != null"> and category_id = #{categoryId}</if>
             <if test="viewCount != null "> and view_count = #{viewCount}</if>
             <if test="likeCount != null "> and like_count = #{likeCount}</if>
             <if test="commentCount != null "> and comment_count = #{commentCount}</if>
@@ -114,12 +114,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         u.avatar AS author_avatar
         FROM blog_article a
         LEFT JOIN sys_user u ON a.user_id = u.user_id
-        <if test="status != null">
-            AND a.status = #{status}
-        </if>
-        <if test="category != null and category != ''">
-            AND a.category = #{category}
-        </if>
+        <where>
+            <if test="status != null">
+                AND a.status = #{status}
+            </if>
+            <if test="categoryId != null">
+                AND a.category_id = #{categoryId}
+            </if>
+        </where>
         ORDER BY a.create_time DESC
     </select>
 

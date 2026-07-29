@@ -33,8 +33,8 @@ const blogRouter = [
   {
     path: '/blog',
     component: () => import('@/views/blog/index.vue'), // 直接引用，不经过若依Layout
-    name: 'Blog',
-    meta: { 
+    // 父路由不设 name：因为有 path:'' 的默认子路由，设 name 会导致命名导航时子路由不渲染
+    meta: {
       title: '博客',
       roles: ['common']  // 只有普通用户能访问
     },

@@ -69,26 +69,31 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
 
     /**
      * 分页查询博客文章
-     * @param pageNum
-     * @param pageSize
-     * @param category
-     * @param status
-     * @return
+     * @param pageNum 当前页
+     * @param pageSize 每页条数
+     * @param categoryId 分类id
+     * @param status 状态
+     * @return PageInfo<BlogArticle>
      */
     @Override
-    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status) {
+    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status) {
         PageHelper.startPage(pageNum, pageSize);
-        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, category);
+        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, categoryId);
         // 查询标签 根据文章ids查询博客标签
+        Map<Long, List<BlogTagVO>> tagMap = new HashMap<>();
         List<Long> ids = list.stream().map(BlogArticle::getId).toList();
-        List<BlogTagVO> blogTagVOS = articleTagRelationMapper.selectTagsByArticleIds(ids);
-        Map<Long, List<BlogTagVO>> tagMap = blogTagVOS.stream()
-                .collect(Collectors.groupingBy(BlogTagVO::getArticleId));
+        if (!ids.isEmpty()) {
+            List<BlogTagVO> blogTagVOS = articleTagRelationMapper.selectTagsByArticleIds(ids);
+            tagMap = blogTagVOS.stream()
+                    .collect(Collectors.groupingBy(BlogTagVO::getArticleId));
+        }
         for (BlogArticle article : list) {
             List<BlogTagVO> tags = tagMap.getOrDefault(article.getId(), List.of());
-            article.setTags(tags);
-            List<Long> tagIds = tags.stream().map(BlogTagVO::getId).toList();
-            article.setTagIds(tagIds);
+            if (tags != null) {
+                article.setTags(tags);
+                List<Long> tagIds = tags.stream().map(BlogTagVO::getId).toList();
+                article.setTagIds(tagIds);
+            }
             blogUrlUtils.processUrls(article);
         }
         //list.forEach(blogUrlUtils::processUrls);

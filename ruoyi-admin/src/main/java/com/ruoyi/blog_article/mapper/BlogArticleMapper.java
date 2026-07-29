@@ -27,11 +27,11 @@ public interface BlogArticleMapper {
 
     /**
      * 分页查询文章
-     * @param status
-     * @param category
-     * @return
+     * @param status 状态
+     * @param categoryId 分类ID
+     * @return List<BlogArticle>
      */
-    List<BlogArticle> selectArticlePage(@Param("status") String status, @Param("category") String category);
+    List<BlogArticle> selectArticlePage(@Param("status") String status, @Param("categoryId") Long categoryId);
 
     @Select("<script>" +
             "SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +

@@ -23,11 +23,11 @@ public interface IBlogArticleService {
      * 分页查询博客文章
      * @param pageNum 当前页
      * @param pageSize 页面size
-     * @param category 分类
+     * @param categoryId 分类id
      * @param status 状态
      * @return PageInfo<BlogArticle>
      */
-    PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status);
+    PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status);
     BlogArticle getArticleWithAuthor(Long id);
     Map<String, Long> getStatistics(Long id);
     PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);

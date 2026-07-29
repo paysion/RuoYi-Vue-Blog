@@ -39,14 +39,20 @@ public class BlogArticleController extends BaseController {
     private final BlogUrlUtils blogUrlUtils;
     private final XssUtils xssUtils;
 
-    // ==================== 查询 ====================
 
+    /**
+     * 分页查询文章列表
+     * @param pageNum 当前页
+     * @param pageSize 每页条数
+     * @param categoryId 分类id
+     * @return AjaxResult
+     */
     @GetMapping("/list")
     @Anonymous
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "5") Integer pageSize,
-                           @RequestParam(required = false) String category) {
-        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, category, "0");
+                           @RequestParam(required = false) Long categoryId) {
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, "0");
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());

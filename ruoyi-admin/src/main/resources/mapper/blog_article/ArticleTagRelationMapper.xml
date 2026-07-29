@@ -58,7 +58,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <delete id="deleteArticleTagRelationByArticleIds" parameterType="String">
         delete from article_tag_relation where article_id in
-        <foreach item="articleId" collection="array" open="(" separator="," close=")">
+        <foreach item="articleId" collection="ids" open="(" separator="," close=")">
             #{articleId}
         </foreach>
     </delete>

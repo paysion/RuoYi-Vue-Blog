@@ -52,8 +52,7 @@ public class BlogArticle extends BaseEntity
     @Excel(name = "封面图片")
     private String cover;
 
-    /** 分类id（frontend/backend/life） */
-    @Excel(name = "分类id")
+    /** 分类id */
     private Long categoryId;
 
     /** 浏览量 */

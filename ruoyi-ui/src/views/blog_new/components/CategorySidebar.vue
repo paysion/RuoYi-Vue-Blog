@@ -4,16 +4,16 @@
       <div class="sidebar-title"><i class="el-icon-notebook-2"></i> 模块目录</div>
       <ul class="module-nav">
         <li
-          v-for="m in modules"
-          :key="m.key"
+          v-for="m in treeData"
+          :key="m.id"
           class="module-item"
-          :class="{ active: activeKey === m.key }"
-          @click="$emit('select', m.key)"
+          :class="{ active: activeId === m.id }"
+          @click="$emit('select', m.id)"
         >
           <span class="module-icon">{{ m.icon }}</span>
           <div class="module-info">
             <span class="module-name">{{ m.name }}</span>
-            <span class="module-count">{{ m.sections.length }} 节</span>
+            <span class="module-count">{{ m.articleCount != null ? m.articleCount + '篇' : '' }}</span>
           </div>
         </li>
       </ul>
@@ -25,8 +25,8 @@
 export default {
   name: 'CategorySidebar',
   props: {
-    modules: { type: Array, default: () => [] },
-    activeKey: { type: String, default: '' }
+    treeData: { type: Array, default: () => [] },
+    activeId: { type: Number, default: null }
   }
 }
 </script>

@@ -70,7 +70,7 @@ public interface ArticleTagRelationMapper
      * @param articleIds 需要删除的数据主键集合
      * @return 结果
      */
-    public int deleteArticleTagRelationByArticleIds(Long[] articleIds);
+    public int deleteArticleTagRelationByArticleIds(@Param("ids") Long[] articleIds);
 
     /**
      * 根据文章ID集合查询标签列表（含标签详情）
