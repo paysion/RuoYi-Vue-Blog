@@ -2,6 +2,7 @@ package com.ruoyi.blog_article.controller;
 
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
@@ -81,8 +82,24 @@ public class BlogArticleController extends BaseController {
         return AjaxResult.success(statistics);
     }
 
-    // ==================== 增删改 ====================
+    /**
+     * 文章迁移
+     * @param articles 文章列表
+     * @return AjaxResult
+     */
+    @PostMapping("/migrate")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult migrate(@RequestBody List<MigrateArticleDTO> articles) {
+        Long userId = SecurityUtils.getUserId();
+        int count = blogArticleService.migrateArticles(articles, userId);
+        return AjaxResult.success("成功迁移 " + count + " 篇文章");
+    }
 
+    /**
+     * 新增文章
+     * @param article 文章
+     * @return AjaxResult
+     */
     @PostMapping("/save")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult save(@Validated @RequestBody BlogArticle article) {
@@ -91,6 +108,11 @@ public class BlogArticleController extends BaseController {
         return result ? AjaxResult.success("保存成功") : AjaxResult.error("保存失败");
     }
 
+    /**
+     * 修改文章
+     * @param article 文章
+     * @return AjaxResult
+     */
     @PutMapping("/update")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult update(@Validated @RequestBody BlogArticle article) {
@@ -104,6 +126,11 @@ public class BlogArticleController extends BaseController {
         return result ? AjaxResult.success("更新成功") : AjaxResult.error("更新失败");
     }
 
+    /**
+     * 删除文章
+     * @param ids 文章ID列表
+     * @return AjaxResult
+     */
     @DeleteMapping("/delete/{ids}")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult delete(@PathVariable Long[] ids) {
@@ -111,6 +138,11 @@ public class BlogArticleController extends BaseController {
         return result ? AjaxResult.success("删除成功") : AjaxResult.error("删除失败");
     }
 
+    /**
+     * 切换文章点赞状态
+     * @param id 文章ID
+     * @return AjaxResult
+     */
     @PutMapping("/toggleLike/{id}")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult like(@PathVariable Long id) {

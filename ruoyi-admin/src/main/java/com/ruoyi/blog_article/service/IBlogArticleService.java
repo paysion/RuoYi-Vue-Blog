@@ -2,6 +2,7 @@ package com.ruoyi.blog_article.service;
 
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Map;
@@ -20,16 +21,23 @@ public interface IBlogArticleService {
 
     /**
      * 分页查询博客文章
-     * @param pageNum
-     * @param pageSize
-     * @param category
-     * @param status
-     * @return
+     * @param pageNum 当前页
+     * @param pageSize 页面size
+     * @param category 分类
+     * @param status 状态
+     * @return PageInfo<BlogArticle>
      */
     PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, String category, String status);
     BlogArticle getArticleWithAuthor(Long id);
     Map<String, Long> getStatistics(Long id);
     PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);
+
+    /**
+     * 新增文章
+     * @param article 文章
+     * @param userId 作者id
+     * @return boolean
+     */
     boolean saveArticle(BlogArticle article, Long userId);
 
     /**
@@ -42,4 +50,9 @@ public interface IBlogArticleService {
     void incrementViewCount(Long id);
     boolean toggleLike(Long id);
     String uploadImage(MultipartFile file);
+
+    /**
+     * 批量迁移文章
+     */
+    int migrateArticles(List<MigrateArticleDTO> articles, Long userId);
 }

@@ -74,6 +74,15 @@
           v-hasPermi="['blog_article:article:export']"
         >导出</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="info"
+          plain
+          icon="el-icon-upload2"
+          size="mini"
+          @click="$router.push('/tool/migrate')"
+        >迁移</el-button>
+      </el-col>
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
 
@@ -144,8 +153,8 @@
       </el-table-column>
       <el-table-column label="作者" align="center" width="100">
         <template slot-scope="scope">
-          <el-tooltip :content="`作者ID: ${scope.row.userId}`" placement="top">
-            <span class="author-cell">{{ scope.row.nickName || scope.row.userName || scope.row.userId }}</span>
+          <el-tooltip :content="`作者: ${scope.row.authorName}`" placement="top">
+            <span class="author-cell">{{ scope.row.authorName }}</span>
           </el-tooltip>
         </template>
       </el-table-column>
@@ -229,12 +238,6 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <!--          -->
-          <el-col :span="12">
-            <el-form-item label="分类名称" prop="categoryName">
-              <el-input v-model="form.categoryName" placeholder="自动填充或手动输入" />
-            </el-form-item>
-          </el-col>
           <el-col :span="12">
             <el-form-item label="状态" prop="status">
               <el-radio-group v-model="form.status">
@@ -243,11 +246,11 @@
               </el-radio-group>
             </el-form-item>
           </el-col>
-          <el-col :span="12">
-            <el-form-item label="作者ID" prop="userId">
-              <el-input v-model="form.userId" placeholder="请输入作者ID" :disabled="form.id" />
-            </el-form-item>
-          </el-col>
+          <!--<el-col :span="12">-->
+          <!--  <el-form-item label="作者ID" prop="userId">-->
+          <!--    <el-input v-model="form.userId" placeholder="请输入作者ID" :disabled="form.id" />-->
+          <!--  </el-form-item>-->
+          <!--</el-col>-->
         </el-row>
       </el-form>
       <div slot="footer" class="dialog-footer">

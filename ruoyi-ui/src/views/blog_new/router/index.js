@@ -16,6 +16,11 @@
 
 const blogNewRouter = [
   {
+    path: '/tool/migrate',
+    component: () => import('@/views/tool/migrate/index'),
+    hidden: true
+  },
+  {
     path: '/cloud-smoke',
     component: () => import('@/views/blog_new/index.vue'),
     meta: { title: '云烟博客', roles: ['common'] },

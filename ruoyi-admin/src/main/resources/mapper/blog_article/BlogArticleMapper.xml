@@ -66,7 +66,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="summary != null">#{summary},</if>
             <if test="content != null">#{content},</if>
             <if test="cover != null">#{cover},</if>
-            <if test="categoryId != null">#{category_id},</if>
+            <if test="categoryId != null">#{categoryId},</if>
             <if test="viewCount != null">#{viewCount},</if>
             <if test="likeCount != null">#{likeCount},</if>
             <if test="commentCount != null">#{commentCount},</if>

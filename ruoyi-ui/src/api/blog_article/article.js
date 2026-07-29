@@ -1,5 +1,14 @@
 import request from '@/utils/request'
 
+// 批量迁移文章
+export function migrateArticles(data) {
+  return request({
+    url: '/blog/article/migrate',
+    method: 'post',
+    data: data
+  })
+}
+
 // 查询博客文章列表
 export function listArticle(query) {
   return request({

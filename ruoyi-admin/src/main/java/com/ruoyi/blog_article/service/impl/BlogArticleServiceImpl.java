@@ -3,6 +3,7 @@ package com.ruoyi.blog_article.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.domain.vo.BlogTagVO;
 import com.ruoyi.blog_article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog_article.mapper.BlogArticleMapper;
@@ -122,6 +123,12 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         return new PageInfo<>(list);
     }
 
+    /**
+     * 新增文章
+     * @param article 文章
+     * @param userId 作者id
+     * @return boolean
+     */
     @Override
     @Transactional
     public boolean saveArticle(BlogArticle article, Long userId) {
@@ -143,8 +150,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
 
     /**
      * 修改文章
-     * @param article
-     * @return
+     * @param article 文章
+     * @return boolean
      */
     @Override
     @Transactional
@@ -181,6 +188,42 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         } catch (Exception e) {
             throw new RuntimeException("图片上传失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * 批量迁移文章
+     * @param dtos 文章列表
+     * @param userId 用户id
+     * @return int
+     */
+    @Override
+    @Transactional
+    public int migrateArticles(List<MigrateArticleDTO> dtos, Long userId) {
+        int count = 0;
+        for (MigrateArticleDTO dto : dtos) {
+            BlogArticle article = new BlogArticle();
+            article.setTitle(dto.getTitle());
+            article.setContent(dto.getContent());
+            // todo 后续引入AI来生成摘要信息
+            //article.setSummary(dto.getSummary() != null ? dto.getSummary() :
+            //        (dto.getContent() != null && dto.getContent().length() > 200
+            //                ? dto.getContent().substring(0, 200) : dto.getContent()));
+            article.setCategoryId(dto.getCategoryId() != null ? dto.getCategoryId() : null);
+            article.setStatus("0");
+            // todo 设置默认封面
+            article.setCover("");
+            article.setCreateTime(new Date());
+            article.setUserId(userId);
+            article.setViewCount(0L);
+            article.setLikeCount(0L);
+            article.setCommentCount(0L);
+            article.setTagIds(dto.getTagIds());
+
+            blogArticleMapper.insertBlogArticle(article);
+            saveArticleTags(article);
+            count++;
+        }
+        return count;
     }
 
     private void saveArticleTags(BlogArticle article) {
