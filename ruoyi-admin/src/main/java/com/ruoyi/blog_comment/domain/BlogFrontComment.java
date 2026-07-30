@@ -66,6 +66,9 @@ public class BlogFrontComment {
 
     /** 是否点赞（非数据库字段） */
     private Boolean isLiked;
+
+    /** 文章标题（非数据库字段，用于关联查询结果） */
+    private String articleTitle;
     @Override
     public String toString() {
         return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)

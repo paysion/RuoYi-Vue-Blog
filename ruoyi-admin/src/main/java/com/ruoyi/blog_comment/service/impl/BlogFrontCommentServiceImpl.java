@@ -48,6 +48,16 @@ public class BlogFrontCommentServiceImpl implements IBlogFrontCommentService {
     }
 
     @Override
+    public List<BlogFrontComment> getLatestCommentsByCategory(Long categoryId, int limit) {
+        List<BlogFrontComment> comments = commentMapper.selectLatestByCategoryId(categoryId, limit);
+        for (BlogFrontComment comment : comments) {
+            blogUrlUtils.processCommentUrls(comment);
+            comment.setChildren(null);
+        }
+        return comments;
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public BlogFrontComment addComment(BlogFrontComment comment) {
         comment.setId(idGenerator.nextId());

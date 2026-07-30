@@ -55,10 +55,21 @@ public class BlogFrontCommentController extends BaseController {
     }
 
     /**
-     * 发表评论
+     * 获取某分类下最新的评论（用于文章列表右侧评论卡片）
+     */
+    @GetMapping("/latest/{categoryId}")
+    @Anonymous
+    public AjaxResult latest(@PathVariable Long categoryId,
+                             @RequestParam(defaultValue = "8") Integer limit) {
+        List<BlogFrontComment> comments = commentService.getLatestCommentsByCategory(categoryId, limit);
+        return AjaxResult.success(comments);
+    }
+
+    /**
+     * 发表评论（暂支持匿名，后续接入登录后恢复鉴权）
      */
     @PostMapping("/add")
-    @PreAuthorize("isAuthenticated()")
+    @Anonymous
     public AjaxResult add(@RequestBody BlogFrontComment comment) {
         try {
             BlogFrontComment savedComment = commentService.addComment(comment);

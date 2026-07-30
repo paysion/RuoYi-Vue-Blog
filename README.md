@@ -67,7 +67,7 @@
 
 | 分类 | 技术 |
 |------|------|
-| 后端框架 | Spring Boot 2.x、MyBatis + MyBatis-Plus、Redis、Redisson |
+| 后端框架 | Spring Boot 2.x、MyBatis、Redis、Redisson |
 | 数据库 | MySQL 5.7+ |
 | AI服务 | Ollama + Qwen2.5（本地部署）|
 | 前端 | Vue 2.x、Element UI、Axios |
@@ -82,7 +82,7 @@ ruoyi-admin/src/main/java/com.ruoyi/
 ├── blog_comment/          # 评论模块
 ├── blog_aiservices/       # AI服务模块
 ├── ai_*/                  # 积分/充值/账户模块
-├── config/                # 配置类（MyBatisPlus、Redisson）
+├── config/                # 配置类（MyBatis、Redisson）
 ├── utils/                 # 工具类
 └── controller/service/mapper/domain   # 若依标准分层
 ```
@@ -91,19 +91,10 @@ ruoyi-admin/src/main/java/com.ruoyi/
 
 ## 🔧 核心技术实现
 
-### 1. MyBatis + MyBatis-Plus 双ORM共存
+### 1. MyBatis
 
-**问题：** 配置冲突导致报错
+移除了mybatis-plus的全局配置，使用独立的MyBatis配置类，避免与若依原有配置冲突。
 
-**方案：** 独立配置类 + `@Primary` 指定主数据源，多表联查用MyBatis，单表CRUD用MP
-
-```java
-@Configuration
-@MapperScan(basePackages = "com.ruoyi.**.mapper", 
-            sqlSessionFactoryRef = "sqlSessionFactory")
-public class MyBatisConfig { }
-// MyBatis-Plus 配置隔离
-```
 
 ### 2. Redisson 分布式锁
 
@@ -136,7 +127,6 @@ lock.tryLock(3, 30, TimeUnit.SECONDS);
 
 | 问题 | 解决方案 |
 |------|---------|
-| MyBatis与MP配置冲突 | 双数据源隔离 + @Primary |
 | 积分并发超扣 | 乐观锁 + 分布式锁 + 事务编排 |
 | AI流式响应卡顿 | SSE替代WebSocket，打字机效果 |
 | 评论N+1查询 | 连表查询 + 内存组装 |
@@ -162,12 +152,3 @@ lock.tryLock(3, 30, TimeUnit.SECONDS);
 
 ### 3. AI性格文件修改
 当前仅支持后端修改，后续功能待定
-
-### 具体展示
-<table align="center">
-  <tr>
-    <td align="center"><img src="./img/1.png" width="250"/><br/>效果图1</td>
-    <td align="center"><img src="./img/2.png" width="250"/><br/>效果图2</td>
-    <td align="center"><img src="./img/3.png" width="250"/><br/>效果图3</td>
-  </tr>
-</table>

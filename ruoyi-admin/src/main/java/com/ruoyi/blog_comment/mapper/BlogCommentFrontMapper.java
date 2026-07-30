@@ -55,4 +55,15 @@ public interface BlogCommentFrontMapper {
     List<BlogFrontComment> selectChildCommentsByParentId(@Param("parentId") String parentId,
                                                          @Param("offset") int offset,
                                                          @Param("pageSize") int pageSize);
+
+    @Select("SELECT c.*, u.user_name as user_name, u.avatar as user_avatar, " +
+            "a.title as article_title " +
+            "FROM blog_comment c " +
+            "INNER JOIN blog_article a ON c.article_id = a.id " +
+            "LEFT JOIN sys_user u ON c.user_id = u.user_id " +
+            "WHERE a.category_id = #{categoryId} AND c.status = '0' " +
+            "ORDER BY c.create_time DESC " +
+            "LIMIT #{limit}")
+    List<BlogFrontComment> selectLatestByCategoryId(@Param("categoryId") Long categoryId,
+                                                    @Param("limit") int limit);
 }

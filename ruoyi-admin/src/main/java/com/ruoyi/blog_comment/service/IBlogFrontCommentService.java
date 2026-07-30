@@ -9,6 +9,7 @@ public interface IBlogFrontCommentService {
 
     PageInfo<BlogFrontComment> getCommentPage(Integer pageNum, Integer pageSize, Long articleId);
     Long getTotalCommentCount(Long articleId);
+    List<BlogFrontComment> getLatestCommentsByCategory(Long categoryId, int limit);
     BlogFrontComment addComment(BlogFrontComment comment);
     List<BlogFrontComment> getMoreChildComments(String parentId, Integer pageNum, Integer pageSize);
     boolean likeComment(String commentId);
