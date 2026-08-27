@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_people_daily.mapper.BlogPeopleAnnotationMapper">
+
+    <resultMap type="BlogPeopleAnnotation" id="BlogPeopleAnnotationResult">
+        <result property="id"         column="id"          />
+        <result property="articleId"  column="article_id"  />
+        <result property="userId"     column="user_id"     />
+        <result property="tag"        column="tag"         />
+        <result property="content"    column="content"     />
+        <result property="sortOrder"  column="sort_order"  />
+        <result property="createTime" column="create_time" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <!-- 查询批注列表（按 sort_order） -->
+    <select id="selectAnnotationList" resultMap="BlogPeopleAnnotationResult">
+        select id, article_id, user_id, tag, content, sort_order, create_time, update_time
+        from blog_people_annotation
+        where article_id = #{articleId} and user_id = #{userId}
+        order by sort_order, id
+    </select>
+
+    <!-- 新增批注 -->
+    <insert id="insertAnnotation" parameterType="BlogPeopleAnnotation" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_people_annotation (article_id, user_id, tag, content, sort_order, create_time)
+        values (#{articleId}, #{userId}, #{tag}, #{content}, #{sortOrder}, #{createTime})
+    </insert>
+
+    <!-- 更新批注（校验归属） -->
+    <update id="updateAnnotation" parameterType="BlogPeopleAnnotation">
+        update blog_people_annotation
+        <set>
+            <if test="tag != null">tag = #{tag},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            update_time = #{updateTime}
+        </set>
+        where id = #{id} and user_id = #{userId}
+    </update>
+
+    <!-- 删除批注（校验归属） -->
+    <delete id="deleteAnnotation">
+        delete from blog_people_annotation where id = #{id} and user_id = #{userId}
+    </delete>
+
+</mapper>

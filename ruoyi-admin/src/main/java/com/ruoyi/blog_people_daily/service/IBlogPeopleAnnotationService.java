@@ -1,0 +1,24 @@
+package com.ruoyi.blog_people_daily.service;
+
+import java.util.List;
+import com.ruoyi.blog_people_daily.domain.BlogPeopleAnnotation;
+
+/**
+ * 人民时评批注 服务层
+ *
+ * @author ruoyi
+ */
+public interface IBlogPeopleAnnotationService
+{
+    /** 查询某用户对某文章的批注列表 */
+    public List<BlogPeopleAnnotation> selectAnnotationList(Long articleId, Long userId);
+
+    /** 新增批注 */
+    public int insertAnnotation(BlogPeopleAnnotation annotation);
+
+    /** 更新批注（校验归属） */
+    public int updateAnnotation(BlogPeopleAnnotation annotation);
+
+    /** 删除批注（校验归属） */
+    public int deleteAnnotation(Long id, Long userId);
+}
