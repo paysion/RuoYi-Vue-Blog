@@ -109,6 +109,16 @@
             <groupId>org.redisson</groupId>
             <artifactId>redisson-spring-boot-starter</artifactId>
             <version>3.17.3</version> <!-- 建议使用最新稳定版，可查阅 Maven 仓库 -->
+        </dependency>
+
+        <!-- RSS 解析（人民时评抓取：rome + content:encoded 模块） -->
+        <dependency>
+            <groupId>com.rometools</groupId>
+            <artifactId>rome</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.rometools</groupId>
+            <artifactId>rome-modules</artifactId>
         </dependency>    </dependencies>
 
     <build>
