@@ -1,0 +1,21 @@
+package com.ruoyi.blog_people_daily.service;
+
+import java.util.List;
+import com.ruoyi.blog_people_daily.domain.BlogPeopleMarker;
+
+/**
+ * 人民时评正文标记 服务层
+ *
+ * @author ruoyi
+ */
+public interface IBlogPeopleMarkerService
+{
+    /** 查询某用户对某文章的标记列表 */
+    public List<BlogPeopleMarker> selectMarkerList(Long articleId, Long userId);
+
+    /** 新增标记 */
+    public int insertMarker(BlogPeopleMarker marker);
+
+    /** 删除标记（校验归属） */
+    public int deleteMarker(Long id, Long userId);
+}

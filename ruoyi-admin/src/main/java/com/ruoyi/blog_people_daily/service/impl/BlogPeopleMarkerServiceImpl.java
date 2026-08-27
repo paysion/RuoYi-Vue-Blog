@@ -1,0 +1,49 @@
+package com.ruoyi.blog_people_daily.service.impl;
+
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import com.ruoyi.blog_people_daily.domain.BlogPeopleMarker;
+import com.ruoyi.blog_people_daily.mapper.BlogPeopleMarkerMapper;
+import com.ruoyi.blog_people_daily.service.IBlogPeopleMarkerService;
+import com.ruoyi.common.utils.DateUtils;
+
+/**
+ * 人民时评正文标记 服务实现
+ *
+ * @author ruoyi
+ */
+@Service
+public class BlogPeopleMarkerServiceImpl implements IBlogPeopleMarkerService
+{
+    @Autowired
+    private BlogPeopleMarkerMapper markerMapper;
+
+    /**
+     * 查询某用户对某文章的标记列表
+     */
+    @Override
+    public List<BlogPeopleMarker> selectMarkerList(Long articleId, Long userId)
+    {
+        return markerMapper.selectMarkerList(articleId, userId);
+    }
+
+    /**
+     * 新增标记
+     */
+    @Override
+    public int insertMarker(BlogPeopleMarker marker)
+    {
+        marker.setCreateTime(DateUtils.getNowDate());
+        return markerMapper.insertMarker(marker);
+    }
+
+    /**
+     * 删除标记（校验归属）
+     */
+    @Override
+    public int deleteMarker(Long id, Long userId)
+    {
+        return markerMapper.deleteMarker(id, userId);
+    }
+}

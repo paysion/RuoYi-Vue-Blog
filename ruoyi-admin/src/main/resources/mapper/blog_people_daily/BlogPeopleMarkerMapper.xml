@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_people_daily.mapper.BlogPeopleMarkerMapper">
+
+    <resultMap type="BlogPeopleMarker" id="BlogPeopleMarkerResult">
+        <result property="id"           column="id"            />
+        <result property="articleId"    column="article_id"    />
+        <result property="userId"       column="user_id"       />
+        <result property="markType"     column="mark_type"     />
+        <result property="startOffset"  column="start_offset"  />
+        <result property="endOffset"    column="end_offset"    />
+        <result property="selectedText" column="selected_text" />
+        <result property="createTime"   column="create_time"   />
+        <result property="updateTime"   column="update_time"   />
+    </resultMap>
+
+    <!-- 查询标记列表（按偏移排序） -->
+    <select id="selectMarkerList" resultMap="BlogPeopleMarkerResult">
+        select id, article_id, user_id, mark_type, start_offset, end_offset, selected_text, create_time, update_time
+        from blog_people_marker
+        where article_id = #{articleId} and user_id = #{userId}
+        order by start_offset, end_offset
+    </select>
+
+    <!-- 新增标记 -->
+    <insert id="insertMarker" parameterType="BlogPeopleMarker" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_people_marker (article_id, user_id, mark_type, start_offset, end_offset, selected_text, create_time)
+        values (#{articleId}, #{userId}, #{markType}, #{startOffset}, #{endOffset}, #{selectedText}, #{createTime})
+    </insert>
+
+    <!-- 删除标记（校验归属） -->
+    <delete id="deleteMarker">
+        delete from blog_people_marker where id = #{id} and user_id = #{userId}
+    </delete>
+
+</mapper>
