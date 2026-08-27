@@ -54,3 +54,6 @@ ruoyi-admin/src/main/resources/application-druid.yml
 
 # MCP 本地配置（含数据库密码，勿提交）
 .mcp.json
+
+# Superpowers 头脑风暴视觉伴侣草稿（本地原型，勿提交）
+.superpowers/
