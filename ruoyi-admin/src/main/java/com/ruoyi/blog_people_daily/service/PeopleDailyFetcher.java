@@ -133,15 +133,19 @@ public class PeopleDailyFetcher
         return "";
     }
 
-    /** 摘要：取 description，无则截断正文纯文本到 200 字 */
+    /** 摘要：取 description 纯文本（去 HTML 标签），无则截断正文纯文本到 200 字 */
     private String buildSummary(SyndEntry e, String content)
     {
         String desc = (e.getDescription() != null) ? e.getDescription().getValue() : null;
+        String text;
         if (desc != null && !desc.isEmpty())
         {
-            return desc.length() > 200 ? desc.substring(0, 200) : desc;
+            text = desc.replaceAll("<[^>]+>", "").replaceAll("\\s+", " ").trim();
         }
-        String text = content == null ? "" : content.replaceAll("<[^>]+>", "").trim();
+        else
+        {
+            text = content == null ? "" : content.replaceAll("<[^>]+>", "").trim();
+        }
         return text.length() > 200 ? text.substring(0, 200) : text;
     }
 }

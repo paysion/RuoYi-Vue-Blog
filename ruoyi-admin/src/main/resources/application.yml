@@ -181,8 +181,8 @@ ai:
 # ==================== 人民时评抓取配置 ====================
 people:
   rss:
-    # 【填写】RSSHub 人民时评路由地址；按 RSSHub 文档确认确切路由，可改为自建实例域名
-    url: https://rsshub.app/people/comment
+    # 人民日报全文 RSS 订阅源（feedx.net 全文源，description 内含完整正文 HTML）
+    url: https://plink.anyfeeder.com/people-daily
     connect-timeout: 5000
     read-timeout: 15000
     source: 人民日报
