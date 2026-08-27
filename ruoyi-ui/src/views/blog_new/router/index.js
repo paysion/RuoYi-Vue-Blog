@@ -50,6 +50,19 @@ const blogNewRouter = [
         meta: { title: '文章详情', roles: ['common'] },
         hidden: true
       },
+      {
+        path: 'renmin',
+        name: 'RenMinList',
+        component: () => import('@/views/blog_new/views/RenMinList.vue'),
+        meta: { title: '人民时评', roles: ['common'] }
+      },
+      {
+        path: 'renmin/:id',
+        name: 'RenMinArticle',
+        hidden: true,
+        component: () => import('@/views/blog_new/views/RenMinArticle.vue'),
+        meta: { title: '人民时评', roles: ['common'] }
+      },
     ]
   }
 ]

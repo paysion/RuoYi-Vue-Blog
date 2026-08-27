@@ -14,16 +14,17 @@
               <i class="el-icon-footprint"></i> 公考 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
-              <div class="dropdown-item" @click=handleXingceClick>
+              <div class="dropdown-item" @click="handleGongkaoClick('xingce')">
                 <i class="el-icon-document"></i> 行测
               </div>
-              <div class="dropdown-item" @click="$router.push('/cloud-smoke/gongkao/shenlun')">
+              <div class="dropdown-item" @click="handleGongkaoClick('shenlun')">
                 <i class="el-icon-edit-outline"></i> 申论
               </div>
             </div>
           </div>
           <div class="nav-item"><i class="el-icon-chat-line-square"></i> 生活 </div>
           <div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>
+          <div class="nav-item" @click="handleRenminClick"><i class="el-icon-document"></i> 人民时评</div>
           <!--<div class="nav-item"><i class="el-icon-guide"></i> 开往</div>-->
         </nav>
         <div v-if="!isArticlePage" class="nav-right">
@@ -74,9 +75,14 @@ export default {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
 
-    // 跳转行测页面
-    handleXingceClick() {
-      this.$router.push('/cloud-smoke/gongkao/xingce')
+    // 跳转行测、申论页面
+    handleGongkaoClick(type) {
+      this.$router.push(`/cloud-smoke/gongkao/${type}`)
+    },
+
+    // 跳转人民时评页面
+    handleRenminClick() {
+      this.$router.push('/cloud-smoke/renmin')
     }
   }
 }
