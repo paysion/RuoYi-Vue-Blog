@@ -16,3 +16,52 @@ export function getRenmin(id) {
     method: 'get'
   })
 }
+
+// ===== 正文标记 =====
+export function listMarkers(articleId) {
+  return request({
+    url: '/blog/renmin/marker/list/' + articleId,
+    method: 'get'
+  })
+}
+export function addMarker(data) {
+  return request({
+    url: '/blog/renmin/marker',
+    method: 'post',
+    data: data
+  })
+}
+export function delMarker(id) {
+  return request({
+    url: '/blog/renmin/marker/' + id,
+    method: 'delete'
+  })
+}
+
+// ===== 批注 =====
+export function listAnnotations(articleId) {
+  return request({
+    url: '/blog/renmin/annotation/list/' + articleId,
+    method: 'get'
+  })
+}
+export function addAnnotation(data) {
+  return request({
+    url: '/blog/renmin/annotation',
+    method: 'post',
+    data: data
+  })
+}
+export function updateAnnotation(data) {
+  return request({
+    url: '/blog/renmin/annotation',
+    method: 'put',
+    data: data
+  })
+}
+export function delAnnotation(id) {
+  return request({
+    url: '/blog/renmin/annotation/' + id,
+    method: 'delete'
+  })
+}
