@@ -333,3 +333,38 @@ create table blog_people_daily (
 -- 列序对齐 sys_job：job_id,job_name,job_group,invoke_target,cron_expression,misfire_policy,concurrent,status,create_by,create_time,update_by,update_time,remark
 -- ----------------------------
 insert into sys_job values(4, '人民时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 0 8 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评RSSHub抓取');
+
+-- ----------------------------
+-- 人民时评正文标记表（Phase 2：按 user 私有的文本标记）
+-- ----------------------------
+drop table if exists blog_people_marker;
+create table blog_people_marker (
+  id              bigint(20)     not null auto_increment    comment '主键ID',
+  article_id      bigint(20)     not null                   comment '文章ID(关联blog_people_daily.id)',
+  user_id         bigint(20)     not null                   comment '用户ID(关联sys_user.user_id)',
+  mark_type       varchar(32)    not null                   comment '标记类型(bold/underline/highlight-point/issue/evidence/reason/meaning/quote)',
+  start_offset    int            not null                   comment '纯文本字符偏移(含)',
+  end_offset      int            not null                   comment '纯文本字符偏移(不含)',
+  selected_text   varchar(500)   default ''                 comment '选中文字(校验)',
+  create_time     datetime                                  comment '创建时间',
+  update_time     datetime                                  comment '更新时间',
+  primary key (id),
+  key idx_article_user (article_id, user_id)
+) engine=innodb auto_increment=1 comment = '人民时评正文标记表';
+
+-- ----------------------------
+-- 人民时评批注表（Phase 2：侧边栏带标签批注）
+-- ----------------------------
+drop table if exists blog_people_annotation;
+create table blog_people_annotation (
+  id              bigint(20)     not null auto_increment    comment '主键ID',
+  article_id      bigint(20)     not null                   comment '文章ID',
+  user_id         bigint(20)     not null                   comment '用户ID',
+  tag             varchar(32)    not null                   comment '语义标签(point/issue/evidence/reason/meaning/quote)',
+  content         varchar(1000)  default ''                 comment '批注内容',
+  sort_order      int            default 0                  comment '排序',
+  create_time     datetime                                  comment '创建时间',
+  update_time     datetime                                  comment '更新时间',
+  primary key (id),
+  key idx_article_user (article_id, user_id)
+) engine=innodb auto_increment=1 comment = '人民时评批注表';
