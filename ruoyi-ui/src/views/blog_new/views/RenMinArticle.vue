@@ -24,7 +24,7 @@
       <!-- 左栏：原文正文 -->
       <main v-loading="loading" class="article-content-col">
         <div v-if="article.id">
-          <article class="article-content" v-html="sanitizedContent"></article>
+          <article class="article-content" ref="articleContent" v-html="sanitizedContent" @mouseup="handleSelection"></article>
         </div>
         <el-empty v-if="!loading && !article.id" description="文章不存在" />
       </main>
@@ -38,26 +38,53 @@
           </span>
         </div>
 
-        <!-- 中心论点 -->
-        <div class="annot-block">
-          <h2 class="annot-h1"># 中心论点</h2>
-          <div class="annot-excerpt excerpt-center">{{ annotations.centerThesis }}</div>
-        </div>
+        <!-- 添加批注 -->
+        <el-button class="annot-add" size="small" icon="el-icon-plus" @click="openAdd">添加批注</el-button>
 
-        <!-- 分论点 -->
-        <div v-for="sp in annotations.subPoints" :key="sp.title" class="annot-block">
-          <h2 class="annot-h2">{{ sp.title }}</h2>
-          <div class="annot-excerpt">{{ sp.excerpt }}</div>
-          <div class="annot-line"><span class="annot-kw">论据：</span>{{ sp.evidence }}</div>
-          <div class="annot-line"><span class="annot-kw">意义：</span>{{ sp.meaning }}</div>
+        <!-- 批注条目列表 -->
+        <div v-for="(a, i) in annotations" :key="a.id" class="annot-item">
+          <div class="annot-item-head">
+            <span class="annot-tag" :style="tagStyle(a.tag)">{{ tagLabel(a.tag) }}</span>
+            <span class="annot-ops">
+              <i class="el-icon-top" title="上移" @click="move(i, -1)"></i>
+              <i class="el-icon-bottom" title="下移" @click="move(i, 1)"></i>
+              <i class="el-icon-edit" title="编辑" @click="openEdit(a)"></i>
+              <i class="el-icon-delete" title="删除" @click="remove(a)"></i>
+            </span>
+          </div>
+          <div class="annot-content">{{ a.content }}</div>
         </div>
+        <el-empty v-if="annotations.length === 0" description="暂无批注" :image-size="60" />
 
-        <!-- 总结升华 -->
-        <div class="annot-block">
-          <h2 class="annot-h1"># 总结升华</h2>
-          <div class="annot-excerpt excerpt-summary">{{ annotations.summary }}</div>
-        </div>
+        <!-- 添加/编辑弹窗 -->
+        <el-dialog :visible.sync="dialogVisible" :title="form.id ? '编辑批注' : '添加批注'" width="420px" append-to-body>
+          <el-form label-width="52px">
+            <el-form-item label="标签">
+              <el-radio-group v-model="form.tag">
+                <el-radio v-for="c in legend" :key="c.cls" :label="c.cls">
+                  <span class="tag-pill" :style="{ background: c.bg, color: c.color }">{{ c.label }}</span>
+                </el-radio>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item label="内容">
+              <el-input type="textarea" v-model="form.content" :rows="4" placeholder="输入批注内容" />
+            </el-form-item>
+          </el-form>
+          <span slot="footer">
+            <el-button size="small" @click="dialogVisible = false">取消</el-button>
+            <el-button size="small" type="primary" @click="saveAnnotation">保存</el-button>
+          </span>
+        </el-dialog>
       </aside>
+    </div>
+
+    <!-- 浮动标记工具栏 -->
+    <div v-if="toolbar.show" class="mark-toolbar" :style="{ left: toolbar.x + 'px', top: toolbar.y + 'px' }">
+      <button class="tb-btn" title="加粗" @mousedown.prevent @click="applyMark('bold')"><b>B</b></button>
+      <button class="tb-btn" title="下划线" @mousedown.prevent @click="applyMark('underline')"><u>U</u></button>
+      <span v-for="c in legend" :key="c.cls" class="tb-color" :style="{ background: c.bg }"
+            :title="c.label" @mousedown.prevent @click="applyMark('highlight-' + c.cls)"></span>
+      <button class="tb-btn tb-clear" title="清除标记" @mousedown.prevent @click="clearMarks">清除</button>
     </div>
     </div>
   </div>
@@ -65,7 +92,8 @@
 
 <script>
 import DOMPurify from 'dompurify'
-import { getRenmin } from '@/api/blog_article/renmin'
+import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation } from '@/api/blog_article/renmin'
+import { getSelectionOffsets, applyMarkers } from '@/utils/textMarker'
 import bgImg from '@/assets/images/renmin_article_bg.webp'
 
 export default {
@@ -75,6 +103,11 @@ export default {
       article: {},
       loading: false,
       bgImg,
+      markers: [],
+      annotations: [],
+      toolbar: { show: false, x: 0, y: 0, start: null, end: null, text: '' },
+      dialogVisible: false,
+      form: { id: null, articleId: null, tag: 'point', content: '', sortOrder: 0 },
       // 图例：6 类语义标签（浅色胶囊）
       legend: [
         { label: '论点', cls: 'point', bg: '#dbeafe', color: '#2563eb' },
@@ -83,43 +116,16 @@ export default {
         { label: '原因', cls: 'reason', bg: '#e5e7eb', color: '#6b7280' },
         { label: '意义', cls: 'meaning', bg: '#c7d2fe', color: '#4f46e5' },
         { label: '金句', cls: 'quote', bg: '#fde68a', color: '#92400e' }
-      ],
-      // 结构化批注（静态示例，Phase 2 接真实数据）
-      annotations: {
-        centerThesis: '本文围绕「人民至上、生命至上」的救援理念展开，核心主张是在突发自然灾害面前必须坚持科学施救、防止次生灾害，把保障人民群众生命财产安全放在第一位。',
-        subPoints: [
-          {
-            title: '# 分论点①',
-            excerpt: '当务之急是千方百计搜救失联人员，转移安置受威胁群众、抓紧救治伤员。',
-            evidence: '西藏日喀则吉隆口岸泥石流造成重大人员伤亡失联，救援力量第一时间赶赴现场。',
-            meaning: '体现「人民至上」在应急处突中的首要地位。'
-          },
-          {
-            title: '# 分论点②',
-            excerpt: '要加强监测预警、科学施救，防止发生次生灾害。',
-            evidence: '当前正值防汛关键期，各地区各部门要落实防汛防台风各项措施。',
-            meaning: '科学性与系统性是降低次生风险的关键。'
-          },
-          {
-            title: '# 分论点③',
-            excerpt: '压实责任、排查隐患，坚决防范重特大灾害事故。',
-            evidence: '习近平作出重要指示，要求坚持极限思维、底线思维。',
-            meaning: '从制度层面筑牢防灾减灾的底线。'
-          }
-        ],
-        summary: '面对极端天气与突发灾害，唯有坚持人民至上、科学施救、压实责任，才能在危机中守住人民群众的生命财产安全。'
-      }
+      ]
     }
   },
   computed: {
     sanitizedContent() {
       return DOMPurify.sanitize(this.cleanContent(this.article.content || ''), { USE_PROFILES: { html: true } })
     },
-    // 剥离标题里的 "NN版 - " 前缀，得到纯标题
     cleanTitle() {
       return (this.article.title || '').replace(/^\d+版\s*-\s*/, '').trim()
     },
-    // 提取版次（如 "01版"）
     edition() {
       const m = (this.article.title || '').match(/^(\d+版)/)
       return m ? m[1] : ''
@@ -140,6 +146,8 @@ export default {
         const res = await getRenmin(id)
         if (res.code === 200 || res.code === 0) {
           this.article = res.data || {}
+          this.loadMarkers()
+          this.loadAnnotations()
         } else {
           this.article = {}
         }
@@ -170,6 +178,116 @@ export default {
     },
     goBack() {
       this.$router.push('/cloud-smoke/renmin')
+    },
+
+    // ===== 正文标记 =====
+    // 选中文字 → 弹出工具栏
+    handleSelection() {
+      const sel = window.getSelection()
+      const container = this.$refs.articleContent
+      if (!sel || sel.isCollapsed || !container || !container.contains(sel.anchorNode)) {
+        this.toolbar.show = false
+        return
+      }
+      const range = sel.getRangeAt(0)
+      const off = getSelectionOffsets(container, range)
+      if (!off) { this.toolbar.show = false; return }
+      const rect = range.getBoundingClientRect()
+      this.toolbar = { show: true, x: rect.left + rect.width / 2, y: rect.top, start: off.start, end: off.end, text: off.text }
+    },
+    // 应用一个标记
+    async applyMark(markType) {
+      const off = this.toolbar
+      if (!off || off.start == null) return
+      const data = { articleId: this.article.id, markType, startOffset: off.start, endOffset: off.end, selectedText: off.text }
+      try {
+        const res = await addMarker(data)
+        if (res.code === 200 || res.code === 0) {
+          this.markers.push(res.data)
+          this.toolbar.show = false
+          this.renderMarkers()
+        }
+      } catch (e) { console.error('添加标记失败', e) }
+    },
+    // 清除选区范围内的所有标记
+    async clearMarks() {
+      const off = this.toolbar
+      if (!off || off.start == null) return
+      const toDelete = this.markers.filter(m => m.startOffset < off.end && m.endOffset > off.start)
+      for (const m of toDelete) {
+        try { await delMarker(m.id) } catch (e) { console.error('删除标记失败', e) }
+      }
+      this.markers = this.markers.filter(m => !toDelete.includes(m))
+      this.toolbar.show = false
+      this.renderMarkers()
+    },
+    // 重置正文为无标记原文，再按偏移重新包裹
+    renderMarkers() {
+      this.$nextTick(() => {
+        const container = this.$refs.articleContent
+        if (!container) return
+        container.innerHTML = this.sanitizedContent
+        applyMarkers(container, this.markers)
+      })
+    },
+    async loadMarkers() {
+      try {
+        const res = await listMarkers(this.article.id)
+        this.markers = (res.data || []).filter(Boolean)
+        this.renderMarkers()
+      } catch (e) { this.markers = [] }
+    },
+
+    // ===== 批注 =====
+    async loadAnnotations() {
+      try {
+        const res = await listAnnotations(this.article.id)
+        this.annotations = (res.data || []).filter(Boolean)
+      } catch (e) { this.annotations = [] }
+    },
+    tagLabel(cls) { const c = this.legend.find(l => l.cls === cls); return c ? c.label : cls },
+    tagStyle(cls) { const c = this.legend.find(l => l.cls === cls); return c ? { background: c.bg, color: c.color } : {} },
+    openAdd() {
+      this.form = { id: null, articleId: this.article.id, tag: 'point', content: '', sortOrder: this.annotations.length }
+      this.dialogVisible = true
+    },
+    openEdit(a) {
+      this.form = { id: a.id, articleId: a.articleId, tag: a.tag, content: a.content, sortOrder: a.sortOrder }
+      this.dialogVisible = true
+    },
+    async saveAnnotation() {
+      const f = this.form
+      if (!f.content || !f.content.trim()) { this.$message.warning('内容不能为空'); return }
+      try {
+        if (f.id) {
+          await updateAnnotation({ id: f.id, tag: f.tag, content: f.content, sortOrder: f.sortOrder })
+        } else {
+          await addAnnotation({ articleId: f.articleId, tag: f.tag, content: f.content, sortOrder: f.sortOrder })
+        }
+        this.dialogVisible = false
+        await this.loadAnnotations()
+      } catch (e) { console.error('保存批注失败', e) }
+    },
+    async remove(a) {
+      try {
+        await delAnnotation(a.id)
+        await this.loadAnnotations()
+      } catch (e) { console.error('删除批注失败', e) }
+    },
+    async move(index, dir) {
+      const target = index + dir
+      if (target < 0 || target >= this.annotations.length) return
+      const a = this.annotations[index]
+      const b = this.annotations[target]
+      const temp = a.sortOrder
+      a.sortOrder = b.sortOrder
+      b.sortOrder = temp
+      this.annotations.splice(index, 1)
+      this.annotations.splice(target, 0, a)
+      try {
+        await updateAnnotation({ id: a.id, sortOrder: a.sortOrder })
+        await updateAnnotation({ id: b.id, sortOrder: b.sortOrder })
+      } catch (e) { console.error('排序失败', e) }
     }
   }
 }
@@ -203,28 +321,40 @@ export default {
 .article-content { font-family: 'Songti SC', 'STZhongsong', 'SimSun', serif; font-size: 17px; line-height: 1.8; color: #1a1a1a; }
 .article-content ::v-deep p { margin: 0 0 18px; }
 
-/* 语义高亮类（Phase 2 正文标记使用）：荧光笔效果 */
+/* 语义高亮类：荧光笔效果 */
 .article-content ::v-deep span[class^='highlight-'] { border-radius: 3px; padding: 1px 5px; }
-.article-content ::v-deep .highlight-point { background: #dbeafe; }     /* 论点：浅蓝 */
-.article-content ::v-deep .highlight-issue { background: #ede9fe; }     /* 背景/问题：浅紫 */
-.article-content ::v-deep .highlight-evidence { background: #fef08a; }  /* 论据：浅黄 */
-.article-content ::v-deep .highlight-reason { background: #e5e7eb; }    /* 原因：浅灰 */
-.article-content ::v-deep .highlight-meaning { background: #c7d2fe; }   /* 意义：浅灰蓝 */
-.article-content ::v-deep .highlight-quote { background: #fde68a; }     /* 金句：浅棕黄 */
+.article-content ::v-deep .highlight-point { background: #dbeafe; }
+.article-content ::v-deep .highlight-issue { background: #ede9fe; }
+.article-content ::v-deep .highlight-evidence { background: #fef08a; }
+.article-content ::v-deep .highlight-reason { background: #e5e7eb; }
+.article-content ::v-deep .highlight-meaning { background: #c7d2fe; }
+.article-content ::v-deep .highlight-quote { background: #fde68a; }
+/* 加粗/下划线标记 */
+.article-content ::v-deep .marker-bold { font-weight: 700; }
+.article-content ::v-deep .marker-underline { text-decoration: underline; }
 
-/* ===== 右栏结构化批注 ===== */
+/* ===== 浮动标记工具栏 ===== */
+.mark-toolbar { position: fixed; transform: translate(-50%, -130%); display: flex; align-items: center; gap: 4px;
+  background: #fff; border: 1px solid #e0d8c8; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  padding: 6px 8px; z-index: 1000; }
+.tb-btn { border: none; background: transparent; cursor: pointer; font-size: 14px; padding: 4px 8px; border-radius: 4px; color: #333; }
+.tb-btn:hover { background: #f0e9d6; }
+.tb-color { width: 16px; height: 16px; border-radius: 3px; cursor: pointer; display: inline-block; border: 1px solid rgba(0,0,0,.08); }
+.tb-clear { color: #b91c1c; font-size: 12px; }
+
+/* ===== 右栏批注 ===== */
 .legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
 .legend-pill { font-size: 12px; padding: 3px 10px; border-radius: 12px; line-height: 1.6; }
 
-.annot-block { padding: 16px 0; border-bottom: 1px dashed #e5e7eb; }
-.annot-block:last-child { border-bottom: none; }
-.annot-h1 { font-size: 15px; font-weight: 700; color: #111; margin: 0 0 10px; }
-.annot-h2 { font-size: 14px; font-weight: 700; color: #111; margin: 0 0 8px; }
-.annot-excerpt { font-size: 13px; line-height: 1.7; color: #333; background: #fef08a; border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; }
-.annot-excerpt.excerpt-center { background: #dbeafe; }
-.annot-excerpt.excerpt-summary { background: #c7d2fe; }
-.annot-line { font-size: 13px; line-height: 1.7; color: #4b5563; margin-bottom: 4px; }
-.annot-kw { font-weight: 700; color: #8a5a00; }
+.annot-add { width: 100%; margin-bottom: 12px; }
+.annot-item { padding: 12px 0; border-bottom: 1px dashed #e5e7eb; }
+.annot-item:last-child { border-bottom: none; }
+.annot-item-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.annot-tag { font-size: 12px; padding: 2px 10px; border-radius: 12px; }
+.annot-ops i { font-size: 14px; color: #9aa3b2; cursor: pointer; margin-left: 8px; }
+.annot-ops i:hover { color: #8a5a00; }
+.annot-content { font-size: 13px; line-height: 1.7; color: #333; }
+.tag-pill { font-size: 12px; padding: 2px 8px; border-radius: 12px; }
 
 @media (max-width: 768px) {
   .article-layout { flex-direction: column; }
