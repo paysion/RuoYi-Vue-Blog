@@ -48,8 +48,8 @@ public interface IBlogArticleService {
 
     /**
      * 修改文章
-     * @param article
-     * @return
+     * @param article 文章
+     * @return boolean
      */
     boolean updateArticle(BlogArticle article);
     boolean deleteArticles(Long[] ids, Long userId);

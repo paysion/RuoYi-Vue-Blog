@@ -329,10 +329,10 @@ create table blog_people_daily (
 ) engine=innodb auto_increment=1 comment = '人民日报时评文章表';
 
 -- ----------------------------
--- 定时任务：人民时评每日抓取（invoke_target=peopleDailyTask.fetch，每日 08:00）
+-- 定时任务：人民时评每日抓取（invoke_target=peopleDailyTask.fetch，每日 09:30）
 -- 列序对齐 sys_job：job_id,job_name,job_group,invoke_target,cron_expression,misfire_policy,concurrent,status,create_by,create_time,update_by,update_time,remark
 -- ----------------------------
-insert into sys_job values(4, '人民时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 0 8 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评RSSHub抓取');
+insert into sys_job values(4, '人民时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 30 9 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评RSSHub抓取');
 
 -- ----------------------------
 -- 人民时评正文标记表（Phase 2：按 user 私有的文本标记）

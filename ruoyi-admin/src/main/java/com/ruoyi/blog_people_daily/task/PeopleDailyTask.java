@@ -21,7 +21,7 @@ public class PeopleDailyTask
     private PeopleDailyFetcher peopleDailyFetcher;
 
     /**
-     * 无参入口：Quartz 每日 08:00 调用
+     * 无参入口：Quartz 每日 09:30 调用
      */
     public void fetch()
     {
