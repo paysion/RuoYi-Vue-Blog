@@ -318,7 +318,7 @@ export default {
 .annotation-col { width: 30%; background: #fff; padding: 20px 18px; box-sizing: border-box; }
 
 /* ===== 左栏正文 ===== */
-.article-content { font-family: 'Songti SC', 'STZhongsong', 'SimSun', serif; font-size: 17px; line-height: 1.8; color: #1a1a1a; }
+.article-content { font-family: 'LXGW WenKai', '霞鹜文楷', 'STKaiti', 'KaiTi', serif; font-size: 17px; line-height: 1.8; color: #1a1a1a; }
 .article-content ::v-deep p { margin: 0 0 18px; }
 
 /* 语义高亮类：荧光笔效果 */
