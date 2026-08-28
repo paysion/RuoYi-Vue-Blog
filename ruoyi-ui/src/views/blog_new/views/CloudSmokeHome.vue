@@ -65,6 +65,18 @@
               </div>
             </div>
             <el-empty v-if="!loading && articleList.length === 0" description="暂无文章" />
+            <div class="pagination-wrap" v-if="total > 0">
+              <el-pagination
+                background
+                @size-change="handleSizeChange"
+                @current-change="handleCurrentChange"
+                :current-page="queryParams.pageNum"
+                :page-size="queryParams.pageSize"
+                :page-sizes="[5, 10, 20]"
+                layout="total, prev, pager, next, jumper"
+                :total="total">
+              </el-pagination>
+            </div>
           </div>
         </div>
         <div class="right-column">
@@ -121,12 +133,21 @@ export default {
         { bg: bg3, title: '生活随笔记录', category: '生活', views: 980, date: '2024-10-20', comments: 18 }
       ],
       articleList: [], loading: false,
-      stats: { articles: 0, comments: 0, tags: 0 }, latestComments: [],
+      total: 0,
+      queryParams: { pageNum: 1, pageSize: 5 },
+      // 数据统计，文章数量，标签数量，评论数量
+      stats: {
+        articles: 0,
+        comments: 0,
+        tags: 0 },
+      // 最新评论
+      latestComments: [],
       defaultCover
     }
   },
   computed: {
     userAvatar() {
+      debugger
       const baseUrl = process.env.VUE_APP_BASE_API || ''
       const avatar = this.$store.state.user.avatar
       if (!avatar) return ''
@@ -136,45 +157,95 @@ export default {
     userInitial() { return this.userName.charAt(0).toUpperCase() },
     userBio() { return '云烟博客一直在努力' }
   },
+  /** 实例创建后即拉取文章列表与统计数据（无需依赖 DOM） */
+  created() {
+    this.getArticleList()
+    this.getStatisticsData()
+  },
+  /** 挂载后启动需要 DOM 的打字机与轮播效果 */
   mounted() {
-    this.startTyping(); this.startCarousel(); this.loadData()
+    this.startTyping()
+    this.startCarousel()
   },
   beforeDestroy() {
     clearInterval(this.carouselTimer); clearInterval(this.typingTimer)
   },
   methods: {
+    /** 打字机效果：逐字展示 fullText，完成后停止并点亮光标 */
     startTyping() {
       if (this.typingIndex >= this.fullText.length) { this.isTypingDone = true; return }
       this.typedText += this.fullText.charAt(this.typingIndex); this.typingIndex++
       setTimeout(() => this.startTyping(), 120)
     },
+    /** 启动轮播定时器，每 4 秒切换一张 */
     startCarousel() { this.carouselTimer = setInterval(() => this.nextSlide(), 4000) },
+    /** 上一张：循环到末尾并重置定时器 */
     prevSlide() { this.carouselIndex = this.carouselIndex === 0 ? this.carouselSlides.length - 1 : this.carouselIndex - 1; this.resetCarouselTimer() },
+    /** 下一张：循环到首张并重置定时器 */
     nextSlide() { this.carouselIndex = (this.carouselIndex + 1) % this.carouselSlides.length; this.resetCarouselTimer() },
+    /** 重置轮播定时器，避免手动切换后立即跳转 */
     resetCarouselTimer() { clearInterval(this.carouselTimer); this.startCarousel() },
-    async loadData() {
+    /**
+     * 拉取文章列表（分页）
+     */
+    async getArticleList() {
       this.loading = true
       try {
-        const [articleRes, statsRes] = await Promise.all([
-          listArticle({ pageNum: 1, pageSize: 10 }),
-          getStatistics().catch(() => null)
-        ])
-        if (articleRes.code === 0 || articleRes.code === 200) {
-          this.articleList = articleRes.rows || articleRes.data || []
+        const res = await listArticle({ pageNum: this.queryParams.pageNum, pageSize: this.queryParams.pageSize })
+        if (res.code === 0 || res.code === 200) {
+          this.articleList = res.rows || res.data || []
+          this.total = res.total || 0
         }
-        if (statsRes && (statsRes.code === 0 || statsRes.code === 200)) {
-          const data = statsRes.data || statsRes
-          this.stats = { articles: data.articleCount || data.articles || this.articleList.length, comments: data.commentCount || data.comments || 0, tags: data.tagCount || data.tags || 3 }
-        } else {
-          this.stats.articles = this.articleList.length
-        }
-        this.latestComments = []
-      } catch (error) { console.error('加载数据失败:', error) } finally { this.loading = false }
+      } catch (error) {
+        console.error('加载文章列表失败:', error)
+      } finally {
+        this.loading = false
+      }
     },
+    /**
+     * 拉取统计数据并按后台 ArticleStatisticsDTO 字段映射
+     * DTO 字段：articleCount / viewCount / likeCount / draftCount / tagCount / commentCount
+     * 个人资料卡片展示 文章 / 评论 / 标签 三项，分别取 articleCount / commentCount / tagCount
+     * 未登录（接口 401）时静默失败，统计保持为 0
+     */
+    async getStatisticsData() {
+      try {
+        const res = await getStatistics()
+        if (res.code === 0 || res.code === 200) {
+          const data = res.data || res
+          this.stats = {
+            articles: data.articleCount ?? 0,
+            comments: data.commentCount ?? 0,
+            tags: data.tagCount ?? 0
+          }
+        }
+      } catch (error) {
+        // 未登录或接口异常，统计保持默认 0
+        console.error('加载统计数据失败:', error)
+      }
+    },
+    /** 平滑滚动到主体内容区 */
     scrollToContent() { const el = this.$el.querySelector('.main-content-area'); if (el) el.scrollIntoView({ behavior: 'smooth' }) },
+    /** 切换每页条数：重置到第一页并重新拉取列表 */
+    handleSizeChange(size) {
+      this.queryParams.pageSize = size
+      this.queryParams.pageNum = 1
+      this.getArticleList()
+    },
+    /** 切换页码：重新拉取列表并滚动到主体区 */
+    handleCurrentChange(page) {
+      this.queryParams.pageNum = page
+      this.getArticleList()
+      this.$nextTick(() => {
+        const el = this.$el.querySelector('.main-content-area')
+        if (el) el.scrollIntoView({ behavior: 'smooth' })
+      })
+    },
+    /** 跳转到文章详情页 */
     goArticle(article) {
       this.$router.push({ name: 'CloudSmokeArticle', params: { id: article.id }, query: { cover: article.cover || '' } })
     },
+    /** 格式化时间为 YYYY-MM-DD */
     formatDate(time) {
       if (!time) return ''
       const d = new Date(time)
@@ -221,6 +292,8 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 }
 
 .article-list { display: flex; flex-direction: column; gap: 24px; }
+
+.pagination-wrap { display: flex; justify-content: center; margin-top: 28px; }
 
 .article-card { display: flex; border-radius: $radius; overflow: hidden; background: $card-dark; cursor: pointer; transition: all 0.35s cubic-bezier(0.4,0,0.2,1); box-shadow: 0 2px 12px rgba(0,0,0,0.08);
   &:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,0.2); .article-cover .cover-overlay { opacity: 1; } }

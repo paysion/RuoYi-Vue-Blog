@@ -141,7 +141,7 @@ import defaultCover from '@/assets/images/default-list-bg.jpg'
 import { getCategoryTreeByCode } from '@/api/blog_article/category'
 import { listArticle, getArticle } from '@/api/blog_article/article'
 import { listComments, addComment, listLatestComments } from '@/api/blog_comment/frontComment'
-import { marked } from 'marked'
+import { marked } from '@/utils/markdown'
 import 'github-markdown-css/github-markdown.css'
 import CategorySidebar from '../components/CategorySidebar'
 import ArticleListItem from '../components/ArticleListItem'
@@ -477,6 +477,7 @@ $sidebar-glass-bg: linear-gradient(135deg, rgba(255,246,238,0.28) 0%, rgba(200,2
     ::v-deep p { margin: 0 0 14px; }
     ::v-deep ul, ::v-deep ol { padding-left: 20px; margin: 0 0 14px; li { margin-bottom: 6px; } }
     ::v-deep code { color: $accent-coral; background: rgba(240,168,160,.12); padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono','Consolas',monospace; }
+    ::v-deep mark { color: $text-main; background: rgba(168,200,232,0.3); padding: 2px 4px; border-radius: 3px; }
     // 代码块用暖灰紫底，不用纯黑（水彩风避免硬对比）
     ::v-deep pre { background: rgba(91,80,91,0.85); border-radius: 10px; padding: 20px 24px; code { color: #FFF6EE; background: none; } }
     ::v-deep blockquote { border-left: 4px solid $accent-lavender; background: rgba(200,182,232,.08); color: $text-soft; padding: 12px 20px; border-radius: 0 10px 10px 0; margin: 0 0 14px; }

@@ -1,69 +1,134 @@
 package com.ruoyi.blog_article.mapper;
 
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 import java.util.List;
-import java.util.Map;
 
+/**
+ * 博客文章 数据层
+ *
+ * @author ruoyi
+ */
 @Mapper
 public interface BlogArticleMapper {
 
     // ==================== XML 方法（BlogArticleMapper.xml） ====================
+
+    /**
+     * 根据文章ID查询文章
+     *
+     * @param id 文章ID
+     * @return 文章对象
+     */
     BlogArticle selectBlogArticleById(Long id);
+
+    /**
+     * 查询文章列表
+     *
+     * @param blogArticle 文章查询条件
+     * @return 文章集合
+     */
     List<BlogArticle> selectBlogArticleList(BlogArticle blogArticle);
 
     /**
-     * 插入文章
-     * @param blogArticle
-     * @return
+     * 新增文章
+     *
+     * @param blogArticle 文章对象
+     * @return 影响行数
      */
     int insertBlogArticle(BlogArticle blogArticle);
+
+    /**
+     * 修改文章
+     *
+     * @param blogArticle 文章对象
+     * @return 影响行数
+     */
     int updateBlogArticle(BlogArticle blogArticle);
+
+    /**
+     * 根据文章ID删除文章
+     *
+     * @param id 文章ID
+     * @return 影响行数
+     */
     int deleteBlogArticleById(Long id);
+
+    /**
+     * 批量删除文章
+     *
+     * @param ids 文章ID数组
+     * @return 影响行数
+     */
     int deleteBlogArticleByIds(@Param("ids") Long[] ids);
 
     /**
-     * 分页查询文章
-     * @param status 状态
+     * 分页查询文章（含作者信息）
+     *
+     * @param status     状态
      * @param categoryId 分类ID
-     * @return List<BlogArticle>
+     * @return 文章集合
      */
     List<BlogArticle> selectArticlePage(@Param("status") String status, @Param("categoryId") Long categoryId);
 
-    @Select("<script>" +
-            "SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
-            "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
-            "WHERE a.user_id = #{userId} " +
-            "<if test='status != null'> AND a.status = #{status} </if>" +
-            "ORDER BY a.create_time DESC" +
-            "</script>")
+    /**
+     * 查询用户文章列表（含作者信息）
+     *
+     * @param userId 用户ID
+     * @param status 状态
+     * @return 文章集合
+     */
     List<BlogArticle> selectUserArticles(@Param("userId") Long userId, @Param("status") String status);
 
-    @Select("SELECT a.*, u.nick_name as author_name, u.avatar as author_avatar " +
-            "FROM blog_article a LEFT JOIN sys_user u ON a.user_id = u.user_id " +
-            "WHERE a.id = #{id}")
+    /**
+     * 查询文章及作者信息
+     *
+     * @param id 文章ID
+     * @return 文章对象
+     */
     BlogArticle selectArticleWithAuthor(@Param("id") Long id);
 
-    @Select("SELECT COUNT(*) as total_count, SUM(view_count) as total_view, " +
-            "SUM(like_count) as total_like, " +
-            "SUM(CASE WHEN status = '1' THEN 1 ELSE 0 END) as draft_count " +
-            "FROM blog_article WHERE user_id = #{userId}")
-    Map<String, Object> selectStatistics(@Param("userId") Long userId);
+    /**
+     * 统计用户的文章数量、浏览量、点赞量、草稿数、标签数、评论数
+     *
+     * @param userId 用户ID
+     * @return 文章统计DTO
+     */
+    ArticleStatisticsDTO selectStatistics(@Param("userId") Long userId);
 
-    @Update("UPDATE blog_article SET view_count = view_count + 1 WHERE id = #{id}")
+    /**
+     * 浏览量 +1
+     *
+     * @param id 文章ID
+     * @return 影响行数
+     */
     int incrementViewCount(@Param("id") Long id);
 
-    @Update("UPDATE blog_article SET like_count = like_count + 1 WHERE id = #{id}")
+    /**
+     * 点赞数 +1
+     *
+     * @param id 文章ID
+     * @return 影响行数
+     */
     int incrementLikeCount(@Param("id") Long id);
 
-    @Update("<script>UPDATE blog_article " +
-            "AND id IN <foreach item='id' collection='ids' open='(' separator=',' close=')'>#{id}</foreach> " +
-            "AND user_id = #{userId}</script>")
+    /**
+     * 按用户批量删除文章
+     *
+     * @param ids    文章ID数组
+     * @param userId 用户ID
+     * @return 影响行数
+     */
     int softDeleteByIds(@Param("ids") Long[] ids, @Param("userId") Long userId);
 
-    @Update("UPDATE blog_article SET comment_count = #{count} WHERE id = #{id}")
+    /**
+     * 更新文章评论数
+     *
+     * @param id    文章ID
+     * @param count 评论数
+     * @return 影响行数
+     */
     int updateCommentCount(@Param("id") Long id, @Param("count") Long count);
 }

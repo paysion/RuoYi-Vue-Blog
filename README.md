@@ -65,12 +65,12 @@
 
 ## 🏗️ 技术栈
 
-| 分类 | 技术 |
-|------|------|
-| 后端框架 | Spring Boot 2.x、MyBatis、Redis、Redisson |
-| 数据库 | MySQL 5.7+ |
-| AI服务 | Ollama + Qwen2.5（本地部署）|
-| 前端 | Vue 2.x、Element UI、Axios |
+| 分类 | 技术                                     |
+|------|----------------------------------------|
+| 后端框架 | Spring Boot 4.x、MyBatis、Redis、Redisson |
+| 数据库 | MySQL 5.7+                             |
+| AI服务 | Ollama + Qwen2.5（本地部署）                 |
+| 前端 | Vue 2.x、Element UI、Axios               |
 
 ---
 

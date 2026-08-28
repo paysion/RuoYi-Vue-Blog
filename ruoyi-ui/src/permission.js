@@ -9,7 +9,7 @@ import { isRelogin } from '@/utils/request'
 
 NProgress.configure({ showSpinner: false })
 
-const whiteList = ['/login', '/register' ,'/blog', '/blog/detail']
+const whiteList = ['/login', '/register' ,'/blog', '/blog/detail', '/cloud-smoke**'] // /cloud-smoke** 通配覆盖新博客首页/文章/公考全部子路径
 
 const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
@@ -17,11 +17,11 @@ const isWhiteList = (path) => {
 
 router.beforeEach((to, from, next) => {
   NProgress.start()
-  
+
   if (getToken()) {
     to.meta.title && store.dispatch('settings/setTitle', to.meta.title)
     const isLock = store.getters.isLock
-    
+
     /* has token*/
     if (to.path === '/login') {
       next({ path: '/' })
@@ -35,7 +35,7 @@ router.beforeEach((to, from, next) => {
       // ========== 修复点1：解锁后根据角色跳转 ==========
       const roles = store.getters.roles
       if (roles.includes('common')) {
-        next({ path: '/blog', replace: true })  // 普通用户去博客页
+        next({ path: '/cloud-smoke', replace: true })  // 普通用户去新博客
       } else {
         next({ path: '/', replace: true })       // 管理员去首页
       }
@@ -49,15 +49,15 @@ router.beforeEach((to, from, next) => {
           isRelogin.show = false
           store.dispatch('GenerateRoutes').then(accessRoutes => {
             router.addRoutes(accessRoutes)
-            
+
             // ========== 修复点2：首页重定向 ==========
             const roles = store.getters.roles
             if ((to.path === '/' || to.path === '/index') && roles.includes('common')) {
-              next({ path: '/blog', replace: true })
+              next({ path: '/cloud-smoke', replace: true })
               return
             }
             // =========================================
-            
+
             next({ ...to, replace: true })
           })
         }).catch(err => {
@@ -71,7 +71,7 @@ router.beforeEach((to, from, next) => {
         const roles = store.getters.roles
         if ((to.path === '/' || to.path === '/index')) {
           if (roles.includes('common')) {
-            next({ path: '/blog', replace: true })
+            next({ path: '/cloud-smoke', replace: true })
             return
           }
         }
@@ -85,7 +85,7 @@ router.beforeEach((to, from, next) => {
       next()
     } else {
       next(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
-      NProgress.done() 
+      NProgress.done()
     }
   }
 })

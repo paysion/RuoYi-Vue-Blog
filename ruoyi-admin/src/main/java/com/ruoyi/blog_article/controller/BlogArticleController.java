@@ -2,6 +2,7 @@ package com.ruoyi.blog_article.controller;
 
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.common.annotation.Anonymous;
@@ -22,7 +23,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 博客文章 Controller — 统一前后台接口
@@ -81,10 +81,14 @@ public class BlogArticleController extends BaseController {
         return ajax;
     }
 
+    /**
+     * 统计文章数量，评论和标签
+     * @return AjaxResult
+     */
     @GetMapping("/statistics")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult getStatistics() {
-        Map<String, Long> statistics = blogArticleService.getStatistics(SecurityUtils.getUserId());
+        ArticleStatisticsDTO statistics = blogArticleService.getStatistics(SecurityUtils.getUserId());
         return AjaxResult.success(statistics);
     }
 

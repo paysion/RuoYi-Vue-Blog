@@ -10,12 +10,20 @@
         />
       </el-form-item>
       <el-form-item label="分类" prop="category">
-        <el-input
-          v-model="queryParams.category"
-          placeholder="请输入分类"
+        <el-select
+          v-model="queryParams.categoryId"
+          filterable
+          placeholder="请选择分类"
           clearable
           @keyup.enter.native="handleQuery"
-        />
+          style="width: 100%">
+          <el-option
+            v-for="category in categoryList"
+            :key="category.id"
+            :label="category.name"
+            :value="category.id"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item label="作者ID" prop="userId">
         <el-input

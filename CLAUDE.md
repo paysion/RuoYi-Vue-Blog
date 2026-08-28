@@ -6,8 +6,6 @@
 
 基于 **RuoYi-Vue**（v3.9.2）二次开发的个人博客系统。当前开发主线是**博客文章模块**（含分类、标签、前台展示与评论）。仓库中虽包含 AI 聊天、积分商城、充值等模块的代码，但**目前不在维护范围内**——除非用户明确要求，否则不要主动改动这些模块。
 
-**注意：** `README.md` 标注为 "Spring Boot 2.x"，但 `pom.xml` 实际锁定 **Spring Boot 4.0.3** + **Java 17**。有出入时以 pom 为准 —— README 在这一点上已过时。
-
 ## 技术栈（实际来自 pom.xml）
 
 - 后端：Java 17、Spring Boot 4.0.3、MyBatis（原生 XML，**未使用 MyBatis-Plus**）、Druid、Redis、Redisson
@@ -47,7 +45,7 @@ npm run build:stage  # 预发环境构建
 
 - 先导入 `sql/ry_20260321.sql`（若依基础表结构），再导入 `sql/ry_blog_ai.sql`（博客 + AI + 积分相关表）。`sql/quartz.sql` 用于 quartz 调度器。
 - 配置文件：`ruoyi-admin/src/main/resources/application.yml` —— 搜索 `【填写】` 标记定位必填项（数据库 url/用户名/密码、Redis、邮箱、AI 服务地址、上传路径）。
-- 默认管理员账号：`admin / admin123`。博客前台账号：`小猫 / admin123`。
+- 默认管理员账号：`admin / admin123`。
 - 管理端接口通过 `application.yml` 末尾的 `admin.allowed-ips` 做 IP 白名单限制，只有白名单内的 IP 能访问管理端。
 
 ## 架构
@@ -84,7 +82,6 @@ ruoyi (parent pom)
 
 `application.yml` 排除了 `MybatisAutoConfiguration`，并使用自定义的 `MyBatisConfig`（搜索 `@MapperScan(basePackages = "com.ruoyi.**.mapper", sqlSessionFactoryRef = "sqlSessionFactory")`）。约定：
 - **多表 join / 复杂查询** → 使用原生 MyBatis + XML，位于 `resources/mapper/**/*Mapper.xml`
-- **单表 CRUD** → 使用 MyBatis-Plus
 
 新增模块时，XML 放到 `resources/mapper/<module>/` 下，并确保匹配 `mapperLocations` 模式（`classpath*:mapper/**/*Mapper.xml`）。
 
@@ -193,7 +190,7 @@ public class SysDeptServiceImpl implements ISysDeptService {
     }
 }
 ```
-mapper层
+mapper层，mapper尽量使用xml方式，避免使用@select注解
 ```java
 /**
  * 部门管理 数据层
@@ -233,7 +230,6 @@ public interface SysDeptMapper {
 ```
 
 - 本仓库的注释与标识符大部分为中文。请与周围风格保持一致 —— 编辑既有文件时不要把代码/注释切换为英文。
-- 雪花 ID 以 **String** 类型返回给前端，避免 JS 精度丢失（见 `SnowflakeIdGenerator`）。修改该序列化前请先确认前端消费方。
 - 异步：`@EnableAsync` 在 `RuoYiApplication` 上。邮件发送是异步的 —— 不要在请求线程中阻塞等待。
 - mybatis-plus已经被移除，使用mybatis原生xml方式进行数据库操作。
 - `blog_article` 的 `del_fla` 字段已在提交 `ac33456` 中移除 —— 不要再通过 `del_fla` 重新引入软删除。
@@ -247,4 +243,18 @@ public interface SysDeptMapper {
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_article/` —— 博客文章模块（当前主线，开发前先通读此目录）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_comment/` —— 评论模块（与文章强相关）
 - `ruoyi-ui/src/views/blog_article/` 与 `ruoyi-ui/src/views/blog_new/` —— 博客管理端与前台视图
-- `ruoyi-admin/src/main/java/com/ruoyi/config/RedissonConfig.java` —— 分布式锁配置（仅在涉及并发时需要）
+
+
+## TODO
+
+- [ ] 文章摘要接入AI，如果摘要为空，则自动生成摘要，摘要采用卡片的样式，类似掘金的文章摘要样式，打字机的效果。
+- [x] CloudSmokeHome页面，主页文章添加分页组件（pageSize=5，支持切换页大小与跳页，已接入 listArticle 接口的 total 字段）
+- [ ] 归档页面添加文章数据看板功能，总体分为三个部分，第一部分总览：统计文章总数、分类总数、标签总数；第二部分统计图：分类统计的饼图和标签统计的柱状图；第三部分文章列表：按年份统计文章的数量和字数
+- [x] 接入人民日报的最新文章，定时抓取最新数据供阅读（人民时评 Phase 1+2 已落地：抓取 + 报纸式阅读页 + 正文标记/批注；数据源 `people.rss.url`）
+- [ ] 接入半月谈的最新文章，定时抓取最新数据供阅读
+- [ ] 开发资料分析的心算训练组件
+- [ ] 添加文章置顶功能
+
+## 存在的问题
+
+- [ ] 登录问题要怎么解决呢？目前还是手动调整路由的方式来跳转到主页blog_new

@@ -41,73 +41,6 @@
 
 ---
 
-## 阶段 1：架构决策（原阶段 0，先定，后续不再变）
-
-**做题模式挂在 `blog_article` 上**——方案 B：
-
-- `blog_article` 表加扩展字段：
-  - `article_type`（`article` / `question`）
-  - `question_type`（`single` / `multiple` / `judge`）
-  - `question_options`（JSON）
-  - `question_answer`（JSON）
-  - `question_analysis`（text）
-- 普通文章这些字段为 null；行测题目填结构化数据，正文 `content` 仍存题干 Markdown。
-- 新增表：
-  - `blog_user_answer`（user_id、article_id、selected、is_correct、submit_time、time_cost）—— 错题本/统计依赖
-  - `blog_article_like`（user_id、article_id、create_time）
-  - `blog_user_favorite`（user_id、article_id、create_time）
-  - `blog_comment_like`（user_id、comment_id、create_time）
-- 计数策略：点赞/收藏计数用 `count(*)` 或 Redis 缓存，**不**在 `blog_article` 加冗余字段（避免并发更新）。
-
-> 暂不动表的退化方案 A（Markdown `:::question` 代码块）仅做展示可以，但做题统计、错题本无法实现，**不推荐**。
-
----
-
-## 阶段 2：前台评论登录化（最小依赖，先做）
-
-| 改动 | 涉及文件 |
-|---|---|
-| `BlogFrontComment` 增加 `userId` 字段，`user_name` 改为冗余 | `blog_comment/domain/BlogFrontComment.java`、`BlogCommentFrontMapper.xml` |
-| 提交评论从 SecurityContext 取当前用户，去掉前端 `userName` | `BlogFrontCommentServiceImpl.java`、`BlogFrontCommentController.java` |
-| 二级回复：`parentId` 已有，补 `replyToUserId`/`replyToUserName`，列表树形组装 | service + XML |
-| 评论点赞：新建 `blog_comment_like` 表 + 接口 | 新增 controller/service |
-| 删除自己评论：接口加 `@PreAuthorize`，校验 `userId` 匹配 | service |
-| 前端去掉昵称输入框，从 `$store.state.user` 取昵称/头像；评论项加回复、点赞、删除按钮 | `GongKao.vue`、`frontComment.js` |
-
-**产品决策点**：未登录用户是否可看评论？（默认：可看不可评）
-
----
-
-## 阶段 3：文章交互完善
-
-- **浏览量自增**：`getArticle(id)` 内 `UPDATE ... SET view_count = view_count + 1`；Redis 标记 `view:{ip}:{articleId}` 5 分钟去重。→ `BlogArticleServiceImpl`
-- **点赞**：`POST /blog/front/article/like/{id}`，写 `blog_article_like`，Redis Set 判重。→ 新增 `BlogArticleLikeController`（前台）
-- **收藏**：新增 `blog_user_favorite` + 接口；详情页加收藏按钮，个人中心展示收藏列表。
-- **标签筛选 & 搜索**：`listArticle` 加 `tagId`、`keyword`（搜 title + summary + content）参数；XML `<if>` 拼条件。→ `BlogArticleMapper.xml`
-- **目录锚点**：`GongKao.vue` 详情页解析 `marked` 输出的 `h2/h3` 生成右侧目录，点击 `scrollIntoView`。
-
----
-
-## 阶段 4：内容管理与后台打磨
-
-- **题目批量导入**：管理端 `ruoyi-ui/src/views/blog_article/article/` 加"导入题目"按钮，支持 Markdown 文件（一篇一题，front-matter 写题型/答案/解析）。后端用 `velocity` 或正则解析。→ 新增 `BlogArticleImportController`
-- **编辑器优化**：Quill 保留为富文本模式；新增 Markdown 模式切换，题目类型自动切到 Markdown + 结构化字段表单。
-- **分类树管理**：`BlogCategoryController` 补"批量调整文章分类"接口。
-- **题目预览**：管理端列表对 `article_type='question'` 加"预览做题"按钮，弹窗复用前台做题组件。
-
----
-
-## 阶段 5：行测做题模式（依赖阶段 1）
-
-- **做题组件**：新建 `ruoyi-ui/src/views/blog_new/components/QuestionPlayer.vue`，支持单选/多选/判断、答题卡、计时、提交、对错判定、解析展示。`GongKao.vue` 在 `goArticle` 后判断 `article_type`，是题目则替换详情区为 `QuestionPlayer`。
-- **提交与判分**：`POST /blog/front/question/submit`，按 `question_answer` 判分，写 `blog_user_answer`。判分逻辑放 service 层 + 单元测试覆盖。
-- **错题本**：`GET /blog/front/question/wrong-list`，按 `is_correct=0` 拉取，前台新增错题本页面（`/cloud-smoke/wrong-book`）。
-- **做题统计**：`GET /blog/front/question/stats` 返回总做题数、正确率、近 7 日趋势。
-- **防作弊**：选项顺序前端打乱 + 提交时还原；解析在提交后才返回。
-
-**判分规则待定**（多选漏选/多选错选是否给部分分）——动手前必须确认，否则改判分逻辑会动到历史数据。
-
----
 
 ## 推进节奏
 
@@ -126,8 +59,134 @@
 ## 进度勾选
 
 - [x] 阶段 0：文章展示样式微调（2026-07-29 完成，待用户验收）
-- [ ] 阶段 1：表结构扩展 + 新表创建（SQL 迁移脚本）
-- [ ] 阶段 2：前台评论登录化
-- [ ] 阶段 3：文章交互完善
-- [ ] 阶段 4：内容管理与后台打磨
-- [ ] 阶段 5：行测做题模式
+
+
+
+## TODO
+- [ ] 文章摘要接入AI，如果摘要为空，则自动生成摘要，摘要采用卡片的样式，类似掘金的文章摘要样式，打字机的效果。
+- [ ] 添加文章置顶功能（进行中，计划见下方「博客文章置顶功能」章节）
+
+---
+
+# 博客文章「置顶」功能实现计划
+
+> 起草日期：2026-07-31
+> 设计决策：开关式置顶（仅 `is_top` 字段，不引入权重），多篇置顶按创建时间倒序
+
+## Context（背景与目标）
+
+博客文章模块目前文章列表固定按 `create_time DESC` 排序，无法把重要文章固定在列表顶部。本计划为 `blog_article` 增加开关式置顶：作者可把某篇文章标记为置顶，前台与后台列表中置顶文章优先展示，置顶文章之间按创建时间倒序排列。
+
+## 执行步骤
+
+### 1. 数据库：新增 `is_top` 字段
+在 `sql/ry_blog_ai.sql` 的 `blog_article` 建表语句中加入字段；同时提供增量 ALTER 语句（注释形式，供已建库环境执行）。
+
+```sql
+-- 建表语句内追加
+is_top char(1) default '0' comment '是否置顶（0否 1是）',
+
+-- 已有库的增量语句
+ALTER TABLE blog_article ADD COLUMN is_top char(1) DEFAULT '0' COMMENT '是否置顶（0否 1是）' AFTER status;
+```
+
+### 2. 后端实体与持久层
+**文件**：`ruoyi-admin/src/main/java/com/ruoyi/blog_article/`
+- `domain/BlogArticle.java` —— 新增 `private String isTop;`（与 `status` 同为 `char(1)` 风格）。
+- `mapper/BlogArticleMapper.xml`：
+  - `resultMap` 加 `<result property="isTop" column="is_top"/>`
+  - `selectBlogArticleVo` SQL 片段加 `is_top` 列
+  - `insertBlogArticle` / `updateBlogArticle` 动态 SQL 加 `is_top` 分支
+  - **排序调整**（关键）：
+    - `selectArticlePage`（前台分页）：`ORDER BY a.is_top DESC, a.create_time DESC`
+    - `selectUserArticles`（我的文章）：`ORDER BY a.is_top DESC, a.create_time DESC`
+    - `selectBlogArticleList`（后台/导出）：当前无 ORDER BY，加上 `ORDER BY is_top DESC, create_time DESC`
+- `mapper/BlogArticleMapper.java` —— 新增 `int updateTop(@Param("id") Long id, @Param("isTop") String isTop);`，XML 中加对应单字段更新语句。
+
+### 3. 后端 Service / Controller
+**文件**：`blog_article/service/IBlogArticleService.java`、`service/impl/BlogArticleServiceImpl.java`、`controller/BlogArticleController.java`
+- `IBlogArticleService` 加 `boolean toggleTop(Long id, String isTop);`（命名与 `toggleLike` 一致）。
+- `BlogArticleServiceImpl`：
+  - 实现该方法，内部调用 `updateTop` mapper。
+  - `saveArticle` 中初始化 `article.setIsTop("0")`（防止前端传值越权置顶，与 `viewCount/likeCount` 初始化思路一致）。
+- `BlogArticleController` 新增接口（参考 `like` 方法风格）：
+
+```java
+/**
+ * 切换文章置顶状态
+ * @param id 文章ID
+ * @param isTop 是否置顶（0否 1是）
+ * @return AjaxResult
+ */
+@PutMapping("/toggleTop/{id}")
+@PreAuthorize("isAuthenticated()")
+public AjaxResult toggleTop(@PathVariable Long id,
+                            @RequestParam(defaultValue = "0") String isTop) {
+    boolean result = blogArticleService.toggleTop(id, isTop);
+    return result ? AjaxResult.success("操作成功") : AjaxResult.error("操作失败");
+}
+```
+> 需复用 `update` 接口中的作者身份校验（`exist.getUserId().equals(userId)`），避免置顶他人文章。
+
+### 4. 前端 API 封装
+**文件**：`ruoyi-ui/src/api/blog_article/article.js`（管理端）
+```javascript
+// 切换文章置顶状态
+export function toggleArticleTop(id, isTop) {
+  return request({
+    url: '/blog/article/toggleTop/' + id,
+    method: 'put',
+    params: { isTop }
+  })
+}
+```
+前台 `ruoyi-ui/src/views/blog/api/article.js` 复用 `listArticle` 即可，无需新增接口。
+
+### 5. 管理端列表与操作
+**文件**：`ruoyi-ui/src/views/blog_article/article/index.vue`
+- 表格新增「置顶」列（在「状态」列附近）：用 `el-switch` 或 `el-tag` 展示 `scope.row.isTop`，`'1'` 高亮。
+- 操作列新增「置顶/取消置顶」按钮（参考现有「修改/删除」按钮风格，`el-icon-top` / `el-icon-bottom`），点击调用 `toggleArticleTop(id, isTop === '1' ? '0' : '1')` 后刷新列表。
+- `reset()` 表单重置方法中加 `isTop: '0'`。
+- 新增/编辑表单不放置顶开关——置顶通过列表操作按钮触发，符合「发布后的运营动作」直觉。
+
+### 6. 前台展示
+**文件**：`ruoyi-ui/src/views/blog_new/views/CloudSmokeHome.vue`
+- 文章卡片标题旁加置顶角标：`v-if="article.isTop === '1'"` 显示「置顶」`el-tag`（与水彩风一致的 pastel 红色）。
+- 列表已由后端排序保证置顶在前，前端无需额外排序。
+- `ruoyi-ui/src/views/blog_new/components/ArticleListItem.vue` 同步加置顶角标（可选，保持一致）。
+
+## 涉及文件清单
+
+后端：
+- `sql/ry_blog_ai.sql`
+- `ruoyi-admin/src/main/java/com/ruoyi/blog_article/domain/BlogArticle.java`
+- `ruoyi-admin/src/main/java/com/ruoyi/blog_article/mapper/BlogArticleMapper.java`
+- `ruoyi-admin/src/main/resources/mapper/blog_article/BlogArticleMapper.xml`
+- `ruoyi-admin/src/main/java/com/ruoyi/blog_article/service/IBlogArticleService.java`
+- `ruoyi-admin/src/main/java/com/ruoyi/blog_article/service/impl/BlogArticleServiceImpl.java`
+- `ruoyi-admin/src/main/java/com/ruoyi/blog_article/controller/BlogArticleController.java`
+
+前端：
+- `ruoyi-ui/src/api/blog_article/article.js`
+- `ruoyi-ui/src/views/blog_article/article/index.vue`
+- `ruoyi-ui/src/views/blog_new/views/CloudSmokeHome.vue`
+- `ruoyi-ui/src/views/blog_new/components/ArticleListItem.vue`（可选）
+
+## 风险与注意点
+
+1. **`saveArticle` 初始化 `isTop='0'`**：防止前端通过 `/save` 直接把新文章置顶，必须由作者发布后通过 `/toggleTop` 显式操作。
+2. **作者校验**：`toggleTop` 复用 `update` 的作者身份校验，避免置顶他人文章。
+3. **回归普通文章 CRUD**：`is_top` 加入 `selectBlogArticleVo` 与 insert/update 动态 SQL 后，确认现有新增/编辑/导出不受影响（导出 Excel 会多一列 `isTop`，可用 `@Excel` 注解决定是否导出）。
+4. **已有数据**：新字段默认 `'0'`，存量文章不置顶，无需数据迁移。
+5. **不引入 `del_fla`**：遵循 CLAUDE.md 约定，本功能与软删除无关。
+
+## 验证方式（端到端）
+
+1. 执行 ALTER 语句给 `blog_article` 加 `is_top` 字段。
+2. 后端启动：`mvn -pl ruoyi-admin -am spring-boot:run`。
+3. 前端启动：`cd ruoyi-ui && npm run dev`。
+4. 管理端（`blog_article/article`）：选一篇文章点「置顶」→ 列表置顶列状态变化 → 该文章在列表中上浮。
+5. 前台（`CloudSmokeHome`）：置顶文章出现在列表第一篇并带「置顶」角标；再置顶另一篇，两篇按创建时间倒序排在最前。
+6. 取消置顶 → 文章回到按时间正常排序位置。
+7. 用 `admin` 账号尝试置顶他人文章 → 应返回「无权操作」。
+8. 用 MySQL 工具抽查：`SELECT id, title, is_top FROM blog_article ORDER BY is_top DESC, create_time DESC LIMIT 10;` 确认排序与字段值。

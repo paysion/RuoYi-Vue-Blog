@@ -111,6 +111,7 @@ DDL 放 `sql/ry_blog_ai.sql` 末尾追加（或单独 `sql/blog_people_daily.sql
 people:
   rss:
     url: https://rsshub.app/people/comment  # RSSHub 人民日报评论路由；实现时按 RSSHub 文档确认确切路由，可改为自建实例域名
+    # url: https://plink.anyfeeder.com/people-daily 人民日报的rss订阅源，其中05版是时评
     connect-timeout: 5000
     read-timeout: 15000
     source: 人民日报

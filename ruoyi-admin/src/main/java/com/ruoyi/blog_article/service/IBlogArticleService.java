@@ -2,10 +2,10 @@ package com.ruoyi.blog_article.service;
 
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
-import java.util.Map;
 
 public interface IBlogArticleService {
 
@@ -29,7 +29,13 @@ public interface IBlogArticleService {
      */
     PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status);
     BlogArticle getArticleWithAuthor(Long id);
-    Map<String, Long> getStatistics(Long id);
+
+    /**
+     * 统计文章数量，标签，评论数量
+     * @param id 用户id
+     * @return 文章统计DTO
+     */
+    ArticleStatisticsDTO getStatistics(Long id);
     PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);
 
     /**

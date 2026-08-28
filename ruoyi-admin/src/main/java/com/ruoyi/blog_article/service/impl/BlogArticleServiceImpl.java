@@ -3,6 +3,7 @@ package com.ruoyi.blog_article.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.domain.vo.BlogTagVO;
 import com.ruoyi.blog_article.mapper.ArticleTagRelationMapper;
@@ -111,13 +112,14 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         return article;
     }
 
+    /**
+     * 统计文章数量，标签，评论数量
+     * @param id 用户id
+     * @return 文章统计DTO
+     */
     @Override
-    public Map<String, Long> getStatistics(Long id) {
-        Map<String, Object> result = blogArticleMapper.selectStatistics(id);
-        Map<String, Long> statistics = new HashMap<>();
-        Map.of("count", "total_count", "viewCount", "total_view", "likeCount", "total_like", "draftCount", "draft_count")
-                .forEach((key, dbKey) -> statistics.put(key, ((Number) result.getOrDefault(dbKey, 0)).longValue()));
-        return statistics;
+    public ArticleStatisticsDTO getStatistics(Long id) {
+        return blogArticleMapper.selectStatistics(id);
     }
 
     @Override

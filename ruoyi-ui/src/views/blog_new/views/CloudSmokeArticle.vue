@@ -154,7 +154,7 @@ import defaultArticleBg from '@/assets/images/default-article-bg.jpg'
 import prevArticleBg from '@/assets/images/bg-1.png'
 import nextArticleBg from '@/assets/images/bg-3.png'
 import { getArticleDetail } from '@/views/blog/api/article'
-import { marked } from 'marked'
+import { marked } from '@/utils/markdown'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
@@ -298,6 +298,7 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
   h3 { font-size: 1.15em; font-weight: 600; color: #1f2937; }
   h4, h5, h6 { font-weight: 600; color: #374151; }
   code { color: #e8590c; background-color: rgba(232,89,12,.08); font-family: 'JetBrains Mono','Fira Code','Consolas',monospace; }
+  mark { color: #1a1a1a; background: #fef08a; padding: 2px 4px; border-radius: 3px; }
   pre { background: #1a1a2e; border-radius: 8px; padding: 20px 24px;
     code { color: #e5e7eb; background: none; font-size: 13px; line-height: 1.65; }
   }
