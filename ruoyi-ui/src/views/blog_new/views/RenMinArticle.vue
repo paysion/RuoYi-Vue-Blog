@@ -82,6 +82,7 @@
     <div v-if="toolbar.show" class="mark-toolbar" :style="{ left: toolbar.x + 'px', top: toolbar.y + 'px' }">
       <button class="tb-btn" title="加粗" @mousedown.prevent @click="applyMark('bold')"><b>B</b></button>
       <button class="tb-btn" title="下划线" @mousedown.prevent @click="applyMark('underline')"><u>U</u></button>
+      <button class="tb-btn" title="波浪线" @mousedown.prevent @click="applyMark('wavy')"><span style="text-decoration: underline wavy #e53935;">A</span></button>
       <span v-for="c in legend" :key="c.cls" class="tb-color" :style="{ background: c.bg }"
             :title="c.label" @mousedown.prevent @click="applyMark('highlight-' + c.cls)"></span>
       <button class="tb-btn tb-clear" title="清除标记" @mousedown.prevent @click="clearMarks">清除</button>
@@ -113,12 +114,12 @@ export default {
       form: { id: null, articleId: null, tag: 'point', content: '', sortOrder: 0 },
       // 图例：6 类语义标签（浅色胶囊）
       legend: [
-        { label: '论点', cls: 'point', bg: '#dbeafe', color: '#2563eb' },
-        { label: '背景/问题', cls: 'issue', bg: '#ede9fe', color: '#7c3aed' },
-        { label: '论据', cls: 'evidence', bg: '#fef08a', color: '#ca8a04' },
-        { label: '原因', cls: 'reason', bg: '#e5e7eb', color: '#6b7280' },
-        { label: '意义', cls: 'meaning', bg: '#c7d2fe', color: '#4f46e5' },
-        { label: '金句', cls: 'quote', bg: '#fde68a', color: '#92400e' }
+        { label: '论点', cls: 'point', bg: '#fff176', color: '#8d6e00' },
+        { label: '背景/问题', cls: 'issue', bg: '#ffcc80', color: '#e65100' },
+        { label: '论据', cls: 'evidence', bg: '#81d4fa', color: '#0277bd' },
+        { label: '原因', cls: 'reason', bg: '#f48fb1', color: '#c2185b' },
+        { label: '意义', cls: 'meaning', bg: '#ce93d8', color: '#7b1fa2' },
+        { label: '金句', cls: 'quote', bg: '#cdffb3', color: '#2e7d32' }
       ]
     }
   },
@@ -326,15 +327,16 @@ export default {
 
 /* 语义高亮类：荧光笔效果 */
 .article-content ::v-deep span[class^='highlight-'] { border-radius: 3px; padding: 1px 5px; }
-.article-content ::v-deep .highlight-point { background: #dbeafe; }
-.article-content ::v-deep .highlight-issue { background: #ede9fe; }
-.article-content ::v-deep .highlight-evidence { background: #fef08a; }
-.article-content ::v-deep .highlight-reason { background: #e5e7eb; }
-.article-content ::v-deep .highlight-meaning { background: #c7d2fe; }
-.article-content ::v-deep .highlight-quote { background: #fde68a; }
+.article-content ::v-deep .highlight-point { background: #fff176; }
+.article-content ::v-deep .highlight-issue { background: #ffcc80; }
+.article-content ::v-deep .highlight-evidence { background: #81d4fa; }
+.article-content ::v-deep .highlight-reason { background: #f48fb1; }
+.article-content ::v-deep .highlight-meaning { background: #ce93d8; }
+.article-content ::v-deep .highlight-quote { background: #cdffb3; }
 /* 加粗/下划线标记 */
 .article-content ::v-deep .marker-bold { font-weight: 700; }
 .article-content ::v-deep .marker-underline { text-decoration: underline; }
+.article-content ::v-deep .marker-wavy { text-decoration: underline wavy #e53935; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 
 /* ===== 浮动标记工具栏 ===== */
 .mark-toolbar { position: fixed; transform: translate(-50%, -130%); display: flex; align-items: center; gap: 4px;

@@ -26,6 +26,7 @@ export function applyMarkers(container, markers) {
 function markerClassName(markType) {
   if (markType === 'bold') return 'marker-bold'
   if (markType === 'underline') return 'marker-underline'
+  if (markType === 'wavy') return 'marker-wavy'
   return markType // highlight-point / highlight-issue / ... 直接作为类名
 }
 
