@@ -1,22 +1,18 @@
 package com.ruoyi.blog_people_daily.service;
 
-import java.io.StringReader;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
-import com.rometools.rome.feed.module.Module;
 import com.rometools.rome.feed.synd.SyndEntry;
-import com.rometools.rome.feed.synd.SyndFeed;
-import com.rometools.rome.io.SyndFeedInput;
-import com.rometools.modules.content.ContentModule;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleDaily;
 import com.ruoyi.blog_people_daily.domain.PeopleProperties;
+import com.ruoyi.utils.FeedUtils;
 
 /**
- * 人民时评 RSS 抓取与解析
+ * 人民时评 RSS 抓取与入库
  *
  * @author ruoyi
  */
@@ -27,12 +23,15 @@ public class PeopleDailyFetcher
 
     private final PeopleProperties peopleProperties;
     private final IBlogPeopleDailyService peopleDailyService;
+    private final FeedUtils feedUtils;
 
     public PeopleDailyFetcher(PeopleProperties peopleProperties,
-                              IBlogPeopleDailyService peopleDailyService)
+                              IBlogPeopleDailyService peopleDailyService,
+                              FeedUtils feedUtils)
     {
         this.peopleProperties = peopleProperties;
         this.peopleDailyService = peopleDailyService;
+        this.feedUtils = feedUtils;
     }
 
     /**
@@ -70,82 +69,37 @@ public class PeopleDailyFetcher
             return 0;
         }
 
+        List<SyndEntry> entries = feedUtils.parseEntries(xml);
         int inserted = 0;
-        try
+        String source = peopleProperties.getRss().getSource();
+        for (SyndEntry e : entries)
         {
-            SyndFeedInput input = new SyndFeedInput();
-            SyndFeed feed = input.build(new StringReader(xml));
-            List<SyndEntry> entries = feed.getEntries();
-            String source = peopleProperties.getRss().getSource();
-            for (SyndEntry e : entries)
+            try
             {
-                try
+                String link = e.getLink();
+                if (link == null || link.isEmpty())
                 {
-                    String link = e.getLink();
-                    if (link == null || link.isEmpty())
-                    {
-                        continue;
-                    }
-                    BlogPeopleDaily article = new BlogPeopleDaily();
-                    article.setTitle(e.getTitle());
-                    article.setSourceUrl(link);
-                    article.setSource(source);
-                    article.setAuthor(e.getAuthor());
-                    article.setPublishTime(e.getPublishedDate());
-                    String content = readContentEncoded(e);
-                    article.setContent(content);
-                    article.setSummary(buildSummary(e, content));
-                    article.setStatus("0");
-                    article.setViewCount(0L);
-                    inserted += peopleDailyService.insertIfAbsent(article);
+                    continue;
                 }
-                catch (Exception itemEx)
-                {
-                    log.error("[人民时评] 单条解析失败 link={} : {}", e.getLink(), itemEx.getMessage());
-                }
+                BlogPeopleDaily article = new BlogPeopleDaily();
+                article.setTitle(e.getTitle());
+                article.setSourceUrl(link);
+                article.setSource(source);
+                article.setAuthor(e.getAuthor());
+                article.setPublishTime(e.getPublishedDate());
+                String content = feedUtils.readContent(e);
+                article.setContent(content);
+                article.setSummary(feedUtils.buildSummary(e, content));
+                article.setStatus("0");
+                article.setViewCount(0L);
+                inserted += peopleDailyService.insertIfAbsent(article);
             }
-            log.info("[人民时评] 抓取完成，新增 {} 条", inserted);
+            catch (Exception itemEx)
+            {
+                log.error("[人民时评] 单条解析失败 link={} : {}", e.getLink(), itemEx.getMessage());
+            }
         }
-        catch (Exception parseEx)
-        {
-            log.error("[人民时评] RSS 解析失败: {}", parseEx.getMessage());
-        }
+        log.info("[人民时评] 抓取完成，新增 {} 条", inserted);
         return inserted;
-    }
-
-    /** 读取 content:encoded（rome-modules ContentModule），回退到 description */
-    @SuppressWarnings("unchecked")
-    private String readContentEncoded(SyndEntry e)
-    {
-        Module module = e.getModule(ContentModule.URI);
-        if (module instanceof ContentModule)
-        {
-            List<String> contents = ((ContentModule) module).getContents();
-            if (contents != null && !contents.isEmpty())
-            {
-                return String.join("", contents);
-            }
-        }
-        if (e.getDescription() != null && e.getDescription().getValue() != null)
-        {
-            return e.getDescription().getValue();
-        }
-        return "";
-    }
-
-    /** 摘要：取 description 纯文本（去 HTML 标签），无则截断正文纯文本到 200 字 */
-    private String buildSummary(SyndEntry e, String content)
-    {
-        String desc = (e.getDescription() != null) ? e.getDescription().getValue() : null;
-        String text;
-        if (desc != null && !desc.isEmpty())
-        {
-            text = desc.replaceAll("<[^>]+>", "").replaceAll("\\s+", " ").trim();
-        }
-        else
-        {
-            text = content == null ? "" : content.replaceAll("<[^>]+>", "").trim();
-        }
-        return text.length() > 200 ? text.substring(0, 200) : text;
     }
 }
