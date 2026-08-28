@@ -82,7 +82,7 @@
     <div v-if="toolbar.show" class="mark-toolbar" :style="{ left: toolbar.x + 'px', top: toolbar.y + 'px' }">
       <button class="tb-btn" title="加粗" @mousedown.prevent @click="applyMark('bold')"><b>B</b></button>
       <button class="tb-btn" title="下划线" @mousedown.prevent @click="applyMark('underline')"><u>U</u></button>
-      <button class="tb-btn" title="波浪线" @mousedown.prevent @click="applyMark('wavy')"><span style="text-decoration: underline wavy #ec4899;">A</span></button>
+      <button class="tb-btn" title="波浪线" @mousedown.prevent @click="applyMark('wavy')"><span style="text-decoration: underline wavy #ebc8b4;">A</span></button>
       <span v-for="c in legend" :key="c.cls" class="tb-color" :style="{ background: c.bg }"
             :title="c.label" @mousedown.prevent @click="applyMark('highlight-' + c.cls)"></span>
       <button class="tb-btn tb-clear" title="清除标记" @mousedown.prevent @click="clearMarks">清除</button>
@@ -336,7 +336,7 @@ export default {
 /* 加粗/下划线标记 */
 .article-content ::v-deep .marker-bold { font-weight: 700; }
 .article-content ::v-deep .marker-underline { text-decoration: underline; }
-.article-content ::v-deep .marker-wavy { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='5' viewBox='0 0 12 5'><path d='M0 2.5 Q1.5 0 3 2.5 Q4.5 5 6 2.5 Q7.5 0 9 2.5 Q10.5 5 12 2.5' fill='none' stroke='%23ec4899' stroke-width='1.5' stroke-linecap='round'/></svg>"); background-repeat: repeat-x; background-position: left bottom; background-size: 12px 5px; padding-bottom: 5px; }
+.article-content ::v-deep .marker-wavy { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='5' viewBox='0 0 20 5'><path d='M0 2.5 C2.5 1 7.5 1 10 2.5 C12.5 4 17.5 4 20 2.5' fill='none' stroke='%23ebc8b4' stroke-width='1.5'/></svg>"); background-repeat: repeat-x; background-position: left bottom; background-size: 20px 5px; padding-bottom: 5px; }
 
 /* ===== 浮动标记工具栏 ===== */
 .mark-toolbar { position: fixed; transform: translate(-50%, -130%); display: flex; align-items: center; gap: 4px;
