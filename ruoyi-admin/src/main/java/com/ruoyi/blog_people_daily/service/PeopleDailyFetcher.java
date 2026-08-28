@@ -1,6 +1,8 @@
 package com.ruoyi.blog_people_daily.service;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -20,6 +22,9 @@ import com.ruoyi.utils.FeedUtils;
 public class PeopleDailyFetcher
 {
     private static final Logger log = LoggerFactory.getLogger(PeopleDailyFetcher.class);
+
+    /** 标题版别前缀正则：形如 "05版 - 标题"，group(1)=版别，group(2)=干净标题 */
+    private static final Pattern EDITION_PREFIX = Pattern.compile("^(\\d{2}版)\\s*-\\s*(.*)$");
 
     private final PeopleProperties peopleProperties;
     private final IBlogPeopleDailyService peopleDailyService;
@@ -72,17 +77,30 @@ public class PeopleDailyFetcher
         List<SyndEntry> entries = feedUtils.parseEntries(xml);
         int inserted = 0;
         String source = peopleProperties.getRss().getSource();
+        String targetEdition = peopleProperties.getRss().getEdition();
         for (SyndEntry e : entries)
         {
             try
             {
+                // 解析版别前缀（如 "05版 - 标题"），只保留配置的版别，并剥掉前缀
+                Matcher matcher = EDITION_PREFIX.matcher(e.getTitle() == null ? "" : e.getTitle());
+                if (!matcher.matches() || !targetEdition.equals(matcher.group(1)))
+                {
+                    continue;
+                }
+                String cleanTitle = matcher.group(2).trim();
+                // 剔除版面噪声（责编署名/征稿/图片报道等非评论文章条目）
+                if (isNoiseTitle(cleanTitle))
+                {
+                    continue;
+                }
                 String link = e.getLink();
                 if (link == null || link.isEmpty())
                 {
                     continue;
                 }
                 BlogPeopleDaily article = new BlogPeopleDaily();
-                article.setTitle(e.getTitle());
+                article.setTitle(cleanTitle);
                 article.setSourceUrl(link);
                 article.setSource(source);
                 article.setAuthor(e.getAuthor());
@@ -101,5 +119,23 @@ public class PeopleDailyFetcher
         }
         log.info("[人民时评] 抓取完成，新增 {} 条", inserted);
         return inserted;
+    }
+
+    /**
+     * 标题是否属于应剔除的版面噪声（责编署名、征稿启事、图片报道等非评论文章条目）
+     *
+     * @param title 已剥掉版别前缀的干净标题
+     * @return true 表示应跳过不入库
+     */
+    private boolean isNoiseTitle(String title)
+    {
+        if (title == null || title.isEmpty())
+        {
+            return true;
+        }
+        return title.startsWith("本版责编")
+                || title.startsWith("欢迎赐稿")
+                || title.startsWith("图片报道")
+                || title.contains("征集");
     }
 }

@@ -26,5 +26,7 @@ public class PeopleProperties
         private int readTimeout = 15000;
         /** 来源名 */
         private String source = "人民日报";
+        /** 只保留的版别前缀（如 "05版"），标题以此开头才入库 */
+        private String edition = "05版";
     }
 }

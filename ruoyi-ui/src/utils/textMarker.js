@@ -30,21 +30,60 @@ function markerClassName(markType) {
   return markType // highlight-point / highlight-issue / ... 直接作为类名
 }
 
-// 把 [start, end) 偏移包成一个 span
+// 把 [start, end) 偏移包成一个或多个 span
 function wrapRange(container, start, end, className) {
   const s = locateOffset(container, start)
   const e = locateOffset(container, end)
   if (!s || !e) return
-  const range = document.createRange()
-  range.setStart(s.node, s.offset)
-  range.setEnd(e.node, e.offset)
-  const span = document.createElement('span')
-  span.className = className
-  try {
-    range.surroundContents(span)
-  } catch (err) {
-    // 跨段落选区不支持 surround，跳过（正文为扁平 <p>，正常不会触发）
-    console.warn('标记包裹失败（跨段落选区不支持）', err)
+
+  // 起止在同一文本节点，直接包裹
+  if (s.node === e.node) {
+    const range = document.createRange()
+    range.setStart(s.node, s.offset)
+    range.setEnd(e.node, e.offset)
+    const span = document.createElement('span')
+    span.className = className
+    try {
+      range.surroundContents(span)
+    } catch (err) {
+      console.warn('标记包裹失败', err)
+    }
+    return
+  }
+
+  // 跨文本节点（如跨段落、含图片/换行等非文本节点）：
+  // 收集与选区相交的文本节点，从后往前分别包裹，避免 DOM 变化影响后续定位
+  const targets = []
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+  let node
+  let offset = 0
+  while ((node = walker.nextNode())) {
+    const len = node.nodeValue.length
+    const nodeStart = offset
+    const nodeEnd = offset + len
+    if (nodeEnd > start && nodeStart < end) {
+      targets.push({
+        node,
+        start: Math.max(0, start - nodeStart),
+        end: Math.min(len, end - nodeStart)
+      })
+    }
+    if (nodeStart >= end) break
+    offset += len
+  }
+
+  for (let i = targets.length - 1; i >= 0; i--) {
+    const t = targets[i]
+    const range = document.createRange()
+    range.setStart(t.node, t.start)
+    range.setEnd(t.node, t.end)
+    const span = document.createElement('span')
+    span.className = className
+    try {
+      range.surroundContents(span)
+    } catch (err) {
+      console.warn('标记包裹失败', err)
+    }
   }
 }
 

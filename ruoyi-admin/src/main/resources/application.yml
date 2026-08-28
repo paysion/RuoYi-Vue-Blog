@@ -186,6 +186,8 @@ people:
     connect-timeout: 5000
     read-timeout: 15000
     source: 人民日报
+    # 只保留的版别（05版=评论/时评版），标题以此前缀入库
+    edition: 05版
 
 # ==================== Token 配置 ====================
 token:
