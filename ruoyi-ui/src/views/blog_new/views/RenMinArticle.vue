@@ -95,6 +95,9 @@ import DOMPurify from 'dompurify'
 import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation } from '@/api/blog_article/renmin'
 import { getSelectionOffsets, applyMarkers } from '@/utils/textMarker'
 import bgImg from '@/assets/images/renmin_article_bg.webp'
+// 霞鹜文楷 web 字体（常规 + 加粗，unicode-range 按需加载）
+import 'lxgw-wenkai-webfont/lxgwwenkai-regular.css'
+import 'lxgw-wenkai-webfont/lxgwwenkai-bold.css'
 
 export default {
   name: 'RenMinArticle',
