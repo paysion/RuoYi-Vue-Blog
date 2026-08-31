@@ -150,21 +150,22 @@ $glass-border: rgba(255,255,255,0.62);
 
     .nav-dropdown { position: relative;
       &:hover .dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
-      &:hover .nav-trigger { color: $text-white; background: rgba(255,255,255,0.1); }
+      &:hover .nav-trigger { color: $text-strong; background: rgba(134,169,232,0.10); }
     }
 
     .dropdown-panel { position: absolute; top: 100%; left: 0; margin-top: 6px;
-      min-width: 130px; background: rgba(26,32,44,0.96); backdrop-filter: blur(20px);
-      border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 6px;
+      min-width: 130px; background: rgba(252,252,253,0.88);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255,255,255,0.7); border-radius: 10px; padding: 6px;
       opacity: 0; visibility: hidden; transform: translateY(-6px);
       transition: all 0.2s cubic-bezier(0.4,0,0.2,1); z-index: 100;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+      box-shadow: 0 12px 30px rgba(120,110,130,0.18); }
 
     .dropdown-item { display: flex; align-items: center; gap: 8px;
-      padding: 9px 14px; border-radius: 6px; color: $text-gray; font-size: 14px;
+      padding: 9px 14px; border-radius: 6px; color: $text-main; font-size: 14px;
       cursor: pointer; transition: all 0.2s;
       i { font-size: 14px; color: #FBBF24; }
-      &:hover { color: $text-white; background: rgba(255,255,255,0.08); }
+      &:hover { color: $text-strong; background: rgba(134,169,232,0.16); }
     }
   }
 
