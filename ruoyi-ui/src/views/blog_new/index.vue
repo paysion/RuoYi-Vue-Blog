@@ -10,7 +10,7 @@
         <nav v-if="!isArticlePage" class="nav-center">
           <div class="nav-item"><i class="el-icon-edit-outline"></i> 技术 </div>
           <div class="nav-dropdown">
-            <div class="nav-item nav-trigger">
+            <div class="nav-item nav-trigger" :class="{ on: menuActive === 'gongkao' }">
               <i class="el-icon-footprint"></i> 公考 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
@@ -26,7 +26,7 @@
           <div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>
           <!-- 「申论」下拉：收纳人民时评与时评笔记 -->
           <div class="nav-dropdown">
-            <div class="nav-item nav-trigger">
+            <div class="nav-item nav-trigger" :class="{ on: menuActive === 'shenlun' }">
               <i class="el-icon-edit-outline"></i> 申论 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
@@ -75,6 +75,13 @@ export default {
     // 人民时评详情页：整条顶栏（含 logo）隐藏，沉浸式阅读
     hideNavbar() {
       return this.$route.name === 'RenMinArticle'
+    },
+    // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
+    menuActive() {
+      const p = this.$route.path
+      if (p.startsWith('/cloud-smoke/gongkao')) return 'gongkao'
+      if (p.startsWith('/cloud-smoke/renmin')) return 'shenlun'
+      return ''
     }
   },
   mounted() {
@@ -141,11 +148,27 @@ $glass-border: rgba(255,255,255,0.62);
   }
 
   .nav-center { display: flex; gap: 4px; align-items: center;
-    .nav-item { display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px;
+    .nav-item { position: relative; display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px;
       color: $text-main; font-size: 14px; cursor: pointer; transition: all 0.25s; white-space: nowrap;
       .arrow-down { font-size: 10px; margin-left: -2px; }
       i[class^='el-icon-'] { font-size: 15px; }
       &:hover { color: $text-strong; background: rgba(134,169,232,0.10); }
+    }
+
+    .nav-item::after {
+      content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px;
+      height: 2px; border-radius: 3px;
+      background: linear-gradient(90deg, #86A9E8, #E8A89C, #B7A0E2, #86A9E8);
+      background-size: 220% 220%;
+      transform: scaleX(0); transform-origin: left;
+      transition: transform 0.3s ease;
+    }
+    .nav-item:hover::after,
+    .nav-item.on::after { transform: scaleX(1); }
+    .nav-item.on::after { animation: navUnderlineFlow 3.2s linear infinite; }
+    @keyframes navUnderlineFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
     }
 
     .nav-dropdown { position: relative;
