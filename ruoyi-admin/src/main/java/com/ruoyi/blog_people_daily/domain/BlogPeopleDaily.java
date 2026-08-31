@@ -46,6 +46,9 @@ public class BlogPeopleDaily extends BaseEntity
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date publishTime;
 
+    /** 查询用：按发布日期过滤（yyyy-MM-dd） */
+    private String publishDate;
+
     /** 抓取入库时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date fetchTime;

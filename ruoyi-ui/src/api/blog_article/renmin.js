@@ -17,6 +17,15 @@ export function getRenmin(id) {
   })
 }
 
+// 手动抓取最新人民时评（今天）
+export function fetchRenmin() {
+  return request({
+    url: '/blog/renmin/fetch',
+    method: 'post',
+    timeout: 20000
+  })
+}
+
 // ===== 正文标记 =====
 export function listMarkers(articleId) {
   return request({

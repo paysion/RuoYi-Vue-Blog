@@ -44,4 +44,12 @@
         delete from blog_people_annotation where id = #{id} and user_id = #{userId}
     </delete>
 
+    <!-- 删除过期文章关联的批注 -->
+    <delete id="deleteAnnotationByExpiredArticle" parameterType="java.util.Date">
+        delete from blog_people_annotation
+        where article_id in (
+            select id from blog_people_daily where publish_time &lt; #{cutoff}
+        )
+    </delete>
+
 </mapper>

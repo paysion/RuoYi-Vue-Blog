@@ -1,5 +1,6 @@
 package com.ruoyi.blog_people_daily.mapper;
 
+import java.util.Date;
 import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleDaily;
 
@@ -24,4 +25,7 @@ public interface BlogPeopleDailyMapper
 
     /** 阅读数 +1 */
     public int incrViewCount(Long id);
+
+    /** 按 publish_time 删除过期文章（早于 cutoff） */
+    public int deleteExpiredDaily(Date cutoff);
 }

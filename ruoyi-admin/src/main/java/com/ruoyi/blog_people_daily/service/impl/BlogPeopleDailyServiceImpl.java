@@ -1,10 +1,17 @@
 package com.ruoyi.blog_people_daily.service.impl;
 
+import java.time.LocalDate;
+import java.util.Date;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleDaily;
+import com.ruoyi.blog_people_daily.mapper.BlogPeopleAnnotationMapper;
 import com.ruoyi.blog_people_daily.mapper.BlogPeopleDailyMapper;
+import com.ruoyi.blog_people_daily.mapper.BlogPeopleMarkerMapper;
 import com.ruoyi.blog_people_daily.service.IBlogPeopleDailyService;
 import com.ruoyi.common.utils.DateUtils;
 
@@ -16,8 +23,16 @@ import com.ruoyi.common.utils.DateUtils;
 @Service
 public class BlogPeopleDailyServiceImpl implements IBlogPeopleDailyService
 {
+    private static final Logger log = LoggerFactory.getLogger(BlogPeopleDailyServiceImpl.class);
+
     @Autowired
     private BlogPeopleDailyMapper blogPeopleDailyMapper;
+
+    @Autowired
+    private BlogPeopleMarkerMapper markerMapper;
+
+    @Autowired
+    private BlogPeopleAnnotationMapper annotationMapper;
 
     /**
      * 查询人民日报时评列表
@@ -51,5 +66,22 @@ public class BlogPeopleDailyServiceImpl implements IBlogPeopleDailyService
         article.setFetchTime(DateUtils.getNowDate());
         article.setCreateTime(DateUtils.getNowDate());
         return blogPeopleDailyMapper.insertBlogPeopleDaily(article);
+    }
+
+    /**
+     * 月度清理：删除 publish_time 早于本月1号的文章及其标记/批注，返回删除文章数
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int purgeExpired()
+    {
+        // 本月1号 00:00（publish_time 为 NULL 的行不会被清，当前 RSS 稳定带 pubDate，暂不处理）
+        Date cutoff = DateUtils.toDate(LocalDate.now().withDayOfMonth(1));
+        int markers = markerMapper.deleteMarkerByExpiredArticle(cutoff);
+        int annotations = annotationMapper.deleteAnnotationByExpiredArticle(cutoff);
+        int daily = blogPeopleDailyMapper.deleteExpiredDaily(cutoff);
+        log.info("[人民时评] 月度清理完成：marker={}, annotation={}, daily={}, cutoff={}",
+                markers, annotations, daily, DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD_HH_MM_SS, cutoff));
+        return daily;
     }
 }

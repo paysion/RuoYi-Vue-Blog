@@ -1,5 +1,6 @@
 package com.ruoyi.blog_people_daily.mapper;
 
+import java.util.Date;
 import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleMarker;
 
@@ -18,4 +19,7 @@ public interface BlogPeopleMarkerMapper
 
     /** 删除标记（校验归属） */
     public int deleteMarker(Long id, Long userId);
+
+    /** 删除过期文章关联的正文标记 */
+    public int deleteMarkerByExpiredArticle(Date cutoff);
 }

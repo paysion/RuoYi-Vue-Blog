@@ -1,5 +1,6 @@
 package com.ruoyi.blog_people_daily.mapper;
 
+import java.util.Date;
 import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleAnnotation;
 
@@ -21,4 +22,7 @@ public interface BlogPeopleAnnotationMapper
 
     /** 删除批注（校验归属） */
     public int deleteAnnotation(Long id, Long userId);
+
+    /** 删除过期文章关联的批注 */
+    public int deleteAnnotationByExpiredArticle(Date cutoff);
 }

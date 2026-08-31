@@ -3,6 +3,8 @@ package com.ruoyi.utils;
 import java.io.StringReader;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -28,6 +30,34 @@ public class FeedUtils
 
     /** 摘要截断长度（字符） */
     private static final int SUMMARY_MAX_LENGTH = 200;
+
+    /** 方正 CMS 正文开始标记 */
+    private static final Pattern ENP_CONTENT_START =
+            Pattern.compile("\u003c!--\\s*enpcontent\\s*--\u003e", Pattern.CASE_INSENSITIVE);
+
+    /** 方正 CMS 正文结束标记 */
+    private static final Pattern ENP_CONTENT_END =
+            Pattern.compile("\u003c!--\\s*/enpcontent\\s*--\u003e", Pattern.CASE_INSENSITIVE);
+
+    /** script 标签 */
+    private static final Pattern SCRIPT_TAG =
+            Pattern.compile("(?is)\u003cscript\\b[^\u003e]*\u003e.*?\u003c/script\\s*\u003e");
+
+    /** style 标签 */
+    private static final Pattern STYLE_TAG =
+            Pattern.compile("(?is)\u003cstyle\\b[^\u003e]*\u003e.*?\u003c/style\\s*\u003e");
+
+    /** iframe 标签 */
+    private static final Pattern IFRAME_TAG =
+            Pattern.compile("(?is)\u003ciframe\\b[^\u003e]*\u003e.*?\u003c/iframe\\s*\u003e");
+
+    /** HTML 注释 */
+    private static final Pattern HTML_COMMENT =
+            Pattern.compile("\u003c!--.*?--\u003e", Pattern.DOTALL);
+
+    /** 事件处理属性 onxxx="..." / onxxx='...' */
+    private static final Pattern EVENT_HANDLER =
+            Pattern.compile("(?i)\\s+on\\w+\\s*=\\s*(?:\"[^\"]*\"|'[^']*')");
 
     /**
      * 解析 RSS / Atom XML 字符串为条目列表
@@ -100,6 +130,80 @@ public class FeedUtils
             text = content == null ? "" : stripHtml(content);
         }
         return text.length() > SUMMARY_MAX_LENGTH ? text.substring(0, SUMMARY_MAX_LENGTH) : text;
+    }
+
+    /**
+     * 从方正 CMS 格式的 HTML 中提取 <!--enpcontent--> 到 <!--/enpcontent--> 区间内容。
+     *
+     * <p>提取后会做轻量清洗（移除 script/style/iframe/注释/事件属性），保留段落、图片、链接等
+     * 合法结构。若未找到开始标记或提取结果为空，则回退返回原 html，避免丢数据。
+     *
+     * @param html 原始 HTML 正文
+     * @return 提取并清洗后的 HTML；无标记时返回原 html
+     */
+    public String extractEnpContent(String html)
+    {
+        if (html == null || html.isEmpty())
+        {
+            return html;
+        }
+
+        Matcher startMatcher = ENP_CONTENT_START.matcher(html);
+        if (!startMatcher.find())
+        {
+            return html;
+        }
+
+        int begin = startMatcher.end();
+        int end = html.length();
+
+        Matcher endMatcher = ENP_CONTENT_END.matcher(html);
+        if (endMatcher.find(begin))
+        {
+            end = endMatcher.start();
+        }
+        else
+        {
+            int literalEnd = html.indexOf("</enpcontent>", begin);
+            if (literalEnd != -1)
+            {
+                end = literalEnd;
+            }
+        }
+
+        if (begin >= end)
+        {
+            return html;
+        }
+
+        String body = html.substring(begin, end).trim();
+        if (body.isEmpty())
+        {
+            return html;
+        }
+
+        return sanitizeHtml(body);
+    }
+
+    /**
+     * 轻量 HTML 清洗：保留段落、图片、链接、样式属性等，去除脚本/广告等噪声。
+     *
+     * @param html 待清洗 HTML
+     * @return 清洗后的 HTML
+     */
+    private String sanitizeHtml(String html)
+    {
+        if (html == null || html.isEmpty())
+        {
+            return html;
+        }
+        String s = html;
+        s = SCRIPT_TAG.matcher(s).replaceAll("");
+        s = STYLE_TAG.matcher(s).replaceAll("");
+        s = IFRAME_TAG.matcher(s).replaceAll("");
+        s = HTML_COMMENT.matcher(s).replaceAll("");
+        s = EVENT_HANDLER.matcher(s).replaceAll("");
+        return s.trim();
     }
 
     /**

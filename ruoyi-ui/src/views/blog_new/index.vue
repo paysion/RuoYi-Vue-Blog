@@ -1,7 +1,7 @@
 <template>
   <div class="cloud-smoke-layout">
     <!-- ==================== 导航栏 ==================== -->
-    <header class="navbar" :class="{ 'navbar-scrolled': isScrolled }">
+    <header v-if="!hideNavbar" class="navbar" :class="{ 'navbar-scrolled': isScrolled }">
       <div class="navbar-inner">
         <div class="nav-left" @click="$router.push('/cloud-smoke/home')">
           <span class="logo-icon">☁️</span>
@@ -58,6 +58,10 @@ export default {
   computed: {
     isArticlePage() {
       return this.$route.name === 'CloudSmokeArticle'
+    },
+    // 人民时评详情页：整条顶栏（含 logo）隐藏，沉浸式阅读
+    hideNavbar() {
+      return this.$route.name === 'RenMinArticle'
     }
   },
   mounted() {

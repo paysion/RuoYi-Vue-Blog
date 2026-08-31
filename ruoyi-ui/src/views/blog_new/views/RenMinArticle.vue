@@ -299,7 +299,7 @@ export default {
 
 <style lang="scss" scoped>
 .renmin-article-page { width: 100%; min-height: 100vh; background-color: #fff; background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
-.renmin-article-inner { max-width: 1200px; margin: 0 auto; padding: 88px 16px 60px; }
+.renmin-article-inner { max-width: 1200px; margin: 0 auto; padding: 32px 16px 60px; }
 
 /* 返回列表 */
 .back-row { margin-bottom: 12px; }

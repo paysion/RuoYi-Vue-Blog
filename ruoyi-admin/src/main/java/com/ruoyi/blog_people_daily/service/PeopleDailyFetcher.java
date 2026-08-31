@@ -105,7 +105,12 @@ public class PeopleDailyFetcher
                 article.setSource(source);
                 article.setAuthor(e.getAuthor());
                 article.setPublishTime(e.getPublishedDate());
-                String content = feedUtils.readContent(e);
+                String rawContent = feedUtils.readContent(e);
+                String content = feedUtils.extractEnpContent(rawContent);
+                if (content == null || content.trim().isEmpty())
+                {
+                    content = rawContent;
+                }
                 article.setContent(content);
                 article.setSummary(feedUtils.buildSummary(e, content));
                 article.setStatus("0");

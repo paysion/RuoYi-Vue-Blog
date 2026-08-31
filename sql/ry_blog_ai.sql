@@ -334,6 +334,9 @@ create table blog_people_daily (
 -- ----------------------------
 insert into sys_job values(4, '人民时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 30 9 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评RSSHub抓取');
 
+-- 定时任务：人民时评月度清理（invoke_target=peopleDailyTask.purge，每月1号 03:00）
+insert into sys_job values(5, '人民时评月度清理', 'DEFAULT', 'peopleDailyTask.purge', '0 0 3 1 * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评过期数据月度清理');
+
 -- ----------------------------
 -- 人民时评正文标记表（Phase 2：按 user 私有的文本标记）
 -- ----------------------------

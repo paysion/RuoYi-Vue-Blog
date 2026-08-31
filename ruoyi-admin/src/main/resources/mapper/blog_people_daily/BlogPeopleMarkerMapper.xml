@@ -33,4 +33,12 @@
         delete from blog_people_marker where id = #{id} and user_id = #{userId}
     </delete>
 
+    <!-- 删除过期文章关联的正文标记 -->
+    <delete id="deleteMarkerByExpiredArticle" parameterType="java.util.Date">
+        delete from blog_people_marker
+        where article_id in (
+            select id from blog_people_daily where publish_time &lt; #{cutoff}
+        )
+    </delete>
+
 </mapper>

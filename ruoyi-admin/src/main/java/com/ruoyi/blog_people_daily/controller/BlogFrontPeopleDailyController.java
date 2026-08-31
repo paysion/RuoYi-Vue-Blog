@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,8 +13,11 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleDaily;
 import com.ruoyi.blog_people_daily.service.IBlogPeopleDailyService;
+import com.ruoyi.blog_people_daily.service.PeopleDailyFetcher;
+import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.enums.LimitType;
 
 /**
  * 人民日报时评 前台只读接口
@@ -27,6 +31,9 @@ public class BlogFrontPeopleDailyController extends BaseController
 {
     @Autowired
     private IBlogPeopleDailyService peopleDailyService;
+
+    @Autowired
+    private PeopleDailyFetcher peopleDailyFetcher;
 
     /**
      * 时评列表（按 publish_time 倒序，分页）
@@ -58,5 +65,17 @@ public class BlogFrontPeopleDailyController extends BaseController
             return AjaxResult.error("文章不存在");
         }
         return AjaxResult.success(article);
+    }
+
+    /**
+     * 手动抓取最新人民时评（前端仅“今天”空态触发，去重幂等）
+     */
+    @PreAuthorize("isAuthenticated()")
+    @RateLimiter(key = "renmin:fetch", time = 60, count = 3, limitType = LimitType.IP)
+    @PostMapping("/fetch")
+    public AjaxResult fetch()
+    {
+        int count = peopleDailyFetcher.fetchAndStore();
+        return AjaxResult.success(count);
     }
 }
