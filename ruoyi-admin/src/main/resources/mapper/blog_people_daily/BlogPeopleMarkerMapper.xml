@@ -33,12 +33,34 @@
         delete from blog_people_marker where id = #{id} and user_id = #{userId}
     </delete>
 
-    <!-- 删除过期文章关联的正文标记 -->
+    <!-- 删除过期未归档文章关联的正文标记 -->
     <delete id="deleteMarkerByExpiredArticle" parameterType="java.util.Date">
-        delete from blog_people_marker
-        where article_id in (
-            select id from blog_people_daily where publish_time &lt; #{cutoff}
-        )
+        delete m from blog_people_marker m
+        join blog_people_daily d on d.id = m.article_id
+        where d.publish_time &lt; #{cutoff} and d.archived = '0'
     </delete>
+
+    <!-- 我的笔记：标记汇总条目 -->
+    <resultMap type="com.ruoyi.blog_people_daily.domain.vo.MarkerNoteVO" id="MarkerNoteResult">
+        <result property="id"           column="id"           />
+        <result property="articleId"    column="article_id"   />
+        <result property="articleTitle" column="article_title"/>
+        <result property="publishTime"  column="publish_time" />
+        <result property="markType"     column="mark_type"    />
+        <result property="selectedText" column="selected_text"/>
+        <result property="startOffset"  column="start_offset" />
+        <result property="endOffset"    column="end_offset"   />
+        <result property="createTime"   column="create_time"  />
+    </resultMap>
+
+    <!-- 查询当前用户全部标记（join 文章标题/发布时间，供我的笔记汇总） -->
+    <select id="selectMarkerSummary" resultMap="MarkerNoteResult">
+        select m.id, m.article_id, d.title as article_title, d.publish_time,
+               m.mark_type, m.selected_text, m.start_offset, m.end_offset, m.create_time
+        from blog_people_marker m
+        join blog_people_daily d on d.id = m.article_id
+        where m.user_id = #{userId}
+        order by d.publish_time desc, m.start_offset, m.end_offset
+    </select>
 
 </mapper>

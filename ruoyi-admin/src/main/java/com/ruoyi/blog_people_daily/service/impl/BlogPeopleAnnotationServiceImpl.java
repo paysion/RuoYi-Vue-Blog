@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleAnnotation;
+import com.ruoyi.blog_people_daily.domain.vo.AnnotationNoteVO;
 import com.ruoyi.blog_people_daily.mapper.BlogPeopleAnnotationMapper;
 import com.ruoyi.blog_people_daily.service.IBlogPeopleAnnotationService;
 import com.ruoyi.common.utils.DateUtils;
@@ -55,5 +56,14 @@ public class BlogPeopleAnnotationServiceImpl implements IBlogPeopleAnnotationSer
     public int deleteAnnotation(Long id, Long userId)
     {
         return annotationMapper.deleteAnnotation(id, userId);
+    }
+
+    /**
+     * 查询当前用户全部批注（供我的笔记汇总）
+     */
+    @Override
+    public List<AnnotationNoteVO> selectAnnotationSummary(Long userId)
+    {
+        return annotationMapper.selectAnnotationSummary(userId);
     }
 }

@@ -56,6 +56,9 @@ public class BlogPeopleDaily extends BaseEntity
     /** 状态（0正常 1隐藏） */
     private String status;
 
+    /** 归档标记（0未归档 1已归档） */
+    private String archived;
+
     /** 阅读数 */
     private Long viewCount;
     // createTime / updateTime / createBy / updateBy 由 BaseEntity 提供，不再重复声明

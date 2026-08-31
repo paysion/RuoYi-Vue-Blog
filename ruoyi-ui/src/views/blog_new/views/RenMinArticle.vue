@@ -1,9 +1,13 @@
 <template>
   <div class="renmin-article-page" :style="{ backgroundImage: `url(${bgImg})` }">
     <div class="renmin-article-inner">
-    <!-- 返回列表 -->
+    <!-- 返回列表 + 归档操作 -->
     <div class="back-row">
       <span class="back-btn" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
+      <span v-if="article.id" class="back-btn" @click="toggleArchive">
+        <i :class="article.archived === '1' ? 'el-icon-folder-remove' : 'el-icon-folder-add'"></i>
+        {{ article.archived === '1' ? '取消归档' : '归档' }}
+      </span>
     </div>
 
     <!-- 顶部标题区：居中大标题 + 副标题 + 来源 + 右上 logo -->
@@ -93,7 +97,7 @@
 
 <script>
 import DOMPurify from 'dompurify'
-import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation } from '@/api/blog_article/renmin'
+import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation, archiveRenmin, unarchiveRenmin } from '@/api/blog_article/renmin'
 import { getSelectionOffsets, applyMarkers } from '@/utils/textMarker'
 import bgImg from '@/assets/images/renmin_article_bg.webp'
 // 霞鹜文楷 web 字体（常规 + 加粗，unicode-range 按需加载）
@@ -182,6 +186,23 @@ export default {
     },
     goBack() {
       this.$router.push('/cloud-smoke/renmin')
+    },
+    // 归档 / 取消归档
+    async toggleArchive() {
+      const id = this.article.id
+      const isArchived = this.article.archived === '1'
+      try {
+        const res = isArchived ? await unarchiveRenmin(id) : await archiveRenmin(id)
+        if (res.code === 200 || res.code === 0) {
+          this.article.archived = isArchived ? '0' : '1'
+          this.$message.success(isArchived ? '已取消归档' : '已归档')
+        } else {
+          this.$message.error(res.msg || '操作失败')
+        }
+      } catch (e) {
+        console.error('归档操作失败:', e)
+        this.$message.error('操作失败，请稍后重试')
+      }
     },
 
     // ===== 正文标记 =====
@@ -298,11 +319,11 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.renmin-article-page { width: 100%; min-height: 100vh; background-color: #fff; background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
-.renmin-article-inner { max-width: 1200px; margin: 0 auto; padding: 32px 16px 60px; }
+.renmin-article-page { width: 100%; height: 100vh; overflow: hidden; background-color: #fff; background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+.renmin-article-inner { max-width: 1200px; margin: 0 auto; height: 100%; overflow: hidden; box-sizing: border-box; padding: 32px 16px 24px; display: flex; flex-direction: column; }
 
 /* 返回列表 */
-.back-row { margin-bottom: 12px; }
+.back-row { margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
 .back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: #8a5a00; cursor: pointer; }
 .back-btn:hover { color: #1a1a1a; }
 
@@ -317,9 +338,9 @@ export default {
 .logo-sub { font-size: 10px; letter-spacing: 1px; color: #999; }
 
 /* ===== 左右两栏 ===== */
-.article-layout { display: flex; align-items: flex-start; }
-.article-content-col { width: 70%; background: #f5efe0; padding: 28px 32px; border-right: 1px solid #e0d8c8; min-height: 60vh; box-sizing: border-box; }
-.annotation-col { width: 30%; background: #fff; padding: 20px 18px; box-sizing: border-box; }
+.article-layout { display: flex; align-items: stretch; flex: 1; min-height: 0; }
+.article-content-col { width: 70%; background: #f5efe0; padding: 28px 32px; border-right: 1px solid #e0d8c8; box-sizing: border-box; overflow-y: auto; height: 100%; }
+.annotation-col { width: 30%; background: #fff; padding: 20px 18px; box-sizing: border-box; overflow-y: auto; height: 100%; }
 
 /* ===== 左栏正文 ===== */
 .article-content { font-family: 'LXGW WenKai', '霞鹜文楷', 'STKaiti', 'KaiTi', serif; font-size: 17px; line-height: 1.8; color: #1a1a1a; }
@@ -362,8 +383,10 @@ export default {
 .tag-pill { font-size: 12px; padding: 2px 8px; border-radius: 12px; }
 
 @media (max-width: 768px) {
-  .article-layout { flex-direction: column; }
-  .article-content-col { width: 100%; border-right: none; }
-  .annotation-col { width: 100%; }
+  .renmin-article-page { height: auto; min-height: 100vh; overflow: visible; }
+  .renmin-article-inner { height: auto; overflow: visible; }
+  .article-layout { flex-direction: column; flex: none; }
+  .article-content-col { width: 100%; border-right: none; height: auto; overflow: visible; }
+  .annotation-col { width: 100%; height: auto; overflow: visible; }
 }
 </style>

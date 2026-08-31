@@ -2,6 +2,7 @@ package com.ruoyi.blog_people_daily.service;
 
 import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleAnnotation;
+import com.ruoyi.blog_people_daily.domain.vo.AnnotationNoteVO;
 
 /**
  * 人民时评批注 服务层
@@ -21,4 +22,7 @@ public interface IBlogPeopleAnnotationService
 
     /** 删除批注（校验归属） */
     public int deleteAnnotation(Long id, Long userId);
+
+    /** 查询当前用户全部批注（join 文章标题/发布时间，供我的笔记汇总） */
+    public List<AnnotationNoteVO> selectAnnotationSummary(Long userId);
 }

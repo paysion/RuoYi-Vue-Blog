@@ -321,12 +321,19 @@ create table blog_people_daily (
   publish_time    datetime                                   comment '原文发布时间（RSS pubDate）',
   fetch_time      datetime                                   comment '抓取入库时间',
   status          char(1)        default '0'                 comment '状态（0正常 1隐藏）',
+  archived        char(1)        default '0'                 comment '归档标记（0未归档 1已归档）',
   view_count      bigint(20)     default 0                  comment '阅读数',
   create_time     datetime                                   comment '创建时间',
   update_time     datetime                                   comment '更新时间',
   primary key (id),
-  unique key uk_source_url (source_url)
+  unique key uk_source_url (source_url),
+  key idx_archived_publish (archived, publish_time)
 ) engine=innodb auto_increment=1 comment = '人民日报时评文章表';
+
+-- 存量库迁移（已运行的老库手动执行，新库直接导入上方建表语句即可）：
+-- alter table blog_people_daily
+--   add column archived char(1) not null default '0' comment '归档标记（0未归档 1已归档）' after status,
+--   add key idx_archived_publish (archived, publish_time);
 
 -- ----------------------------
 -- 定时任务：人民时评每日抓取（invoke_target=peopleDailyTask.fetch，每日 09:30）
@@ -334,8 +341,8 @@ create table blog_people_daily (
 -- ----------------------------
 insert into sys_job values(4, '人民时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 30 9 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评RSSHub抓取');
 
--- 定时任务：人民时评月度清理（invoke_target=peopleDailyTask.purge，每月1号 03:00）
-insert into sys_job values(5, '人民时评月度清理', 'DEFAULT', 'peopleDailyTask.purge', '0 0 3 1 * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评过期数据月度清理');
+-- 定时任务：人民时评过期清理（invoke_target=peopleDailyTask.purge，每月1号 03:00，删除超过一年且未归档的文章）
+insert into sys_job values(5, '人民时评过期清理', 'DEFAULT', 'peopleDailyTask.purge', '0 0 3 1 * ?', '3', '1', '0', 'admin', sysdate(), '', null, '清理超过一年且未归档的时评文章（归档文章永久保留）');
 
 -- ----------------------------
 -- 人民时评正文标记表（Phase 2：按 user 私有的文本标记）

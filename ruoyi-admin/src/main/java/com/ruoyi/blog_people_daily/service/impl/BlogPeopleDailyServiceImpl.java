@@ -69,18 +69,36 @@ public class BlogPeopleDailyServiceImpl implements IBlogPeopleDailyService
     }
 
     /**
-     * 月度清理：删除 publish_time 早于本月1号的文章及其标记/批注，返回删除文章数
+     * 归档文章（永久保留，不受过期清理影响）
+     */
+    @Override
+    public int archiveDaily(Long id)
+    {
+        return blogPeopleDailyMapper.updateArchived(id, "1");
+    }
+
+    /**
+     * 取消归档文章
+     */
+    @Override
+    public int unarchiveDaily(Long id)
+    {
+        return blogPeopleDailyMapper.updateArchived(id, "0");
+    }
+
+    /**
+     * 过期清理：删除 publish_time 早于一年前且未归档的文章及其标记/批注，返回删除文章数
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int purgeExpired()
     {
-        // 本月1号 00:00（publish_time 为 NULL 的行不会被清，当前 RSS 稳定带 pubDate，暂不处理）
-        Date cutoff = DateUtils.toDate(LocalDate.now().withDayOfMonth(1));
+        // 一年前同一天 00:00（publish_time 为 NULL 的行不会被清，当前 RSS 稳定带 pubDate，暂不处理）
+        Date cutoff = DateUtils.toDate(LocalDate.now().minusYears(1));
         int markers = markerMapper.deleteMarkerByExpiredArticle(cutoff);
         int annotations = annotationMapper.deleteAnnotationByExpiredArticle(cutoff);
         int daily = blogPeopleDailyMapper.deleteExpiredDaily(cutoff);
-        log.info("[人民时评] 月度清理完成：marker={}, annotation={}, daily={}, cutoff={}",
+        log.info("[人民时评] 过期清理完成：marker={}, annotation={}, daily={}, cutoff={}",
                 markers, annotations, daily, DateUtils.parseDateToStr(DateUtils.YYYY_MM_DD_HH_MM_SS, cutoff));
         return daily;
     }

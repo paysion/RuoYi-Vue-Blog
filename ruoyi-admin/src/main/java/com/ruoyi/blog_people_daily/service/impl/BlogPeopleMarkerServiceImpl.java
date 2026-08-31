@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleMarker;
+import com.ruoyi.blog_people_daily.domain.vo.MarkerNoteVO;
 import com.ruoyi.blog_people_daily.mapper.BlogPeopleMarkerMapper;
 import com.ruoyi.blog_people_daily.service.IBlogPeopleMarkerService;
 import com.ruoyi.common.utils.DateUtils;
@@ -45,5 +46,14 @@ public class BlogPeopleMarkerServiceImpl implements IBlogPeopleMarkerService
     public int deleteMarker(Long id, Long userId)
     {
         return markerMapper.deleteMarker(id, userId);
+    }
+
+    /**
+     * 查询当前用户全部标记（供我的笔记汇总）
+     */
+    @Override
+    public List<MarkerNoteVO> selectMarkerSummary(Long userId)
+    {
+        return markerMapper.selectMarkerSummary(userId);
     }
 }

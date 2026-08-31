@@ -44,12 +44,32 @@
         delete from blog_people_annotation where id = #{id} and user_id = #{userId}
     </delete>
 
-    <!-- 删除过期文章关联的批注 -->
+    <!-- 删除过期未归档文章关联的批注 -->
     <delete id="deleteAnnotationByExpiredArticle" parameterType="java.util.Date">
-        delete from blog_people_annotation
-        where article_id in (
-            select id from blog_people_daily where publish_time &lt; #{cutoff}
-        )
+        delete a from blog_people_annotation a
+        join blog_people_daily d on d.id = a.article_id
+        where d.publish_time &lt; #{cutoff} and d.archived = '0'
     </delete>
+
+    <!-- 我的笔记：批注汇总条目 -->
+    <resultMap type="com.ruoyi.blog_people_daily.domain.vo.AnnotationNoteVO" id="AnnotationNoteResult">
+        <result property="id"           column="id"           />
+        <result property="articleId"    column="article_id"   />
+        <result property="articleTitle" column="article_title"/>
+        <result property="publishTime"  column="publish_time" />
+        <result property="tag"          column="tag"          />
+        <result property="content"      column="content"      />
+        <result property="createTime"   column="create_time"  />
+    </resultMap>
+
+    <!-- 查询当前用户全部批注（join 文章标题/发布时间，供我的笔记汇总） -->
+    <select id="selectAnnotationSummary" resultMap="AnnotationNoteResult">
+        select a.id, a.article_id, d.title as article_title, d.publish_time,
+               a.tag, a.content, a.create_time
+        from blog_people_annotation a
+        join blog_people_daily d on d.id = a.article_id
+        where a.user_id = #{userId}
+        order by d.publish_time desc, a.sort_order, a.id
+    </select>
 
 </mapper>

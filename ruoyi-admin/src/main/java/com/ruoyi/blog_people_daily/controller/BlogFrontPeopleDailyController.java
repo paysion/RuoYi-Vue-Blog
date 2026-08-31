@@ -78,4 +78,24 @@ public class BlogFrontPeopleDailyController extends BaseController
         int count = peopleDailyFetcher.fetchAndStore();
         return AjaxResult.success(count);
     }
+
+    /**
+     * 归档文章（永久保留，不受过期清理影响）
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/archive/{id}")
+    public AjaxResult archive(@PathVariable Long id)
+    {
+        return toAjax(peopleDailyService.archiveDaily(id));
+    }
+
+    /**
+     * 取消归档文章
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/unarchive/{id}")
+    public AjaxResult unarchive(@PathVariable Long id)
+    {
+        return toAjax(peopleDailyService.unarchiveDaily(id));
+    }
 }

@@ -25,6 +25,7 @@
           <div class="nav-item"><i class="el-icon-chat-line-square"></i> 生活 </div>
           <div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>
           <div class="nav-item" @click="handleRenminClick"><i class="el-icon-document"></i> 人民时评</div>
+          <div class="nav-item" @click="handleNotesClick"><i class="el-icon-notebook-2"></i> 我的笔记</div>
           <!--<div class="nav-item"><i class="el-icon-guide"></i> 开往</div>-->
         </nav>
         <div v-if="!isArticlePage" class="nav-right">
@@ -87,6 +88,11 @@ export default {
     // 跳转人民时评页面
     handleRenminClick() {
       this.$router.push('/cloud-smoke/renmin')
+    },
+
+    // 跳转人民时评「我的笔记」
+    handleNotesClick() {
+      this.$router.push('/cloud-smoke/renmin/notes')
     }
   }
 }

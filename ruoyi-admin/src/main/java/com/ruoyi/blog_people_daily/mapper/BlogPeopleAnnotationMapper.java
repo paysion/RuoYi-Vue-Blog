@@ -3,12 +3,16 @@ package com.ruoyi.blog_people_daily.mapper;
 import java.util.Date;
 import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleAnnotation;
+import com.ruoyi.blog_people_daily.domain.vo.AnnotationNoteVO;
+import org.apache.ibatis.annotations.Mapper;
+
 
 /**
  * 人民时评批注 数据层
  *
  * @author ruoyi
  */
+@Mapper
 public interface BlogPeopleAnnotationMapper
 {
     /** 查询某用户对某文章的批注列表（按 sort_order） */
@@ -25,4 +29,7 @@ public interface BlogPeopleAnnotationMapper
 
     /** 删除过期文章关联的批注 */
     public int deleteAnnotationByExpiredArticle(Date cutoff);
+
+    /** 查询当前用户全部批注（join 文章标题/发布时间，供我的笔记汇总） */
+    public List<AnnotationNoteVO> selectAnnotationSummary(Long userId);
 }

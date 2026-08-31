@@ -14,6 +14,8 @@
 - AI：外部 Python 服务（默认 `http://127.0.0.1:5000/chat/stream`），仓库：https://github.com/Cappuccinoasdfas/ai-service —— **暂不维护**
 - 鉴权：JWT（`jjwt`），验证码使用 kaptcha
 
+**注意:** 本机的默认jdk是1.8，但是项目使用的是jdk 17，jdk 17路径: D:\Environment\jdk-17。
+
 ## 常用命令
 
 ### 后端（项目根目录）
@@ -258,4 +260,4 @@ public interface SysDeptMapper {
 
 ## 存在的问题
 
-- [ ] 登录问题要怎么解决呢？目前还是手动调整路由的方式来跳转到主页blog_new
+- [x] 登录问题要怎么解决呢？目前还是手动调整路由的方式来跳转到主页blog_new

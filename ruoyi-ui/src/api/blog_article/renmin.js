@@ -26,6 +26,30 @@ export function fetchRenmin() {
   })
 }
 
+// 归档文章
+export function archiveRenmin(id) {
+  return request({
+    url: '/blog/renmin/archive/' + id,
+    method: 'post'
+  })
+}
+
+// 取消归档文章
+export function unarchiveRenmin(id) {
+  return request({
+    url: '/blog/renmin/unarchive/' + id,
+    method: 'post'
+  })
+}
+
+// 我的笔记汇总（批注按 tag 分组 + 标记按 mark_type 分组）
+export function getRenminNoteSummary() {
+  return request({
+    url: '/blog/renmin/note/summary',
+    method: 'get'
+  })
+}
+
 // ===== 正文标记 =====
 export function listMarkers(articleId) {
   return request({
