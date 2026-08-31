@@ -111,14 +111,23 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-$text-white: #FFFFFF; $text-gray: #9CA3AF; $accent-blue: #3B82F6;
+/* 保留 $text-white/$text-gray：下方未改动的 .dropdown-* 规则仍在引用 */
+$text-white: #FFFFFF; $text-gray: #9CA3AF;
+$text-main: #55565F;        // 深灰主文字
+$text-strong: #2F2F38;      // hover 更深
+$accent-blue: #3B82F6;      // 【必须保留】下方 .back-to-top 仍在使用，删了会 SCSS 编译失败
+$glass-bg: rgba(250,251,252,0.66);       // 浅色玻璃
+$glass-bg-scrolled: rgba(250,251,252,0.90);
+$glass-border: rgba(255,255,255,0.62);
 
 .navbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: 64px;
-  background: rgba(20,25,35,0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(255,255,255,0.08); transition: all 0.3s ease;
+  background: $glass-bg; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border-bottom: 1px solid $glass-border;
+  box-shadow: 0 8px 30px rgba(120,110,130,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
+  transition: all 0.3s ease;
 
-  &.navbar-scrolled { background: rgba(20,25,35,0.95); box-shadow: 0 2px 20px rgba(0,0,0,0.3); }
+  &.navbar-scrolled { background: $glass-bg-scrolled; box-shadow: 0 8px 30px rgba(120,110,130,0.14); }
 
   .navbar-inner {
     max-width: 1200px; margin: 0 auto; height: 100%; display: flex; align-items: center;
@@ -128,15 +137,15 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $accent-blue: #3B82F6;
   .nav-left {
     display: flex; align-items: center; gap: 8px; cursor: pointer;
     .logo-icon { font-size: 24px; }
-    .logo-text { font-size: 20px; font-weight: 700; color: $text-white; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; }
+    .logo-text { font-size: 20px; font-weight: 700; color: #3A3A4A; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; }
   }
 
   .nav-center { display: flex; gap: 4px; align-items: center;
     .nav-item { display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px;
-      color: $text-gray; font-size: 14px; cursor: pointer; transition: all 0.25s; white-space: nowrap;
+      color: $text-main; font-size: 14px; cursor: pointer; transition: all 0.25s; white-space: nowrap;
       .arrow-down { font-size: 10px; margin-left: -2px; }
       i[class^='el-icon-'] { font-size: 15px; }
-      &:hover { color: $text-white; background: rgba(255,255,255,0.1); }
+      &:hover { color: $text-strong; background: rgba(134,169,232,0.10); }
     }
 
     .nav-dropdown { position: relative;
@@ -160,8 +169,8 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $accent-blue: #3B82F6;
   }
 
   .nav-right { display: flex; gap: 16px;
-    .nav-icon { font-size: 20px; color: $text-gray; cursor: pointer; transition: color 0.2s;
-      &:hover { color: $text-white; }
+    .nav-icon { font-size: 20px; color: $text-main; cursor: pointer; transition: color 0.2s;
+      &:hover { color: $text-strong; }
     }
   }
 }
