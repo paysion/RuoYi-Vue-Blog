@@ -118,8 +118,6 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-/* 保留 $text-white/$text-gray：下方未改动的 .dropdown-* 规则仍在引用 */
-$text-white: #FFFFFF; $text-gray: #9CA3AF;
 $text-main: #55565F;        // 深灰主文字
 $text-strong: #2F2F38;      // hover 更深
 $accent-blue: #3B82F6;      // 【必须保留】下方 .back-to-top 仍在使用，删了会 SCSS 编译失败
