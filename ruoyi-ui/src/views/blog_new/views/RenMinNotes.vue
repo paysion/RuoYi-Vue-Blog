@@ -2,7 +2,7 @@
   <div class="renmin-notes-page">
     <!-- 标题 -->
     <header class="notes-header">
-      <h1 class="notes-title">我的笔记</h1>
+      <h1 class="notes-title">时评笔记</h1>
       <p class="notes-sub">人民时评 · 批注与标记汇总</p>
     </header>
 
