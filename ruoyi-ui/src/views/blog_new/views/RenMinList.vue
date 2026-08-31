@@ -55,7 +55,7 @@
         <div v-for="item in articleList" :key="item.id" class="renmin-item" @click="goArticle(item.id)">
           <div class="item-title-row">
             <div class="item-title">{{ item.title }}</div>
-            <el-button size="mini" type="text" icon="el-icon-folder-add" @click.stop="handleArchive(item)">归档</el-button>
+            <button type="button" class="ops-btn" @click.stop="handleArchive(item)"><i class="el-icon-folder-add"></i><span>归档</span></button>
           </div>
           <div class="item-meta">
             <span><i class="el-icon-date"></i> {{ formatDate(item.publishTime) }}</span>
@@ -94,7 +94,7 @@
             <div v-for="item in month.items" :key="item.id" class="renmin-item" @click="goArticle(item.id)">
               <div class="item-title-row">
                 <div class="item-title">{{ item.title }}</div>
-                <el-button size="mini" type="text" icon="el-icon-folder-remove" @click.stop="handleUnarchive(item)">取消归档</el-button>
+                <button type="button" class="ops-btn" @click.stop="handleUnarchive(item)"><i class="el-icon-folder-remove"></i><span>取消归档</span></button>
               </div>
               <div class="item-meta">
                 <span><i class="el-icon-date"></i> {{ formatDate(item.publishTime) }}</span>
@@ -113,6 +113,7 @@
 
 <script>
 import { listRenmin, fetchRenmin, archiveRenmin, unarchiveRenmin } from '@/api/blog_article/renmin'
+import { archiveConfirmText, unarchiveConfirm } from '@/utils/renminArchive'
 
 export default {
   name: 'RenMinList',
@@ -263,8 +264,13 @@ export default {
         }))
       }))
     },
-    // 归档文章
+    // 归档文章（确认后执行，成功后从当前列表移除）
     async handleArchive(item) {
+      try {
+        await this.$confirm(archiveConfirmText(item.title), '归档文章', {
+          type: 'warning', confirmButtonText: '确认归档', cancelButtonText: '取消'
+        })
+      } catch (e) { return }
       try {
         const res = await archiveRenmin(item.id)
         if (res.code === 200 || res.code === 0) {
@@ -280,13 +286,21 @@ export default {
         this.$message.error('归档失败，请稍后重试')
       }
     },
-    // 取消归档
+    // 取消归档（确认后执行，成功留在归档视图并刷新，toast 指明回到哪个日期）
     async handleUnarchive(item) {
+      const cfg = unarchiveConfirm(item.title, item.publishTime)
+      try {
+        await this.$confirm(cfg.message, '取消归档', {
+          type: cfg.type, confirmButtonText: '确定', cancelButtonText: '取消'
+        })
+      } catch (e) { return }
       try {
         const res = await unarchiveRenmin(item.id)
         if (res.code === 200 || res.code === 0) {
-          this.$message.success('已取消归档')
-          this.loadArchive()
+          this.$message.success(cfg.date ? `已取消归档。该文发布于 ${cfg.date}，可到该日期的「今日时评」查看` : '已取消归档')
+          this.archiveRows = this.archiveRows.filter(a => a.id !== item.id)
+          this.buildArchiveMonthOptions()
+          this.applyArchiveGrouping()
         } else {
           this.$message.error(res.msg || '取消归档失败')
         }
@@ -373,7 +387,15 @@ export default {
 .renmin-item:hover { background: #faf6ee; }
 .item-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .item-title-row .item-title { flex: 1; }
-.item-title-row .el-button { flex-shrink: 0; }
+.item-title-row .ops-btn { flex-shrink: 0; }
+.ops-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #faf6ee; border: 1px solid #d8cfb8; border-radius: 4px;
+  padding: 3px 10px; font-size: 13px; line-height: 1; font-family: inherit;
+  color: #8a8370; cursor: pointer; transition: background .2s, color .2s, border-color .2s;
+}
+.ops-btn i { font-size: 13px; }
+.ops-btn:hover { border-color: #8a5a00; color: #1a1a1a; }
 .item-title { font-size: 16px; font-weight: 600; color: #1a1a1a; line-height: 1.5; margin-bottom: 6px; }
 .item-meta { display: flex; gap: 14px; font-size: 12px; color: #8a8370; margin-bottom: 6px; }
 .item-summary { font-size: 13px; color: #6b7280; line-height: 1.7;

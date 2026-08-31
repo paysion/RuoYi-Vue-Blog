@@ -4,10 +4,10 @@
     <!-- 返回列表 + 归档操作 -->
     <div class="back-row">
       <span class="back-btn" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
-      <span v-if="article.id" class="back-btn" @click="toggleArchive">
+      <button v-if="article.id" type="button" class="ops-btn" @click="toggleArchive">
         <i :class="article.archived === '1' ? 'el-icon-folder-remove' : 'el-icon-folder-add'"></i>
-        {{ article.archived === '1' ? '取消归档' : '归档' }}
-      </span>
+        <span>{{ article.archived === '1' ? '取消归档' : '归档' }}</span>
+      </button>
     </div>
 
     <!-- 顶部标题区：居中大标题 + 副标题 + 来源 + 右上 logo -->
@@ -99,6 +99,7 @@
 import DOMPurify from 'dompurify'
 import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation, archiveRenmin, unarchiveRenmin } from '@/api/blog_article/renmin'
 import { getSelectionOffsets, applyMarkers } from '@/utils/textMarker'
+import { archiveConfirmText, unarchiveConfirm } from '@/utils/renminArchive'
 import bgImg from '@/assets/images/renmin_article_bg.webp'
 // 霞鹜文楷 web 字体（常规 + 加粗，unicode-range 按需加载）
 import 'lxgw-wenkai-webfont/lxgwwenkai-regular.css'
@@ -187,15 +188,35 @@ export default {
     goBack() {
       this.$router.push('/cloud-smoke/renmin')
     },
-    // 归档 / 取消归档
+    // 归档 / 取消归档（均先确认，取消归档按文章年龄分级提示）
     async toggleArchive() {
       const id = this.article.id
       const isArchived = this.article.archived === '1'
+      const title = this.cleanTitle || this.article.title || ''
+      let cfg = null
+      if (!isArchived) {
+        // 归档：统一确认
+        try {
+          await this.$confirm(archiveConfirmText(title), '归档文章', {
+            type: 'warning', confirmButtonText: '确认归档', cancelButtonText: '取消'
+          })
+        } catch (e) { return }
+      } else {
+        // 取消归档：按文章年龄分级
+        cfg = unarchiveConfirm(title, this.article.publishTime)
+        try {
+          await this.$confirm(cfg.message, '取消归档', {
+            type: cfg.type, confirmButtonText: '确定', cancelButtonText: '取消'
+          })
+        } catch (e) { return }
+      }
       try {
         const res = isArchived ? await unarchiveRenmin(id) : await archiveRenmin(id)
         if (res.code === 200 || res.code === 0) {
           this.article.archived = isArchived ? '0' : '1'
-          this.$message.success(isArchived ? '已取消归档' : '已归档')
+          this.$message.success(isArchived
+            ? (cfg && cfg.date ? `已取消归档。该文发布于 ${cfg.date}，可到该日期的「今日时评」查看` : '已取消归档')
+            : '已归档')
         } else {
           this.$message.error(res.msg || '操作失败')
         }
@@ -326,6 +347,13 @@ export default {
 .back-row { margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
 .back-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: #8a5a00; cursor: pointer; }
 .back-btn:hover { color: #1a1a1a; }
+.ops-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: #faf6ee; border: 1px solid #d8cfb8; border-radius: 4px;
+  padding: 3px 10px; font-size: 13px; line-height: 1; font-family: inherit;
+  color: #8a8370; cursor: pointer; transition: background .2s, color .2s, border-color .2s;
+}
+.ops-btn:hover { border-color: #8a5a00; color: #1a1a1a; }
 
 /* ===== 顶部标题区 ===== */
 .article-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 8px 20px; border-bottom: 3px double #333; margin-bottom: 20px; }
