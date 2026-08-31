@@ -49,7 +49,7 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $accent-blue: #3B82F6;
 ```scss
 $text-main: #55565F;        // 深灰主文字
 $text-strong: #2F2F38;      // hover 更深
-$accent-lavender: #B7A0E2;
+$accent-blue: #3B82F6;      // 【必须保留】下方 .back-to-top 仍在使用，删了会 SCSS 编译失败
 $glass-bg: rgba(250,251,252,0.66);       // 浅色玻璃
 $glass-bg-scrolled: rgba(250,251,252,0.90);
 $glass-border: rgba(255,255,255,0.62);
