@@ -22,12 +22,13 @@ public class BlogPeopleDaily extends BaseEntity
     private static final long serialVersionUID = 1L;
 
     /** 主键ID */
+    
     private Long id;
 
     /** 文章标题 */
     private String title;
 
-    /** 正文HTML（RSSHub content:encoded，渲染前 DOMPurify 清洗） */
+    /** 正文HTML（官方栏目页提取，渲染前 DOMPurify 清洗） */
     private String content;
 
     /** 摘要 */
@@ -39,7 +40,10 @@ public class BlogPeopleDaily extends BaseEntity
     /** 来源 */
     private String source;
 
-    /** 作者/栏目 */
+    /** 栏目（评论 / 人民时评…，多源聚合用） */
+    private String column;
+
+    /** 作者 */
     private String author;
 
     /** 原文发布时间 */

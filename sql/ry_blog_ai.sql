@@ -313,12 +313,13 @@ drop table if exists blog_people_daily;
 create table blog_people_daily (
   id              bigint(20)     not null auto_increment    comment '主键ID',
   title           varchar(255)   not null                   comment '文章标题',
-  content         longtext                                   comment '正文HTML（RSSHub content:encoded，渲染前 DOMPurify 清洗）',
-  summary         varchar(500)   default ''                 comment '摘要（取 description，无则截断正文）',
+  content         longtext                                   comment '正文HTML（官方栏目页提取，渲染前 DOMPurify 清洗）',
+  summary         varchar(500)   default ''                 comment '摘要（无则截断正文）',
   source_url      varchar(500)   not null                   comment '原文链接（去重键，唯一索引）',
   source          varchar(64)    default '人民日报'         comment '来源',
-  author          varchar(128)   default ''                 comment '作者/栏目',
-  publish_time    datetime                                   comment '原文发布时间（RSS pubDate）',
+  `column`        varchar(64)    default '评论'             comment '栏目（评论/人民时评…）',
+  author          varchar(128)   default ''                 comment '作者',
+  publish_time    datetime                                   comment '原文发布时间',
   fetch_time      datetime                                   comment '抓取入库时间',
   status          char(1)        default '0'                 comment '状态（0正常 1隐藏）',
   archived        char(1)        default '0'                 comment '归档标记（0未归档 1已归档）',
@@ -328,18 +329,20 @@ create table blog_people_daily (
   primary key (id),
   unique key uk_source_url (source_url),
   key idx_archived_publish (archived, publish_time)
-) engine=innodb auto_increment=1 comment = '人民日报时评文章表';
+) engine=innodb auto_increment=1 comment = '官媒时评文章表';
 
 -- 存量库迁移（已运行的老库手动执行，新库直接导入上方建表语句即可）：
 -- alter table blog_people_daily
 --   add column archived char(1) not null default '0' comment '归档标记（0未归档 1已归档）' after status,
 --   add key idx_archived_publish (archived, publish_time);
+-- alter table blog_people_daily
+--   add column `column` varchar(64) default '评论' comment '栏目（评论/人民时评…）' after source;
 
 -- ----------------------------
 -- 定时任务：人民时评每日抓取（invoke_target=peopleDailyTask.fetch，每日 09:30）
 -- 列序对齐 sys_job：job_id,job_name,job_group,invoke_target,cron_expression,misfire_policy,concurrent,status,create_by,create_time,update_by,update_time,remark
 -- ----------------------------
-insert into sys_job values(4, '人民时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 30 9 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '人民时评RSSHub抓取');
+insert into sys_job values(4, '官媒时评每日抓取', 'DEFAULT', 'peopleDailyTask.fetch', '0 30 9 * * ?', '3', '1', '0', 'admin', sysdate(), '', null, '官媒时评多源抓取（人民/半月谈）');
 
 -- 定时任务：人民时评过期清理（invoke_target=peopleDailyTask.purge，每月1号 03:00，删除超过一年且未归档的文章）
 insert into sys_job values(5, '人民时评过期清理', 'DEFAULT', 'peopleDailyTask.purge', '0 0 3 1 * ?', '3', '1', '0', 'admin', sysdate(), '', null, '清理超过一年且未归档的时评文章（归档文章永久保留）');

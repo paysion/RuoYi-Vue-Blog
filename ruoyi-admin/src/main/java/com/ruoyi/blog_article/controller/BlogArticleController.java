@@ -48,7 +48,6 @@ public class BlogArticleController extends BaseController {
      * @return AjaxResult
      */
     @GetMapping("/list")
-    @Anonymous
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "5") Integer pageSize,
                            @RequestParam(required = false) Long categoryId) {

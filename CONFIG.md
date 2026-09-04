@@ -32,12 +32,6 @@
 
 用于注册发送验证码功能，可自行网上或 AI 搜索配置方法。
 
-### 4. AI地址配置
-
-1. 下载 AI 服务项目：  
-   `https://github.com/Cappuccinoasdfas/ai-service`
-
-2. 按该项目教程部署后，填写 AI 服务地址。
 
 ## 运行与登录说明
 

@@ -12,16 +12,18 @@ import org.springframework.web.bind.annotation.RestController;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleDaily;
+import com.ruoyi.blog_people_daily.provider.SourceManager;
 import com.ruoyi.blog_people_daily.service.IBlogPeopleDailyService;
-import com.ruoyi.blog_people_daily.service.PeopleDailyFetcher;
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.LimitType;
 
 /**
- * 人民日报时评 前台只读接口
- * 登录可见（common+ 角色），未登录由 SecurityConfig 默认 authenticated() 拦截
+ * 人民日报时评 前台接口
+ * 列表/详情公开可读（依赖 SecurityConfig 中 /blog/** 的 permitAll），
+ * 归档/标注/批注/笔记等需身份的写操作仍要求登录（isAuthenticated）
  *
  * @author ruoyi
  */
@@ -33,12 +35,11 @@ public class BlogFrontPeopleDailyController extends BaseController
     private IBlogPeopleDailyService peopleDailyService;
 
     @Autowired
-    private PeopleDailyFetcher peopleDailyFetcher;
+    private SourceManager sourceManager;
 
     /**
-     * 时评列表（按 publish_time 倒序，分页）
+     * 时评列表（按 publish_time 倒序，分页）。公开可读。
      */
-    @PreAuthorize("isAuthenticated()")
     @GetMapping("/list")
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "10") Integer pageSize,
@@ -53,9 +54,8 @@ public class BlogFrontPeopleDailyController extends BaseController
     }
 
     /**
-     * 时评详情（阅读数 +1）
+     * 时评详情（阅读数 +1）。公开可读。
      */
-    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public AjaxResult detail(@PathVariable Long id)
     {
@@ -68,14 +68,15 @@ public class BlogFrontPeopleDailyController extends BaseController
     }
 
     /**
-     * 手动抓取最新人民时评（前端仅“今天”空态触发，去重幂等）
+     * 手动抓取最新时评（多源，去重幂等）。
+     * 已放开为匿名可触发（IP 限流兜底）；如需仅登录可访问，去掉 @Anonymous 并恢复 @PreAuthorize("isAuthenticated()") 即可。
      */
-    @PreAuthorize("isAuthenticated()")
+    @Anonymous
     @RateLimiter(key = "renmin:fetch", time = 60, count = 3, limitType = LimitType.IP)
     @PostMapping("/fetch")
     public AjaxResult fetch()
     {
-        int count = peopleDailyFetcher.fetchAndStore();
+        int count = sourceManager.runAll();
         return AjaxResult.success(count);
     }
 

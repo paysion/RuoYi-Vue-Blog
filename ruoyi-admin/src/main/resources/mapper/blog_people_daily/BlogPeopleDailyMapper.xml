@@ -9,6 +9,7 @@
         <result property="summary"     column="summary"      />
         <result property="sourceUrl"   column="source_url"   />
         <result property="source"      column="source"       />
+        <result property="column"      column="`column`"      />
         <result property="author"      column="author"        />
         <result property="publishTime" column="publish_time" />
         <result property="fetchTime"   column="fetch_time"   />
@@ -60,6 +61,7 @@
             <if test="summary != null">summary,</if>
             <if test="sourceUrl != null">source_url,</if>
             <if test="source != null">source,</if>
+            <if test="column != null">`column`,</if>
             <if test="author != null">author,</if>
             <if test="publishTime != null">publish_time,</if>
             <if test="fetchTime != null">fetch_time,</if>
@@ -75,6 +77,7 @@
             <if test="summary != null">#{summary},</if>
             <if test="sourceUrl != null">#{sourceUrl},</if>
             <if test="source != null">#{source},</if>
+            <if test="column != null">#{column},</if>
             <if test="author != null">#{author},</if>
             <if test="publishTime != null">#{publishTime},</if>
             <if test="fetchTime != null">#{fetchTime},</if>

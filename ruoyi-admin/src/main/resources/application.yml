@@ -180,14 +180,10 @@ ai:
 
 # ==================== 人民时评抓取配置 ====================
 people:
-  rss:
-    # 人民日报全文 RSS 订阅源（feedx.net 全文源，description 内含完整正文 HTML）
-    url: https://plink.anyfeeder.com/people-daily
-    connect-timeout: 5000
-    read-timeout: 15000
-    source: 人民日报
-    # 只保留的版别（05版=评论/时评版），标题以此前缀入库
-    edition: 05版
+  # 官媒「评论/时评」栏目抓取（多源 Provider 管道）
+  # 超时（毫秒）；各来源的栏目页/数字报评论版定位见 provider/*Provider
+  connect-timeout: 5000
+  read-timeout: 15000
 
 # ==================== Token 配置 ====================
 token:

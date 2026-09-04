@@ -4,11 +4,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+import com.ruoyi.blog_people_daily.provider.SourceManager;
 import com.ruoyi.blog_people_daily.service.IBlogPeopleDailyService;
-import com.ruoyi.blog_people_daily.service.PeopleDailyFetcher;
 
 /**
- * 人民时评定时抓取任务
+ * 官媒时评定时抓取任务
  * invokeTarget = peopleDailyTask.fetch（见 sys_job 种子）
  *
  * @author ruoyi
@@ -19,25 +19,25 @@ public class PeopleDailyTask
     private static final Logger log = LoggerFactory.getLogger(PeopleDailyTask.class);
 
     @Autowired
-    private PeopleDailyFetcher peopleDailyFetcher;
+    private SourceManager sourceManager;
 
     @Autowired
     private IBlogPeopleDailyService peopleDailyService;
 
     /**
-     * 无参入口：Quartz 每日 09:30 调用
+     * 无参入口：Quartz 每日 09:30 调用，抓取全部来源
      */
     public void fetch()
     {
         try
         {
-            int inserted = peopleDailyFetcher.fetchAndStore();
-            log.info("[人民时评] 定时任务完成，新增 {} 条", inserted);
+            int inserted = sourceManager.runAll();
+            log.info("[多源抓取] 定时任务完成，新增 {} 条", inserted);
         }
         catch (Exception e)
         {
             // 异常不抛断，记日志由 sys_job_log 兜底
-            log.error("[人民时评] 定时任务异常: {}", e.getMessage(), e);
+            log.error("[多源抓取] 定时任务异常: {}", e.getMessage(), e);
         }
     }
 

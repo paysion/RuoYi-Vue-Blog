@@ -121,6 +121,13 @@
             <artifactId>rome-modules</artifactId>
         </dependency>
 
+        <!-- HTML 解析（官方栏目页抓取：jsoup 解析列表/详情） -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.17.2</version>
+        </dependency>
+
         <!-- 单元测试 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -133,6 +133,48 @@ public class FeedUtils
     }
 
     /**
+     * 从正文 HTML 生成纯文本摘要（供官方栏目页 Provider 使用，无 SyndEntry 上下文）
+     *
+     * @param content 正文 HTML
+     * @return 去标签后的纯文本摘要，截断到 {@link #SUMMARY_MAX_LENGTH} 字符
+     */
+    public String summarize(String content)
+    {
+        String text = content == null ? "" : stripHtml(content);
+        return text.length() > SUMMARY_MAX_LENGTH ? text.substring(0, SUMMARY_MAX_LENGTH) : text;
+    }
+
+    /**
+     * 从方正 CMS 的 enpproperty 元数据块中取指定字段值（如 date / author / nodename）。
+     *
+     * <p>人民网数字报正文 HTML 尾部带有 {@code <!--enpproperty ... <date>..</date> ... /enpproperty-->}
+     * 元数据块。本方法先定位该块，再取块内指定标签的文本。找不到返回空串。
+     *
+     * @param html 正文 HTML
+     * @param key  字段名（如 "date"、"author"）
+     * @return 字段文本（已 trim）；无该字段返回空串
+     */
+    public String extractEnpProperty(String html, String key)
+    {
+        if (html == null || html.isEmpty() || key == null || key.isEmpty())
+        {
+            return "";
+        }
+        Matcher block = ENP_PROPERTY_BLOCK.matcher(html);
+        if (!block.find())
+        {
+            return "";
+        }
+        Matcher field = Pattern.compile("<" + Pattern.quote(key) + ">(.*?)</" + Pattern.quote(key) + ">",
+                Pattern.DOTALL).matcher(block.group(1));
+        return field.find() ? field.group(1).trim() : "";
+    }
+
+    /** 方正 CMS 元数据块 <!--enpproperty ... /enpproperty--> */
+    private static final Pattern ENP_PROPERTY_BLOCK =
+            Pattern.compile("(?is)<!--\\s*enpproperty(.*?)/enpproperty\\s*-->");
+
+    /**
      * 从方正 CMS 格式的 HTML 中提取 <!--enpcontent--> 到 <!--/enpcontent--> 区间内容。
      *
      * <p>提取后会做轻量清洗（移除 script/style/iframe/注释/事件属性），保留段落、图片、链接等
