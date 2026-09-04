@@ -4,14 +4,13 @@
 
 ## 项目概述
 
-基于 **RuoYi-Vue**（v3.9.2）二次开发的个人博客系统。当前开发主线是**博客文章模块**（含分类、标签、前台展示与评论）。仓库中虽包含 AI 聊天、积分商城、充值等模块的代码，但**目前不在维护范围内**——除非用户明确要求，否则不要主动改动这些模块。
+基于 **RuoYi-Vue**（v3.9.2）二次开发的个人博客系统。当前开发主线是**博客文章模块**（含分类、标签、前台展示与评论），另有人民时评（人民日报/时评）阅读相关功能。仓库原先遗留的 AI 聊天、积分商城、充值等模块代码**已全部删除**，仓库内不再包含。
 
 ## 技术栈（实际来自 pom.xml）
 
 - 后端：Java 17、Spring Boot 4.0.3、MyBatis（原生 XML，**未使用 MyBatis-Plus**）、Druid、Redis、Redisson
 - 数据库：MySQL 5.7+
 - 前端：Vue 2.6、Element UI 2.15、vue-cli-service 4
-- AI：外部 Python 服务（默认 `http://127.0.0.1:5000/chat/stream`），仓库：https://github.com/Cappuccinoasdfas/ai-service —— **暂不维护**
 - 鉴权：JWT（`jjwt`），验证码使用 kaptcha
 
 **注意:** 本机的默认jdk是1.8，但是项目使用的是jdk 17，jdk 17路径: D:\Environment\jdk-17。
@@ -45,8 +44,8 @@ npm run build:stage  # 预发环境构建
 
 ### 数据库
 
-- 先导入 `sql/ry_20260321.sql`（若依基础表结构），再导入 `sql/ry_blog_ai.sql`（博客 + AI + 积分相关表）。`sql/quartz.sql` 用于 quartz 调度器。
-- 配置文件：`ruoyi-admin/src/main/resources/application.yml` —— 搜索 `【填写】` 标记定位必填项（数据库 url/用户名/密码、Redis、邮箱、AI 服务地址、上传路径）。
+- 先导入 `sql/ry_20260321.sql`（若依基础表结构），再导入 `sql/ry_blog_ai.sql`（博客相关表）。`sql/quartz.sql` 用于 quartz 调度器。存量库且曾导入旧版 AI 模块的，可执行 `sql/drop_ai_modules.sql` 清理 AI 表与菜单。
+- 配置文件：`ruoyi-admin/src/main/resources/application.yml` —— 搜索 `【填写】` 标记定位必填项（数据库 url/用户名/密码、Redis、邮箱、上传路径）。
 - 默认管理员账号：`admin / admin123`。
 - 管理端接口通过 `application.yml` 末尾的 `admin.allowed-ips` 做 IP 白名单限制，只有白名单内的 IP 能访问管理端。
 
@@ -70,10 +69,7 @@ ruoyi (parent pom)
 - `blog_article/` —— 博客文章（CRUD、草稿、公开/私有），子模块 `controller / domain / mapper / service`。前端管理端在 `ruoyi-ui/src/views/blog_article/`（`article/`、`category/`、`tag/` 三个子目录），前台展示在 `ruoyi-ui/src/views/blog_new/`（`CloudSmokeHome.vue`、`CloudSmokeArticle.vue`、`GongKao.vue`）。API 封装：`ruoyi-ui/src/api/blog_article/`。
 - `blog_comment/` —— 评论，含 `BlogCommentController`（管理端）和 `BlogFrontCommentController`（前台）。Mapper XML 位于 `resources/mapper/blog_comment/`（注意：`application.yml` 中还额外配置了 `blog_comment/*Mapper.xml` 这个位置）。API 封装：`ruoyi-ui/src/api/blog_comment/`（`comment.js` 管理端、`frontComment.js` 前台）。
 
-**既有但暂不维护（不要主动改动）：**
-- `blog_aiservices/controller/RunAwayController.java` —— AI 流式入口（SSE）
-- `ai_chat/` —— 聊天会话、消息、人设
-- `ai_points_product/`、`ai_recharge_order/`、`ai_recharge_package/`、`ai_user_account/`、`ai_user_purchase/` —— 积分商城与充值
+> AI 聊天、积分商城/充值、一键跑路等 clone 遗留模块已删除，仓库内不再包含 `ai_*` / `blog_aiservices` 相关代码。
 
 **基础设施：**
 - `config/RedissonConfig.java` —— Redisson 分布式锁 Bean
@@ -87,21 +83,6 @@ ruoyi (parent pom)
 
 新增模块时，XML 放到 `resources/mapper/<module>/` 下，并确保匹配 `mapperLocations` 模式（`classpath*:mapper/**/*Mapper.xml`）。
 
-### 积分/充值的并发模式 —— 暂不维护
-
-积分商城采用分层防御（完整表格见 README）：
-1. 前端只传 ID，价格以数据库为准。
-2. 原子 SQL：`UPDATE SET balance = balance - ? WHERE balance >= ?`
-3. 按用户加 Redisson 分布式锁 —— 优先使用 `tryLock(waitTime, leaseTime, unit)` 以禁用看门狗并限定租期；仅在希望自动续期时使用 `lock()`。
-4. `@Transactional` 加在专门的 **TransactionService** 上（**不要**加在 Controller 上）—— 多 Service 编排必须放在独立的事务 Bean 中，否则自调用会导致事务失效。
-5. 通过 `version` 字段做乐观锁。
-
-> 这套模式仅用于 `ai_*` 积分/充值模块，博客文章开发通常用不到。若未来博客模块需要并发控制（如点赞、限流），可参考此分层思路。
-
-### AI 聊天（SSE）—— 暂不维护
-
-AI 请求会被代理到 Python 服务（`ai.python.url`）。SSE 超时为 `ai.sse.timeout`（默认 120000ms）。人设与聊天历史缓存在 Redis 中，TTL 由 `ai.cache.*` 控制。**当前不在维护范围内**，除非用户明确要求，不要改动 `RunAwayController` / AI service 层。
-
 ### 前端结构
 
 ```
@@ -110,10 +91,9 @@ ruoyi-ui/src/
 │   ├── blog_article/        # 管理端文章/分类/标签管理
 │   ├── blog_new/            # 博客前台（CloudSmokeHome、CloudSmokeArticle、GongKao）
 │   ├── blog/                # 旧版博客视图
-│   ├── ai_*/                # 聊天 / 积分 / 充值的管理端视图
 │   └── system/, monitor/, tool/  # 若依默认视图
 └── api/
-    └── blog_comment/, blog_article/, ai_*/   # axios 封装，每个业务一个目录
+    └── blog_comment/, blog_article/   # axios 封装，每个业务一个目录
 ```
 
 前端开发服务器将 `VUE_APP_BASE_API` 代理到 `http://localhost:8086`（后端端口）。
@@ -241,7 +221,7 @@ public interface SysDeptMapper {
 - `README.md` —— 功能概览与设计思路（注意其中 SB 版本是错的）
 - `CONFIG.md` —— 必填配置项与登录账号
 - `PLAN.md` —— 设计文档与开发计划
-- `ruoyi-admin/src/main/resources/application.yml` —— 所有运行期配置（数据库、Redis、邮件、AI、IP 白名单）
+- `ruoyi-admin/src/main/resources/application.yml` —— 所有运行期配置（数据库、Redis、邮件、IP 白名单）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_article/` —— 博客文章模块（当前主线，开发前先通读此目录）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_comment/` —— 评论模块（与文章强相关）
 - `ruoyi-ui/src/views/blog_article/` 与 `ruoyi-ui/src/views/blog_new/` —— 博客管理端与前台视图

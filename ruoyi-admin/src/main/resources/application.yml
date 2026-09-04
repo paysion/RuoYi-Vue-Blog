@@ -53,7 +53,7 @@ spring:
   messages:
     basename: i18n/messages
   profiles:
-    active: druid,email,ai
+    active: druid,email
   servlet:
     multipart:
       max-file-size: 10MB
@@ -160,23 +160,6 @@ mail:
     app-name: "我的应用"
     # 【可选】验证码有效期（分钟）
     code-expire-minutes: 10
-
-# ==================== AI 服务配置 ====================
-ai:
-  python:
-    # 【填写】Python AI服务地址
-    # 本地: http://127.0.0.1:5000/chat/stream
-    url: http://127.0.0.1:5000/chat/stream
-    connect-timeout: 5000
-    read-timeout: 120000
-  cache:
-    personality-ttl-hours: 24
-    chat-history-ttl-hours: 24
-  lock:
-    wait-time: 3
-    lease-time: 30
-  sse:
-    timeout: 120000
 
 # ==================== 人民时评抓取配置 ====================
 people:

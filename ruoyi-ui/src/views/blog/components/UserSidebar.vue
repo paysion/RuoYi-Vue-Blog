@@ -86,12 +86,8 @@ export default {
         { key: 'home', label: '首页', icon: 'el-icon-s-home' },
         { key: 'my-articles', label: '我的文章', icon: 'el-icon-document' },
         { key: 'publish', label: '发布', icon: 'el-icon-edit-outline' },
-        { key: 'AiChatBox', label: 'ai聊天', icon: 'el-icon-chat-dot-round' },
-        { key: 'Recharge', label: '充值积分', icon: 'el-icon-money' },
         {key:'bilibili', label:'b站视频下载', icon:'el-icon-video-camera-solid'},
-        {key:'runaway', label:'一键跑路', icon:'el-icon-s-promotion'},
-        {key:'ApiDocumentation', label:'接口文档', icon:'el-icon-document-checked'},
-        {key:'Purchase', label:'商品', icon:'el-icon-shopping-cart-full'}
+        {key:'ApiDocumentation', label:'接口文档', icon:'el-icon-document-checked'}
       ],
       stats: {
         articleCount: 0,
@@ -127,12 +123,8 @@ export default {
         'home': '/blog/home',
         'my-articles': '/blog/my-articles',
         'publish': '/blog/publish',
-        'AiChatBox': '/blog/AiChatBox',
-        'Recharge':'/blog/Recharge',
         'bilibili':'/blog/bilibili',
-        'runaway':'/blog/runaway',
-        'ApiDocumentation':'/blog/api',
-        'Purchase':'/blog/PointsProduct'
+        'ApiDocumentation':'/blog/api'
       }
       
       const targetRoute = routeMap[key]
@@ -155,8 +147,6 @@ export default {
         this.activeMenu = 'my-articles'
       } else if (path.includes('/blog/publish')) {
         this.activeMenu = 'publish'
-      } else if (path.includes('/blog/AiChatBox')) {
-        this.activeMenu = 'AiChatBox'
       }
     },
     

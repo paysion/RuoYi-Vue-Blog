@@ -74,38 +74,6 @@ const blogRouter = [
           roles: ['common']
         }
       },
-      {
-        path: 'AiChatBox',
-        name: 'AiChatBox',
-        component: () => import('@/views/blog/views/AiChatBox.vue'),
-        meta:{
-          title: 'AI聊天',
-          requireAuth: true,  // 需要登录才能使用
-          roles: ['common']
-        }
-      },
-      //充值界面
-      {
-        path: 'Recharge',
-        name: 'Recharge',
-        component: () => import('@/views/blog/views/Recharge.vue'),
-        meta: { 
-          title: '充值',
-          requireAuth: true,  // 需要登录才能充值
-          roles: ['common']
-        }
-      },
-      //充值记录
-      {
-        path: '/blog/recharge/orders',
-        name: 'RechargeOrders',
-        component: () => import('@/views/blog/components/RechargeOrders.vue'),
-        meta: {
-          title: '充值记录',
-          requireAuth: true,
-          roles: ['common']
-        }
-      },
       // 文章详情页（独立页面，不在主框架内）
       {
         path: 'article/:id',
@@ -128,18 +96,7 @@ const blogRouter = [
           roles: ['common']
         }
       },
-      //一键跑路
-        {
-          path: '/blog/runaway',
-          name: 'RunAway',
-          component: () => import('@/views/blog/views/RuAway.vue'),
-          meta: { 
-            title: '一键跑路',
-            requireAuth: true,  // 需要登录才能使用
-            roles: ['common']
-          }
-        },
-        //api详情页面
+      //api详情页面
         {
           path: '/blog/api',
           name: 'ApiDocumentation',
@@ -150,19 +107,7 @@ const blogRouter = [
             roles: ['common']
           }
         },
-        //商品
         {
-          path:'/blog/PointsProduct',
-          name:'Purchase',
-          component: () => import('@/views/blog/views/Purchase.vue'),
-          meta: {
-            title: '商品',
-            requireAuth: true,  // 需要登录才能购买
-            roles: ['common']
-          }
-        },
-
-      {
         path: '',
         redirect: '/blog/home'
       }

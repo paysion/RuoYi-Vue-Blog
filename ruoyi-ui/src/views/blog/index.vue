@@ -170,10 +170,7 @@ export default {
         'home': '/blog/home',
         'my-articles': '/blog/my-articles',
         'publish': '/blog/publish',
-        'AiChatBox': '/blog/AiChatBox',
-        'Recharge': '/blog/Recharge',
-        'bilibili': '/blog/bilibili',
-        'runaway': '/blog/runaway'
+        'bilibili': '/blog/bilibili'
       }
 
       if (routes[menuKey]) {
@@ -193,10 +190,7 @@ export default {
         'BlogMyArticles': '我的文章',
         'BlogPublish': '发布',
         'BlogArticleDetail': '文章详情',
-        'BlogAiChatBox': 'AI聊天',
-        'BlogRecharge': '充值积分',
-        'BlogBilibili': 'B站下载',
-        'BlogRunaway': '一键跑路'
+        'BlogBilibili': 'B站下载'
       }
       this.currentPageTitle = titles[routeName] || '博客'
     },
