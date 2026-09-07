@@ -35,6 +35,12 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/CloudSmokeHome.vue'),
         meta: { title: '首页', roles: ['common'] }
       },
+      {
+        path: 'profile',
+        name: 'CloudSmokeUserProfile',
+        component: () => import('@/views/blog_new/views/UserProfile.vue'),
+        meta: { title: '个人主页', roles: ['common'] }
+      },
 
       // 动态路由参数
       {

@@ -154,6 +154,14 @@ public interface ISysUserService
     public int updateUserProfile(SysUser user);
 
     /**
+     * 修改用户基本信息（个人主页：昵称/性别/邮箱/手机号/简介）
+     *
+     * @param user 用户对象（含 userId 及待更新字段）
+     * @return 结果
+     */
+    public int updateUserProfileInfo(SysUser user);
+
+    /**
      * 修改用户头像
      * 
      * @param userId 用户ID

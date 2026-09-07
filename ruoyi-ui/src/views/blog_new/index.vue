@@ -43,6 +43,11 @@
         <div v-if="!isArticlePage" class="nav-right">
           <i class="el-icon-search nav-icon"></i>
           <i class="el-icon-moon nav-icon"></i>
+          <i
+            title="个人主页"
+            class="el-icon-user nav-icon"
+            :class="{ 'nav-icon-on': menuActive === 'profile' }"
+            @click="goProfile"></i>
         </div>
       </div>
     </header>
@@ -81,6 +86,7 @@ export default {
       const p = this.$route.path
       if (p.startsWith('/cloud-smoke/gongkao')) return 'gongkao'
       if (p.startsWith('/cloud-smoke/renmin')) return 'shenlun'
+      if (p.startsWith('/cloud-smoke/profile')) return 'profile'
       return ''
     }
   },
@@ -112,6 +118,15 @@ export default {
     // 跳转人民时评「时评笔记」
     handleNotesClick() {
       this.$router.push('/cloud-smoke/renmin/notes')
+    },
+
+    // 跳转个人主页（未登录则引导登录）
+    goProfile() {
+      if (this.$store.state.user.token) {
+        this.$router.push('/cloud-smoke/profile')
+      } else {
+        this.$router.push('/login?redirect=' + encodeURIComponent('/cloud-smoke/profile'))
+      }
     }
   }
 }
@@ -190,9 +205,10 @@ $glass-border: rgba(255,255,255,0.62);
     }
   }
 
-  .nav-right { display: flex; gap: 16px;
+  .nav-right { display: flex; gap: 16px; align-items: center;
     .nav-icon { font-size: 20px; color: $text-main; cursor: pointer; transition: color 0.2s;
       &:hover { color: $text-strong; }
+      &.nav-icon-on { color: $accent-blue; }
     }
   }
 }

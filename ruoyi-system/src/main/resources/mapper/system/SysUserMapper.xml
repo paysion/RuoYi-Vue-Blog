@@ -200,7 +200,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 	<update id="updateUserStatus" parameterType="SysUser">
  		update sys_user set status = #{status}, update_time = sysdate() where user_id = #{userId}
 	</update>
-	
+
+	<!-- 修改用户基本信息（个人主页：昵称/性别/邮箱/手机号/简介） -->
+	<update id="updateUserProfileInfo" parameterType="SysUser">
+		update sys_user
+		<set>
+			<if test="nickName != null">nick_name = #{nickName},</if>
+			<if test="sex != null">sex = #{sex},</if>
+			<if test="email != null">email = #{email},</if>
+			<if test="phonenumber != null">phonenumber = #{phonenumber},</if>
+			<if test="remark != null">remark = #{remark},</if>
+			update_time = sysdate()
+		</set>
+ 		where user_id = #{userId}
+	</update>
+
 	<update id="updateUserAvatar" parameterType="SysUser">
  		update sys_user set avatar = #{avatar}, update_time = sysdate() where user_id = #{userId}
 	</update>

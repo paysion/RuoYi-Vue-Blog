@@ -5,6 +5,7 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
+import com.ruoyi.blog_article.domain.dto.UserProfileDTO;
 import com.ruoyi.blog_article.domain.vo.BlogTagVO;
 import com.ruoyi.blog_article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog_article.mapper.BlogArticleMapper;
@@ -128,6 +129,22 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         List<BlogArticle> list = blogArticleMapper.selectUserArticles(userId, status);
         list.forEach(blogUrlUtils::processUrls);
         return new PageInfo<>(list);
+    }
+
+    /**
+     * 获取用户个人主页聚合数据（资料 + 统计 + 文章分类/标签聚合）
+     *
+     * @param userId 用户ID
+     * @return 个人主页聚合DTO
+     */
+    @Override
+    public UserProfileDTO getUserProfile(Long userId) {
+        UserProfileDTO dto = new UserProfileDTO();
+        dto.setUser(blogArticleMapper.selectUserProfile(userId));
+        dto.setStatistics(blogArticleMapper.selectStatistics(userId));
+        dto.setCategories(blogArticleMapper.selectCategoryCount(userId, "0"));
+        dto.setTags(blogArticleMapper.selectTagCount(userId, "0"));
+        return dto;
     }
 
     /**

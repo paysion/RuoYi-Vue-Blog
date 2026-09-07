@@ -5,7 +5,6 @@
 ### 基于 RuoYi-Vue 框架二次开发
 
 ![](https://img.shields.io/badge/Spring%20Boot-4.x-brightgreen)
-![](https://img.shields.io/badge/MyBatis-3.x-blue)
 ![](https://img.shields.io/badge/Redis-6.x-red)
 ![](https://img.shields.io/badge/MySQL-5.7+-orange)
 ![](https://img.shields.io/badge/Vue-2.x-4fc08d)

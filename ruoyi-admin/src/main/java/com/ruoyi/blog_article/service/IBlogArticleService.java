@@ -4,6 +4,7 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
+import com.ruoyi.blog_article.domain.dto.UserProfileDTO;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
@@ -37,6 +38,14 @@ public interface IBlogArticleService {
      */
     ArticleStatisticsDTO getStatistics(Long id);
     PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);
+
+    /**
+     * 获取用户个人主页聚合数据（资料 + 统计 + 文章分类/标签聚合）
+     *
+     * @param userId 用户ID
+     * @return 个人主页聚合DTO
+     */
+    UserProfileDTO getUserProfile(Long userId);
 
     /**
      * 新增文章

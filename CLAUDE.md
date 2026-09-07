@@ -4,11 +4,11 @@
 
 ## 项目概述
 
-基于 **RuoYi-Vue**（v3.9.2）二次开发的个人博客系统。当前开发主线是**博客文章模块**（含分类、标签、前台展示与评论），另有人民时评（人民日报/时评）阅读相关功能。仓库原先遗留的 AI 聊天、积分商城、充值等模块代码**已全部删除**，仓库内不再包含。
+基于 **RuoYi-Vue**（v3.9.2）二次开发的个人博客系统。当前开发主线是**博客文章模块**（含分类、标签、前台展示与评论），另有人民时评（人民日报/时评）阅读相关功能。
 
 ## 技术栈（实际来自 pom.xml）
 
-- 后端：Java 17、Spring Boot 4.0.3、MyBatis（原生 XML，**未使用 MyBatis-Plus**）、Druid、Redis、Redisson
+- 后端：Java 17、Spring Boot 4.0.3、MyBatis（原生 XML）、Druid、Redis、Redisson
 - 数据库：MySQL 5.7+
 - 前端：Vue 2.6、Element UI 2.15、vue-cli-service 4
 - 鉴权：JWT（`jjwt`），验证码使用 kaptcha
@@ -44,7 +44,7 @@ npm run build:stage  # 预发环境构建
 
 ### 数据库
 
-- 先导入 `sql/ry_20260321.sql`（若依基础表结构），再导入 `sql/ry_blog_ai.sql`（博客相关表）。`sql/quartz.sql` 用于 quartz 调度器。存量库且曾导入旧版 AI 模块的，可执行 `sql/drop_ai_modules.sql` 清理 AI 表与菜单。
+- 先导入 `sql/ry_20260321.sql`（若依基础表结构），再导入 `sql/ry_blog_ai.sql`（博客相关表）。`sql/quartz.sql` 用于 quartz 调度器。
 - 配置文件：`ruoyi-admin/src/main/resources/application.yml` —— 搜索 `【填写】` 标记定位必填项（数据库 url/用户名/密码、Redis、邮箱、上传路径）。
 - 默认管理员账号：`admin / admin123`。
 - 管理端接口通过 `application.yml` 末尾的 `admin.allowed-ips` 做 IP 白名单限制，只有白名单内的 IP 能访问管理端。
@@ -69,7 +69,6 @@ ruoyi (parent pom)
 - `blog_article/` —— 博客文章（CRUD、草稿、公开/私有），子模块 `controller / domain / mapper / service`。前端管理端在 `ruoyi-ui/src/views/blog_article/`（`article/`、`category/`、`tag/` 三个子目录），前台展示在 `ruoyi-ui/src/views/blog_new/`（`CloudSmokeHome.vue`、`CloudSmokeArticle.vue`、`GongKao.vue`）。API 封装：`ruoyi-ui/src/api/blog_article/`。
 - `blog_comment/` —— 评论，含 `BlogCommentController`（管理端）和 `BlogFrontCommentController`（前台）。Mapper XML 位于 `resources/mapper/blog_comment/`（注意：`application.yml` 中还额外配置了 `blog_comment/*Mapper.xml` 这个位置）。API 封装：`ruoyi-ui/src/api/blog_comment/`（`comment.js` 管理端、`frontComment.js` 前台）。
 
-> AI 聊天、积分商城/充值、一键跑路等 clone 遗留模块已删除，仓库内不再包含 `ai_*` / `blog_aiservices` 相关代码。
 
 **基础设施：**
 - `config/RedissonConfig.java` —— Redisson 分布式锁 Bean
@@ -220,7 +219,6 @@ public interface SysDeptMapper {
 
 - `README.md` —— 功能概览与设计思路（注意其中 SB 版本是错的）
 - `CONFIG.md` —— 必填配置项与登录账号
-- `PLAN.md` —— 设计文档与开发计划
 - `ruoyi-admin/src/main/resources/application.yml` —— 所有运行期配置（数据库、Redis、邮件、IP 白名单）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_article/` —— 博客文章模块（当前主线，开发前先通读此目录）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_comment/` —— 评论模块（与文章强相关）

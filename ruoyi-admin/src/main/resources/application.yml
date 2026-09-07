@@ -139,7 +139,7 @@ spring:
     # QQ邮箱: smtp.qq.com | 163: smtp.163.com | Gmail: smtp.gmail.com
     host: smtp.163.com
     # 【填写】SMTP端口（587=TLS, 465=SSL）
-    port: 587
+    port: 465
     # 【填写】发件人邮箱（完整地址）
     username: s1543795068@163.com
     # 【填写】邮箱授权码（不是登录密码！）
@@ -149,9 +149,8 @@ spring:
       mail:
         smtp:
           auth: true
-          starttls:
+          ssl:
             enable: true
-            required: true
 
 # ==================== 邮件模板配置 ====================
 mail:

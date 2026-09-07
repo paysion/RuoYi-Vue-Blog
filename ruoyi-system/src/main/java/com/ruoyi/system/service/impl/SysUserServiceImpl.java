@@ -343,6 +343,18 @@ public class SysUserServiceImpl implements ISysUserService
     }
 
     /**
+     * 修改用户基本信息（个人主页：昵称/性别/邮箱/手机号/简介）
+     *
+     * @param user 用户对象（含 userId 及待更新字段）
+     * @return 结果
+     */
+    @Override
+    public int updateUserProfileInfo(SysUser user)
+    {
+        return userMapper.updateUserProfileInfo(user);
+    }
+
+    /**
      * 修改用户头像
      * 
      * @param userId 用户ID

@@ -79,11 +79,12 @@
             </div>
           </div>
         </div>
+        <!--主页右侧用户卡片-->
         <div class="right-column">
           <div class="profile-card">
             <div class="profile-decor"></div>
             <div class="profile-body">
-              <el-avatar :size="72" :src="userAvatar" class="profile-avatar">{{ userInitial }}</el-avatar>
+              <el-avatar :size="72" :src="userAvatar" class="profile-avatar" @click="goProfile" title="进入个人中心">{{ userInitial }}</el-avatar>
               <div class="profile-name">{{ userName }}</div>
               <p class="profile-bio">{{ userBio }}</p>
               <div class="profile-stats">
@@ -115,7 +116,7 @@
 </template>
 
 <script>
-import { listArticle, getStatistics } from '@/views/blog/api/article'
+import { listArticle, getStatistics, getUserProfile } from '@/views/blog/api/article'
 import bg1 from '@/assets/images/bg-1.png'
 import bg2 from '@/assets/images/bg-2.png'
 import bg3 from '@/assets/images/bg-3.png'
@@ -142,25 +143,32 @@ export default {
         tags: 0 },
       // 最新评论
       latestComments: [],
-      defaultCover
+      defaultCover,
+      // 资料卡：已登录时由个人主页接口填充真实信息，否则回退 store / 默认文案
+      userAvatarUrl: '',
+      userNameText: '',
+      userBioText: '云烟博客一直在努力'
     }
   },
   computed: {
     userAvatar() {
-      debugger
       const baseUrl = process.env.VUE_APP_BASE_API || ''
-      const avatar = this.$store.state.user.avatar
+      const avatar = this.userAvatarUrl || this.$store.state.user.avatar
       if (!avatar) return ''
       return avatar.startsWith('http') ? avatar : baseUrl + avatar
     },
-    userName() { return this.$store.state.user.name || this.$store.state.user.nickName || '用户' },
+    userName() {
+      return this.userNameText || this.$store.state.user.nickName || this.$store.state.user.name || '用户'
+    },
     userInitial() { return this.userName.charAt(0).toUpperCase() },
-    userBio() { return '云烟博客一直在努力' }
+    userBio() { return this.userBioText }
   },
   /** 实例创建后即拉取文章列表与统计数据（无需依赖 DOM） */
   created() {
     this.getArticleList()
     this.getStatisticsData()
+    // 已登录时才拉取个人资料简介，避免未登录触发 401 弹窗
+    if (this.$store.state.user.token) this.loadProfileBio()
   },
   /** 挂载后启动需要 DOM 的打字机与轮播效果 */
   mounted() {
@@ -222,6 +230,32 @@ export default {
       } catch (error) {
         // 未登录或接口异常，统计保持默认 0
         console.error('加载统计数据失败:', error)
+      }
+    },
+    /**
+     * 拉取个人主页聚合数据，填充资料卡的名字/头像/简介（自洽，不依赖 GetInfo）
+     * 仅在已登录时调用；接口异常时静默回退 store / 默认文案
+     */
+    async loadProfileBio() {
+      try {
+        const res = await getUserProfile()
+        if (res.code === 0 || res.code === 200) {
+          const data = res.data || res
+          const user = data.user || {}
+          this.userBioText = user.remark || this.userBioText
+          this.userNameText = user.nickName || this.userNameText
+          if (user.avatar) this.userAvatarUrl = user.avatar
+        }
+      } catch (error) {
+        console.error('加载个人简介失败:', error)
+      }
+    },
+    /** 进入个人主页（未登录则引导登录） */
+    goProfile() {
+      if (this.$store.state.user.token) {
+        this.$router.push('/cloud-smoke/profile')
+      } else {
+        this.$router.push('/login?redirect=' + encodeURIComponent('/cloud-smoke/profile'))
       }
     },
     /** 平滑滚动到主体内容区 */
@@ -314,12 +348,13 @@ $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
   }
 }
 
-.profile-card { border-radius: $radius; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+.profile-card { border-radius: $radius; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.06); transition: all 0.3s;
   .profile-decor { height: 80px; background: radial-gradient(circle at 20% 50%,$accent-orange 6px,transparent 6px), radial-gradient(circle at 40% 30%,$accent-blue 8px,transparent 8px), radial-gradient(circle at 55% 70%,$accent-green 5px,transparent 5px), radial-gradient(circle at 70% 25%,$accent-purple 7px,transparent 7px), radial-gradient(circle at 85% 55%,$accent-red 5px,transparent 5px), radial-gradient(circle at 10% 80%,#FBBF24 4px,transparent 4px), linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); position: relative;
     &::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(255,255,255,0.03) 8px,rgba(255,255,255,0.03) 9px); }
   }
   .profile-body { padding: 0 24px 24px; text-align: center; margin-top: -36px; position: relative;
-    .profile-avatar { border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .profile-avatar { border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s;
+      &:hover { transform: scale(1.05); } }
     .profile-name { margin-top: 12px; font-size: 18px; font-weight: 700; display: inline-block; background: $accent-blue; color: #fff; padding: 2px 16px; border-radius: 20px; }
     .profile-bio { margin: 10px 0 16px; font-size: 13px; color: #8c8c8c; }
     .profile-stats { display: flex; justify-content: center; gap: 32px; padding-top: 14px; border-top: 1px solid #f0f0f0;

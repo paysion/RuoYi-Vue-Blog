@@ -38,12 +38,36 @@ export function getArticleDetail(id) {
 
 /**
  * 数据统计
- * 
+ *
 */
 export function getStatistics(){
   return request({
     url: '/blog/article/statistics',
     method: 'get'
+  })
+}
+
+/**
+ * 个人主页聚合数据（当前用户资料 + 统计 + 文章分类/标签聚合）
+ * @returns {Promise}
+ */
+export function getUserProfile() {
+  return request({
+    url: '/blog/article/profile',
+    method: 'get'
+  })
+}
+
+/**
+ * 修改个人主页资料（个人简介 bio）
+ * @param {Object} data - { remark }
+ * @returns {Promise}
+ */
+export function updateUserProfile(data) {
+  return request({
+    url: '/blog/article/profile',
+    method: 'put',
+    data: data
   })
 }
 

@@ -4,14 +4,17 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
+import com.ruoyi.blog_article.domain.dto.UserProfileVO;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.system.service.ISysUserService;
 import com.ruoyi.utils.BlogUrlUtils;
 import com.ruoyi.utils.XssUtils;
 import jakarta.servlet.http.HttpServletResponse;
@@ -36,6 +39,7 @@ public class BlogArticleController extends BaseController {
     @Value("${ruoyi.domain}")
     private String domain;
     private final IBlogArticleService blogArticleService;
+    private final ISysUserService sysUserService;
     private final BlogUrlUtils blogUrlUtils;
     private final XssUtils xssUtils;
 
@@ -89,6 +93,35 @@ public class BlogArticleController extends BaseController {
     public AjaxResult getStatistics() {
         ArticleStatisticsDTO statistics = blogArticleService.getStatistics(SecurityUtils.getUserId());
         return AjaxResult.success(statistics);
+    }
+
+    /**
+     * 个人主页聚合数据：当前用户资料 + 统计 + 文章分类/标签聚合
+     * @return AjaxResult
+     */
+    @GetMapping("/profile")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult getProfile() {
+        return AjaxResult.success(blogArticleService.getUserProfile(SecurityUtils.getUserId()));
+    }
+
+    /**
+     * 修改个人主页资料（昵称/性别/邮箱/手机号/个人简介）
+     * @param vo 用户资料VO
+     * @return AjaxResult
+     */
+    @PutMapping("/profile")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult updateProfile(@RequestBody UserProfileVO vo) {
+        SysUser user = new SysUser();
+        user.setUserId(SecurityUtils.getUserId());
+        user.setNickName(vo.getNickName());
+        user.setSex(vo.getSex());
+        user.setEmail(vo.getEmail());
+        user.setPhonenumber(vo.getPhonenumber());
+        user.setRemark(vo.getRemark());
+        sysUserService.updateUserProfileInfo(user);
+        return AjaxResult.success();
     }
 
     /**

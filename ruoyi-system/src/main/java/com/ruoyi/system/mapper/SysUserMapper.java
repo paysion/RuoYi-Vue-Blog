@@ -79,12 +79,20 @@ public interface SysUserMapper
 
     /**
      * 修改用户状态
-     * 
+     *
      * @param userId 用户ID
      * @param status 状态
      * @return 结果
      */
     public int updateUserStatus(@Param("userId") Long userId, @Param("status") String status);
+
+    /**
+     * 修改用户基本信息（个人主页：昵称/性别/邮箱/手机号/简介）
+     *
+     * @param user 用户对象（含 userId 及待更新字段）
+     * @return 结果
+     */
+    public int updateUserProfileInfo(SysUser user);
 
     /**
      * 更新用户登录信息（IP和登录时间）

@@ -1,7 +1,10 @@
 package com.ruoyi.blog_article.mapper;
 
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.BlogCategory;
+import com.ruoyi.blog_article.domain.BlogTag;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
+import com.ruoyi.blog_article.domain.dto.UserProfileVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import java.util.List;
@@ -131,4 +134,30 @@ public interface BlogArticleMapper {
      * @return 影响行数
      */
     int updateCommentCount(@Param("id") Long id, @Param("count") Long count);
+
+    /**
+     * 查询用户公开资料（昵称/头像/简介，个人主页使用）
+     *
+     * @param userId 用户ID
+     * @return 用户公开资料VO
+     */
+    UserProfileVO selectUserProfile(@Param("userId") Long userId);
+
+    /**
+     * 我的已发布文章按分类聚合
+     *
+     * @param userId 用户ID
+     * @param status 文章状态（0发布 1草稿）
+     * @return 分类聚合结果（含 articleCount）
+     */
+    List<BlogCategory> selectCategoryCount(@Param("userId") Long userId, @Param("status") String status);
+
+    /**
+     * 我的已发布文章按标签聚合
+     *
+     * @param userId 用户ID
+     * @param status 文章状态（0发布 1草稿）
+     * @return 标签聚合结果（含 articleCount）
+     */
+    List<BlogTag> selectTagCount(@Param("userId") Long userId, @Param("status") String status);
 }
