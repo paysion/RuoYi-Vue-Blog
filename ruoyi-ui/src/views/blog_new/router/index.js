@@ -21,23 +21,23 @@ const blogNewRouter = [
     hidden: true
   },
   {
-    path: '/cloud-smoke',
+    path: '/blog',
     component: () => import('@/views/blog_new/index.vue'),
     meta: { title: '云烟博客', roles: ['common'] },
     children: [
       {
         path: '',
-        redirect: '/cloud-smoke/home'
+        redirect: '/blog/home'
       },
       {
         path: 'home',
-        name: 'CloudSmokeHome',
-        component: () => import('@/views/blog_new/views/CloudSmokeHome.vue'),
+        name: 'BlogHome',
+        component: () => import('@/views/blog_new/views/BlogHome.vue'),
         meta: { title: '首页', roles: ['common'] }
       },
       {
         path: 'profile',
-        name: 'CloudSmokeUserProfile',
+        name: 'UserProfile',
         component: () => import('@/views/blog_new/views/UserProfile.vue'),
         meta: { title: '个人主页', roles: ['common'] }
       },
@@ -51,8 +51,8 @@ const blogNewRouter = [
       },
       {
         path: 'article/:id',
-        name: 'CloudSmokeArticle',
-        component: () => import('@/views/blog_new/views/CloudSmokeArticle.vue'),
+        name: 'BlogArticle',
+        component: () => import('@/views/blog_new/views/BlogArticle.vue'),
         meta: { title: '文章详情', roles: ['common'] },
         hidden: true
       },
@@ -76,6 +76,15 @@ const blogNewRouter = [
         meta: { title: '人民时评', roles: ['common'] }
       },
     ]
+  },
+  // 旧版 /cloud-smoke 路径兼容：老收藏/历史链接自动跳转到 /blog 对应页
+  {
+    path: '/cloud-smoke',
+    redirect: '/blog'
+  },
+  {
+    path: '/cloud-smoke/:pathMatch(.*)',
+    redirect: to => `/blog/${to.params.pathMatch}`
   }
 ]
 

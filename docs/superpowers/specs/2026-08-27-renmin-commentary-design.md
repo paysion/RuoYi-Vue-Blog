@@ -8,7 +8,7 @@
 
 CLAUDE.md「TODO」记录："接入半月谈和人民日报的最新文章，定时抓取最新数据供阅读"；「存在的问题」记录登录跳转已处理。本规格落地其中的"人民日报时评"部分：每日自动抓取人民日报时评文章，以报纸式版面呈现，并为 Phase 2 的批注/标记预留正文结构与侧边栏。
 
-目标：每天自动有"人民时评"可读，登录用户在 `/cloud-smoke/renmin` 读到报纸式列表与正文。
+目标：每天自动有"人民时评"可读，登录用户在 `/blog/renmin` 读到报纸式列表与正文。
 
 ## 2. 范围与非目标
 
@@ -41,8 +41,8 @@ Quartz 每日(08:00) → PeopleDailyFetcher(GET people.rss.url)
    → sys_job_log 记录
 
 登录用户(common+)
-   → /cloud-smoke/renmin        列表页（刊头 + 头版多栏网格，分页）
-   → /cloud-smoke/renmin/:id    正文页（刊头 + 单栏报纸排版正文 + 右侧批注栏占位）
+   → /blog/renmin        列表页（刊头 + 头版多栏网格，分页）
+   → /blog/renmin/:id    正文页（刊头 + 单栏报纸排版正文 + 右侧批注栏占位）
 未登录访问 → permission.js 跳登录页（renmin 不进白名单）
 ```
 
@@ -90,7 +90,7 @@ DDL 放 `sql/ry_blog_ai.sql` 末尾追加（或单独 `sql/blog_people_daily.sql
 
 ## 7. 前端组件（`ruoyi-ui/src/views/blog_new/`）
 
-- **路由**（`views/blog_new/router/index.js`，`/cloud-smoke` children 追加两条）：
+- **路由**（`views/blog_new/router/index.js`，`/blog` children 追加两条）：
   ```js
   { path: 'renmin', name: 'RenMinList',
     component: () => import('@/views/blog_new/views/RenMinList.vue'),
@@ -130,7 +130,7 @@ people:
 
 **抓取流**：Quartz 触发 → `PeopleDailyTask.fetch()` → `Fetcher.fetchAndStore()` GET RSS → Rome 解析 → 逐条 `insertIfAbsent`(by source_url) → 异常记 sys_job_log。
 
-**阅读流**：登录用户访问 `/cloud-smoke/renmin` → `BlogPeopleDailyController.list` → `RenMinList`；点文章 → `/renmin/:id` → `controller.detail` → `RenMinArticle`（view_count+1）。
+**阅读流**：登录用户访问 `/blog/renmin` → `BlogPeopleDailyController.list` → `RenMinList`；点文章 → `/renmin/:id` → `controller.detail` → `RenMinArticle`（view_count+1）。
 
 ## 11. 错误处理
 
@@ -143,8 +143,8 @@ people:
 ## 12. 测试 / 验证
 
 - 后端：admin「定时任务」对 `peopleDailyTask.fetch` 点"执行一次" → 查 `blog_people_daily` 新增、`sys_job_log` 成功；连续执行两次验证幂等（不重复插入）。
-- 前端：common 用户登录访问 `/cloud-smoke/renmin`（列表头版式）与 `:id`（正文报纸排版、首字下沉、DOMPurify 生效）；admin 同样可访问。
-- 权限：未登录直接访问 `/cloud-smoke/renmin` → 跳登录页（验证非白名单）。
+- 前端：common 用户登录访问 `/blog/renmin`（列表头版式）与 `:id`（正文报纸排版、首字下沉、DOMPurify 生效）；admin 同样可访问。
+- 权限：未登录直接访问 `/blog/renmin` → 跳登录页（验证非白名单）。
 - RSSHub URL：实现时先用真实路由 GET 一次确认 feed 含 `content:encoded` 正文。
 
 ## 13. 关键复用点（file:line）
@@ -152,6 +152,6 @@ people:
 - Quartz 机制：`ruoyi-quartz/.../util/JobInvokeUtil.java`（invokeTarget 反射调用）、`task/RyTask.java`（任务 bean 模板）、`Constants.java:166`（白名单）、`SysJobServiceImpl` `@PostConstruct` 重载 sys_job。
 - HTTP：`ai_chat/service/python/PythonChatClient.java:87`（RestTemplate + 超时）；`ruoyi-common/.../http/HttpUtils.java:41`（sendGet）。
 - 配置：`ai_chat/domain/AiConfigProperties.java`（@ConfigurationProperties 模板）；`application.yml` ai.* 段。
-- 前端骨架：`views/blog_new/views/GongKao.vue`（三栏 sticky，`:417/:495`）、`views/blog_new/index.vue`（CloudSmokeLayout）、`views/blog_new/router/index.js:27`（children 追加位置）、`router/index.js:4,194`（blogNewRouter 已注册）。
+- 前端骨架：`views/blog_new/views/GongKao.vue`（三栏 sticky，`:417/:495`）、`views/blog_new/index.vue`（BlogLayout）、`views/blog_new/router/index.js:27`（children 追加位置）、`router/index.js:4,194`（blogNewRouter 已注册）。
 - 评论域参考（Phase 2 批注会复用此模式）：`blog_comment/domain/BlogFrontComment.java`、`api/blog_comment/frontComment.js`。
 - 渲染现状：`utils/markdown.js`（marked + `==highlight==`；本规格 people_daily 不用 marked，用 dompurify+HTML）。

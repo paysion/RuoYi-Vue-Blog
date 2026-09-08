@@ -103,7 +103,7 @@ export default {
       return 'mark-highlight'
     },
     goArticle(id) {
-      this.$router.push('/cloud-smoke/renmin/' + id)
+      this.$router.push('/blog/renmin/' + id)
     },
     formatDate(t) {
       if (!t) return ''

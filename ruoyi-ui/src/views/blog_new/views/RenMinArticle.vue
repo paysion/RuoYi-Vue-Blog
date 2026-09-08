@@ -100,7 +100,8 @@ import DOMPurify from 'dompurify'
 import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation, archiveRenmin, unarchiveRenmin } from '@/api/blog_article/renmin'
 import { getSelectionOffsets, applyMarkers } from '@/utils/textMarker'
 import { archiveConfirmText, unarchiveConfirm } from '@/utils/renminArchive'
-import bgImg from '@/assets/images/renmin_article_bg.webp'
+// import bgImg from '@/assets/images/renmin_article_bg.webp'
+import bgImg from '@/views/blog_new/img/article_bg_04.png'
 // 霞鹜文楷 web 字体（常规 + 加粗，unicode-range 按需加载）
 import 'lxgw-wenkai-webfont/lxgwwenkai-regular.css'
 import 'lxgw-wenkai-webfont/lxgwwenkai-bold.css'
@@ -186,7 +187,7 @@ export default {
       return String(t).replace('T', ' ').slice(0, 10)
     },
     goBack() {
-      this.$router.push('/cloud-smoke/renmin')
+      this.$router.push('/blog/renmin')
     },
     // 归档 / 取消归档（均先确认，取消归档按文章年龄分级提示）
     async toggleArchive() {

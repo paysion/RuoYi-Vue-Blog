@@ -1,5 +1,5 @@
 <template>
-  <div class="cloud-smoke-article">
+  <div class="blog-article">
     <!-- ==================== Hero 封面背景 ==================== -->
     <section class="hero-section" :style="{ backgroundImage: `url(${coverUrl})` }">
       <div class="hero-overlay"></div>
@@ -28,7 +28,7 @@
         <!-- 左栏 -->
         <div class="left-column">
           <div class="breadcrumb">
-            <span @click="$router.push('/cloud-smoke/home')">首页</span>
+            <span @click="$router.push('/blog/home')">首页</span>
             <i class="el-icon-arrow-right"></i>
             <span>{{ article.categoryName || '文章' }}</span>
             <i class="el-icon-arrow-right"></i>
@@ -140,7 +140,7 @@
             </div>
           </div>
 
-          <div class="back-card" @click="$router.push('/cloud-smoke/home')">
+          <div class="back-card" @click="$router.push('/blog/home')">
             <i class="el-icon-arrow-left"></i> 返回首页
           </div>
         </div>
@@ -158,7 +158,7 @@ import { marked } from '@/utils/markdown'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
-  name: 'CloudSmokeArticle',
+  name: 'BlogArticle',
   data() {
     return {
       article: {},
@@ -211,14 +211,14 @@ export default {
   methods: {
     async loadArticle() {
       const id = this.$route.params.id
-      if (!id) { this.$message.error('文章不存在'); this.$router.push('/cloud-smoke/home'); return }
+      if (!id) { this.$message.error('文章不存在'); this.$router.push('/blog/home'); return }
       try {
         const res = await getArticleDetail(id)
         if (res.code === 0 || res.code === 200) {
           this.article = res.data || res
         } else {
           this.$message.error(res.msg || '加载失败')
-          this.$router.push('/cloud-smoke/home')
+          this.$router.push('/blog/home')
         }
       } catch (e) {
         console.error('加载文章失败:', e)
@@ -238,11 +238,11 @@ export default {
     },
     goPrev() {
       if (!this.prevArticle.id) return
-      this.$router.push({ name: 'CloudSmokeArticle', params: { id: this.prevArticle.id }, query: { cover: this.prevArticle.cover } })
+      this.$router.push({ name: 'BlogArticle', params: { id: this.prevArticle.id }, query: { cover: this.prevArticle.cover } })
     },
     goNext() {
       if (!this.nextArticle.id) return
-      this.$router.push({ name: 'CloudSmokeArticle', params: { id: this.nextArticle.id }, query: { cover: this.nextArticle.cover } })
+      this.$router.push({ name: 'BlogArticle', params: { id: this.nextArticle.id }, query: { cover: this.nextArticle.cover } })
     },
     submitComment() {
       if (!this.commentForm.nickName.trim()) { this.$message.warning('请输入昵称'); return }
@@ -265,7 +265,7 @@ $bg-light: #F5F5F7; $accent-blue: #3B82F6; $accent-orange: #FF6B4A;
 $accent-purple: #8B5CF6; $accent-red: #E64545; $accent-green: #2FBF71;
 $text-white: #FFFFFF; $text-gray: #9CA3AF; $radius: 14px;
 
-.cloud-smoke-article { font-family: 'Microsoft YaHei','PingFang SC',sans-serif; }
+.blog-article { font-family: 'Microsoft YaHei','PingFang SC',sans-serif; }
 
 .hero-section { position: relative; width: 100%; height: 420px; display: flex; align-items: center; justify-content: center; overflow: hidden; background-size: cover; background-position: center;
   .hero-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom,rgba(0,0,0,0.4) 0%,rgba(0,0,0,0.2) 35%,rgba(0,0,0,0.55) 100%); z-index: 1; }

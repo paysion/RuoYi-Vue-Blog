@@ -66,7 +66,7 @@ ruoyi (parent pom)
 所有自定义业务代码都放在 `ruoyi-admin/src/main/java/com/ruoyi/` 下，**不要**放到 `ruoyi-system`。业务包遵循若依的 `controller / service / service.impl / mapper / domain` 分层：
 
 **当前主线（博客文章）：**
-- `blog_article/` —— 博客文章（CRUD、草稿、公开/私有），子模块 `controller / domain / mapper / service`。前端管理端在 `ruoyi-ui/src/views/blog_article/`（`article/`、`category/`、`tag/` 三个子目录），前台展示在 `ruoyi-ui/src/views/blog_new/`（`CloudSmokeHome.vue`、`CloudSmokeArticle.vue`、`GongKao.vue`）。API 封装：`ruoyi-ui/src/api/blog_article/`。
+- `blog_article/` —— 博客文章（CRUD、草稿、公开/私有），子模块 `controller / domain / mapper / service`。前端管理端在 `ruoyi-ui/src/views/blog_article/`（`article/`、`category/`、`tag/` 三个子目录），前台展示在 `ruoyi-ui/src/views/blog_new/`（`BlogHome.vue`、`BlogArticle.vue`、`GongKao.vue`）。API 封装：`ruoyi-ui/src/api/blog_article/`。
 - `blog_comment/` —— 评论，含 `BlogCommentController`（管理端）和 `BlogFrontCommentController`（前台）。Mapper XML 位于 `resources/mapper/blog_comment/`（注意：`application.yml` 中还额外配置了 `blog_comment/*Mapper.xml` 这个位置）。API 封装：`ruoyi-ui/src/api/blog_comment/`（`comment.js` 管理端、`frontComment.js` 前台）。
 
 
@@ -88,7 +88,7 @@ ruoyi (parent pom)
 ruoyi-ui/src/
 ├── views/
 │   ├── blog_article/        # 管理端文章/分类/标签管理
-│   ├── blog_new/            # 博客前台（CloudSmokeHome、CloudSmokeArticle、GongKao）
+│   ├── blog_new/            # 博客前台（BlogHome、BlogArticle、GongKao）
 │   ├── blog/                # 旧版博客视图
 │   └── system/, monitor/, tool/  # 若依默认视图
 └── api/

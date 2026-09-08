@@ -73,7 +73,7 @@ $glass-border: rgba(255,255,255,0.62);
 
 - [ ] **步骤 2：验证基础材质**
 
-运行 `cd ruoyi-ui && npm run dev`，浏览器打开 `/cloud-smoke` 与一篇浅色文章页：
+运行 `cd ruoyi-ui && npm run dev`，浏览器打开 `/blog` 与一篇浅色文章页：
 预期：导航栏为浅色玻璃质感、深灰文字、悬浮投影，与浅色内容融为一体，**不再有深色实底**。此时尚无下划线特效。
 
 - [ ] **步骤 3：Commit**
@@ -155,8 +155,8 @@ git commit -m "style: 导航下拉面板同步翻浅为浅色玻璃"
 // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
 menuActive() {
   const p = this.$route.path
-  if (p.startsWith('/cloud-smoke/gongkao')) return 'gongkao'
-  if (p.startsWith('/cloud-smoke/renmin')) return 'shenlun'
+  if (p.startsWith('/blog/gongkao')) return 'gongkao'
+  if (p.startsWith('/blog/renmin')) return 'shenlun'
   return ''
 }
 ```
@@ -189,9 +189,9 @@ menuActive() {
 
 浏览器：
 - 悬停任一路由菜单项 → 下方滑出渐彩下划线；移开收起。
-- 访问 `/cloud-smoke/gongkao/xingce` → 「公考」项下划线常驻且流动。
-- 访问 `/cloud-smoke/renmin` → 「申论」项下划线常驻且流动。
-- 首页 `/cloud-smoke/home` → 无任何常驻下划线，仅悬停时出现。
+- 访问 `/blog/gongkao/xingce` → 「公考」项下划线常驻且流动。
+- 访问 `/blog/renmin` → 「申论」项下划线常驻且流动。
+- 首页 `/blog/home` → 无任何常驻下划线，仅悬停时出现。
 
 - [ ] **步骤 5：Commit**
 

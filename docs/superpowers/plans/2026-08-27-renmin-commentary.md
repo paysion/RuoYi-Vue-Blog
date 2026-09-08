@@ -2,7 +2,7 @@
 
 > **面向 AI 代理的工作者：** 必需子技能：使用 superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans 逐任务实现此计划。步骤使用复选框（`- [ ]`）语法来跟踪进度。
 
-**目标：** 每日自动抓取人民日报时评（RSSHub RSS）入库 `blog_people_daily`，登录用户在 `/cloud-smoke/renmin` 读到报纸式列表与正文，并为 Phase 2 批注/正文标记预留单栏正文结构 + 右侧 sticky 栏。
+**目标：** 每日自动抓取人民日报时评（RSSHub RSS）入库 `blog_people_daily`，登录用户在 `/blog/renmin` 读到报纸式列表与正文，并为 Phase 2 批注/正文标记预留单栏正文结构 + 右侧 sticky 栏。
 
 **架构：** Quartz 每日 08:00 触发 `peopleDailyTask.fetch()` → `PeopleDailyFetcher` 用 RestTemplate GET RSSHub RSS → Rome 解析 → 按 `source_url` 去重 `insertIfAbsent` 入库；前台 `BlogFrontPeopleDailyController`（`/blog/renmin`，登录态）提供 list/detail 只读接口；前端 `RenMinList.vue`（头版多栏网格 + 分页）与 `RenMinArticle.vue`（单栏报纸排版 + DOMPurify 清洗 + 右侧 sticky 占位）。
 
@@ -47,7 +47,7 @@
 |---|---|---|
 | `ruoyi-ui/package.json` | 新增 `dompurify` | 修改 |
 | `ruoyi-ui/src/api/blog_article/renmin.js` | `listRenmin` / `getRenmin` API | 创建 |
-| `ruoyi-ui/src/views/blog_new/router/index.js` | `/cloud-smoke` children 追加 `renmin` + `renmin/:id` | 修改 |
+| `ruoyi-ui/src/views/blog_new/router/index.js` | `/blog` children 追加 `renmin` + `renmin/:id` | 修改 |
 | `ruoyi-ui/src/views/blog_new/index.vue` | 导航栏加入「人民时评」入口 | 修改 |
 | `ruoyi-ui/src/views/blog_new/views/RenMinList.vue` | 报纸式列表页 | 创建 |
 | `ruoyi-ui/src/views/blog_new/views/RenMinArticle.vue` | 单栏报纸正文 + 右侧 sticky 占位 | 创建 |
@@ -935,7 +935,7 @@ export function getRenmin(id) {
 
 - [ ] **步骤 3：路由追加 `renmin` + `renmin/:id` 子路由**
 
-`ruoyi-ui/src/views/blog_new/router/index.js` 的 `/cloud-smoke` `children` 数组（在 `article/:id` 子路由之后、`children` 闭合 `]` 之前）追加两条，风格镜像 `home` / `article/:id`：
+`ruoyi-ui/src/views/blog_new/router/index.js` 的 `/blog` `children` 数组（在 `article/:id` 子路由之后、`children` 闭合 `]` 之前）追加两条，风格镜像 `home` / `article/:id`：
 
 ```js
       {
@@ -964,7 +964,7 @@ export function getRenmin(id) {
 并在 `methods` 中（`handleGongkaoClick` 旁）追加：
 ```js
     handleRenminClick() {
-      this.$router.push('/cloud-smoke/renmin')
+      this.$router.push('/blog/renmin')
     },
 ```
 
@@ -973,7 +973,7 @@ export function getRenmin(id) {
 - [ ] **步骤 5：验证前端构建**
 
 运行：`cd ruoyi-ui && npm run dev`
-预期：编译无错（控制台无 `Failed to resolve component` / 路由解析错误）。浏览器（登录 common 或 admin）访问 `http://localhost/cloud-smoke/renmin` → 路由命中 `RenMinList.vue`（此时页面内容待任务 7 补全，组件存在即算通过；若组件文件未建则编译报错——任务 6 与 7 可合并执行，或先在任务 6 步骤里建空壳 `RenMinList.vue` 仅 `export default { name: 'RenMinList' }` 占位，任务 7 再填实）。
+预期：编译无错（控制台无 `Failed to resolve component` / 路由解析错误）。浏览器（登录 common 或 admin）访问 `http://localhost/blog/renmin` → 路由命中 `RenMinList.vue`（此时页面内容待任务 7 补全，组件存在即算通过；若组件文件未建则编译报错——任务 6 与 7 可合并执行，或先在任务 6 步骤里建空壳 `RenMinList.vue` 仅 `export default { name: 'RenMinList' }` 占位，任务 7 再填实）。
 
 - [ ] **步骤 6：Commit**
 
@@ -1029,7 +1029,7 @@ git commit -m "feat(renmin): 前端骨架（dompurify依赖/renmin.js API/路由
         <el-empty v-if="!loading && articleList.length === 0" description="暂无时评文章，等待每日抓取" />
       </div>
 
-      <!-- 分页（模板：CloudSmokeHome 的 el-pagination） -->
+      <!-- 分页（模板：BlogHome 的 el-pagination） -->
       <div class="renmin-pager" v-if="total > 0">
         <el-pagination
           background
@@ -1094,7 +1094,7 @@ export default {
       this.getList()
     },
     goArticle(id) {
-      this.$router.push(`/cloud-smoke/renmin/${id}`)
+      this.$router.push(`/blog/renmin/${id}`)
     },
     formatDate(t) {
       if (!t) return ''
@@ -1136,7 +1136,7 @@ export default {
 
 - [ ] **步骤 2：验证（列表渲染 + 分页 + 空态）**
 
-`npm run dev` 下，登录 common（或 admin）→ 访问 `/cloud-smoke/renmin`。
+`npm run dev` 下，登录 common（或 admin）→ 访问 `/blog/renmin`。
 预期：刊头双线分隔；首篇 lead 跨 2 列、其余 3 栏网格；切换页大小/跳页触发 `getList`；无数据时显示「暂无时评文章，等待每日抓取」。若后端尚未抓到数据，列表为空属正常。
 
 - [ ] **步骤 3：Commit**
@@ -1193,7 +1193,7 @@ git commit -m "feat(renmin): 报纸式列表页（刊头头版多栏网格+分�
         <div class="aside-card">
           <h3 class="aside-title"><i class="el-icon-reading"></i> 相关阅读</h3>
           <ul class="aside-list">
-            <li v-for="r in related" :key="r.id" @click="$router.push(`/cloud-smoke/renmin/${r.id}`)">{{ r.title }}</li>
+            <li v-for="r in related" :key="r.id" @click="$router.push(`/blog/renmin/${r.id}`)">{{ r.title }}</li>
           </ul>
         </div>
       </aside>
@@ -1303,7 +1303,7 @@ export default {
 
 - [ ] **步骤 2：验证（正文排版 + 清洗 + 右侧栏 + 阅读数）**
 
-`npm run dev` 下，从列表页点任意时评 → 跳 `/cloud-smoke/renmin/:id`。
+`npm run dev` 下，从列表页点任意时评 → 跳 `/blog/renmin/:id`。
 预期：刊头；标题/作者/时间/阅读数；正文衬线、首段首字下沉、段落间细虚线；右侧 sticky「今日时评 / 相关阅读」栏随正文滚动而固定；改 id 再进同一篇 → `viewCount` +1。
 安全验证：在浏览器控制台 `document.querySelector('.article-content').innerHTML` 确认无 `<script>` 标签残留（DOMPurify 已剥离）。
 
@@ -1325,12 +1325,12 @@ git commit -m "feat(renmin): 报纸式正文页（单栏排版+首字下沉+DOMP
 
 后端 + 前端均启动（后端 8086，前端 80 代理）。用 admin 后台「定时任务」对 `peopleDailyTask.fetch` 点一次「执行一次」确保有数据。
 
-- common 用户登录 → 落到 `/cloud-smoke`（任务 1 已修）→ 导航点「人民时评」→ 列表页多栏头版 → 点文章 → 正文报纸排版 → 返回翻页。
-- admin 登录同样可访问 `/cloud-smoke/renmin`（`roles:['common']` 对 admin 放行）。
+- common 用户登录 → 落到 `/blog`（任务 1 已修）→ 导航点「人民时评」→ 列表页多栏头版 → 点文章 → 正文报纸排版 → 返回翻页。
+- admin 登录同样可访问 `/blog/renmin`（`roles:['common']` 对 admin 放行）。
 
 - [ ] **步骤 2：权限验证（未登录拦截）**
 
-退出登录，浏览器直接访问 `http://localhost/cloud-smoke/renmin`。
+退出登录，浏览器直接访问 `http://localhost/blog/renmin`。
 预期：跳转登录页（`renmin` 不在 `permission.js` 的 `whiteList`，前端守卫拦截）；后端 `GET /blog/renmin/list` 无 token 返回 401。
 
 - [ ] **步骤 3：幂等与失败容忍复查**

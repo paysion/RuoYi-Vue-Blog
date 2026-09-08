@@ -1,11 +1,11 @@
 <template>
-  <div class="cloud-smoke-layout">
+  <div class="blog-layout">
     <!-- ==================== 导航栏 ==================== -->
-    <header v-if="!hideNavbar" class="navbar" :class="{ 'navbar-scrolled': isScrolled }">
+    <header v-if="!hideNavbar" class="navbar" :class="{ 'navbar-scrolled': isScrolled && !onHero, 'navbar-on-hero': onHero }">
       <div class="navbar-inner">
-        <div class="nav-left" @click="$router.push('/cloud-smoke/home')">
+        <div class="nav-left" @click="$router.push('/blog/home')">
           <span class="logo-icon">☁️</span>
-          <span class="logo-text">云烟博客</span>
+          <span class="logo-text">阿胜の博客</span>
         </div>
         <nav v-if="!isArticlePage" class="nav-center">
           <div class="nav-item"><i class="el-icon-edit-outline"></i> 技术 </div>
@@ -66,7 +66,7 @@
 
 <script>
 export default {
-  name: 'CloudSmokeLayout',
+  name: 'BlogLayout',
   data() {
     return {
       isScrolled: false,
@@ -75,7 +75,11 @@ export default {
   },
   computed: {
     isArticlePage() {
-      return this.$route.name === 'CloudSmokeArticle'
+      return this.$route.name === 'BlogArticle'
+    },
+    // 当前是否位于首页 Hero 上：导航透明 + 白色文字（可读性靠阴影）
+    onHero() {
+      return this.$route.name === 'BlogHome'
     },
     // 人民时评详情页：整条顶栏（含 logo）隐藏，沉浸式阅读
     hideNavbar() {
@@ -84,9 +88,9 @@ export default {
     // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
     menuActive() {
       const p = this.$route.path
-      if (p.startsWith('/cloud-smoke/gongkao')) return 'gongkao'
-      if (p.startsWith('/cloud-smoke/renmin')) return 'shenlun'
-      if (p.startsWith('/cloud-smoke/profile')) return 'profile'
+      if (p.startsWith('/blog/gongkao')) return 'gongkao'
+      if (p.startsWith('/blog/renmin')) return 'shenlun'
+      if (p.startsWith('/blog/profile')) return 'profile'
       return ''
     }
   },
@@ -107,25 +111,25 @@ export default {
 
     // 跳转行测、申论页面
     handleGongkaoClick(type) {
-      this.$router.push(`/cloud-smoke/gongkao/${type}`)
+      this.$router.push(`/blog/gongkao/${type}`)
     },
 
     // 跳转人民时评页面
     handleRenminClick() {
-      this.$router.push('/cloud-smoke/renmin')
+      this.$router.push('/blog/renmin')
     },
 
     // 跳转人民时评「时评笔记」
     handleNotesClick() {
-      this.$router.push('/cloud-smoke/renmin/notes')
+      this.$router.push('/blog/renmin/notes')
     },
 
     // 跳转个人主页（未登录则引导登录）
     goProfile() {
       if (this.$store.state.user.token) {
-        this.$router.push('/cloud-smoke/profile')
+        this.$router.push('/blog/profile')
       } else {
-        this.$router.push('/login?redirect=' + encodeURIComponent('/cloud-smoke/profile'))
+        this.$router.push('/login?redirect=' + encodeURIComponent('/blog/profile'))
       }
     }
   }
@@ -149,6 +153,20 @@ $glass-border: rgba(255,255,255,0.62);
 
   &.navbar-scrolled { background: $glass-bg-scrolled; box-shadow: 0 8px 30px rgba(120,110,130,0.14); }
 
+  // 首页 Hero 上：完全透明 + 白色大字（可读性靠强文字阴影），借鉴 chortle.asia
+  // 注意：选择器深度需达到与基础规则同级（否则基础深色字会压过白色）
+  &.navbar.navbar-on-hero {
+    background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+    border-bottom-color: transparent; box-shadow: none;
+    .nav-center .nav-item { font-size: 18px; font-weight: 600; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .nav-center .nav-item:hover { color: #fff; background: rgba(255,255,255,0.12); }
+    .nav-center .nav-item::after { background: linear-gradient(90deg,#fff,#ffffffcc,#fff); }
+    .nav-right .nav-icon { color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    .nav-right .nav-icon:hover { color: #fff; }
+    .nav-right .nav-icon.nav-icon-on { color: #fff; }
+  }
+  &.navbar-on-hero .navbar-inner .nav-left .logo-text { font-size: 26px; font-weight: 700; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+
   .navbar-inner {
     max-width: 1200px; margin: 0 auto; height: 100%; display: flex; align-items: center;
     justify-content: space-between; padding: 0 24px;
@@ -157,12 +175,12 @@ $glass-border: rgba(255,255,255,0.62);
   .nav-left {
     display: flex; align-items: center; gap: 8px; cursor: pointer;
     .logo-icon { font-size: 24px; }
-    .logo-text { font-size: 20px; font-weight: 700; color: #3A3A4A; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; }
+    .logo-text { font-size: 20px; font-weight: 700; color: #3A3A4A; font-family: 'LXGW WenKai','STKaiti','KaiTi',serif; letter-spacing: 2px; }
   }
 
   .nav-center { display: flex; gap: 4px; align-items: center;
     .nav-item { position: relative; display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px;
-      color: $text-main; font-size: 14px; cursor: pointer; transition: all 0.25s; white-space: nowrap;
+      color: $text-main; font-size: 15px; font-weight: 500; font-family: 'LXGW WenKai','STKaiti','KaiTi',serif; cursor: pointer; transition: all 0.25s; white-space: nowrap;
       .arrow-down { font-size: 10px; margin-left: -2px; }
       i[class^='el-icon-'] { font-size: 15px; }
       &:hover { color: $text-strong; background: rgba(134,169,232,0.10); }

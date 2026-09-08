@@ -9,7 +9,7 @@ import { isRelogin } from '@/utils/request'
 
 NProgress.configure({ showSpinner: false })
 
-const whiteList = ['/login', '/register' ,'/blog', '/blog/detail', '/cloud-smoke**'] // /cloud-smoke** 通配覆盖新博客首页/文章/公考全部子路径
+const whiteList = ['/login', '/register', '/blog', '/blog/**'] // /blog/** 通配覆盖新博客首页/文章/公考全部子路径
 
 const isWhiteList = (path) => {
   return whiteList.some(pattern => isPathMatch(pattern, path))
@@ -35,7 +35,7 @@ router.beforeEach((to, from, next) => {
       // ========== 修复点1：解锁后根据角色跳转 ==========
       const roles = store.getters.roles
       if (roles.includes('common')) {
-        next({ path: '/cloud-smoke', replace: true })  // 普通用户去新博客
+        next({ path: '/blog', replace: true })  // 普通用户去新博客
       } else {
         next({ path: '/', replace: true })       // 管理员去首页
       }
@@ -53,7 +53,7 @@ router.beforeEach((to, from, next) => {
             // ========== 修复点2：首页重定向 ==========
             const roles = store.getters.roles
             if ((to.path === '/' || to.path === '/index') && roles.includes('common')) {
-              next({ path: '/cloud-smoke', replace: true })
+              next({ path: '/blog', replace: true })
               return
             }
             // =========================================
@@ -71,7 +71,7 @@ router.beforeEach((to, from, next) => {
         const roles = store.getters.roles
         if ((to.path === '/' || to.path === '/index')) {
           if (roles.includes('common')) {
-            next({ path: '/cloud-smoke', replace: true })
+            next({ path: '/blog', replace: true })
             return
           }
         }

@@ -127,7 +127,7 @@ import { getUserProfile, updateUserProfile } from '@/views/blog/api/article'
 import { Message } from 'element-ui'
 
 export default {
-  name: 'CloudSmokeUserProfile',
+  name: 'UserProfile',
   data() {
     return {
       profile: { user: {}, statistics: {}, categories: [], tags: [] },
@@ -192,9 +192,9 @@ export default {
         console.error('加载个人主页失败:', error)
       }
     },
-    /** 未登录（路由 /cloud-smoke** 白名单已放行，页面内自行引导） */
+    /** 未登录（路由 /blog/** 白名单已放行，页面内自行引导） */
     goLogin() {
-      this.$router.replace('/login?redirect=' + encodeURIComponent('/cloud-smoke/profile'))
+      this.$router.replace('/login?redirect=' + encodeURIComponent('/blog/profile'))
     },
     /** 打开编辑资料弹窗，预填当前资料 */
     openEditDialog() {
