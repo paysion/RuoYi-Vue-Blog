@@ -52,7 +52,7 @@
 | `ruoyi-ui/src/views/blog_new/views/RenMinList.vue` | 报纸式列表页 | 创建 |
 | `ruoyi-ui/src/views/blog_new/views/RenMinArticle.vue` | 单栏报纸正文 + 右侧 sticky 占位 | 创建 |
 
-> Mapper XML 落在 `resources/mapper/blog_people_daily/`，被 `application.yml` 的 `mapperLocations: classpath*:mapper/**/*Mapper.xml` 自动扫描，无需改 YAML。`people:` 块结构镜像现有 `ai:` 块。
+> Mapper XML 落在 `resources/mapper/blog_people_daily/`，被 `application.yml` 的 `mapperLocations: classpath*:mapper/**/*Mapper.xml` 自动扫描，无需改 YAML。
 
 ---
 
@@ -467,7 +467,7 @@ git commit -m "feat(blog_people_daily): 持久层与Service（domain/mapper/xml/
 
 - [ ] **步骤 3：`application.yml` 加 `people:` 块**
 
-在 `ai:` 块之后（约 179 行后）追加，结构镜像 `ai.python`：
+在 `application.yml` 中追加（配置如下）：
 ```yaml
 
 # ==================== 人民时评抓取配置 ====================
@@ -480,8 +480,7 @@ people:
     source: 人民日报
 ```
 
-- [ ] **步骤 4：创建 `PeopleProperties.java`**（镜像 `AiConfigProperties`）
-
+- [ ] **步骤 4：创建 `PeopleProperties.java`**
 ```java
 package com.ruoyi.blog_people_daily.domain;
 
@@ -557,7 +556,7 @@ public class PeopleDailyFetcher
     }
 
     /**
-     * 构建 RestTemplate（参考 PythonChatClient.createRestTemplate，带连接/读取超时）
+     * 构建 RestTemplate（带连接/读取超时）
      */
     private RestTemplate createRestTemplate()
     {

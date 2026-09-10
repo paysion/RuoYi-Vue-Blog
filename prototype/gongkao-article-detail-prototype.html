@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>增长率与增长量 · 文章详情 · 样式原型</title>
+<link rel="stylesheet" href="gongkao-proto.css">
+<style>
+/* ============ 详情页专属样式 ============ */
+/* 三栏满高 + 各自纵向滚动由 gongkao-proto.css 统一处理，此处只放正文/导航样式 */
+
+.article-detail {
+  height: 100%; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+  border-radius: var(--radius); box-shadow: var(--soft-shadow);
+  border: 1px solid var(--glass-border);
+}
+
+/* 正文滚动区：标题/返回/meta/markdown 都在里面滚 */
+.detail-body { flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 32px 40px 24px; }
+
+.detail-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: var(--accent-blue); font-size: 13px; cursor: pointer;
+  margin-bottom: 20px; padding: 6px 14px; border-radius: 12px;
+  transition: background 0.2s; background: var(--accent-soft);
+  text-decoration: none;
+}
+.detail-back:hover { background: rgba(168,200,232,0.24); }
+
+.detail-title { font-size: 26px; font-weight: 700; color: var(--text-main); margin: 0 0 16px; line-height: 1.4; letter-spacing: 1px; }
+.detail-meta {
+  display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text-soft);
+  padding-bottom: 20px; margin-bottom: 24px;
+  border-bottom: 1px solid rgba(200,182,168,0.2); flex-wrap: wrap;
+}
+.detail-meta i.ico { margin-right: 4px; color: var(--accent-lavender); }
+
+/* markdown 正文 */
+.markdown-body { font-size: 15px; line-height: 1.85; color: var(--text-main); background: transparent; }
+.markdown-body h1 { font-size: 1.6em; font-weight: 700; color: var(--text-main); border-bottom: 2px solid rgba(168,200,232,0.4); padding-bottom: .3em; margin: 28px 0 16px; }
+.markdown-body h2 { font-size: 1.35em; font-weight: 700; color: var(--text-main); border-left: 4px solid var(--accent-blue); padding: 4px 0 4px 14px; margin: 28px 0 14px; }
+.markdown-body h3 { font-size: 1.15em; font-weight: 600; color: var(--text-main); margin: 20px 0 10px; }
+.markdown-body p { margin: 0 0 14px; }
+.markdown-body ul, .markdown-body ol { padding-left: 20px; margin: 0 0 14px; }
+.markdown-body li { margin-bottom: 6px; }
+.markdown-body code { color: var(--accent-coral); background: rgba(240,168,160,.12); padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono','Consolas',monospace; }
+.markdown-body mark { color: var(--text-main); background: rgba(168,200,232,0.3); padding: 2px 4px; border-radius: 3px; }
+.markdown-body pre { background: rgba(91,80,91,0.85); border-radius: 10px; padding: 20px 24px; margin: 0 0 14px; }
+.markdown-body pre code { color: #FFF6EE; background: none; }
+.markdown-body blockquote { border-left: 4px solid var(--accent-lavender); background: rgba(200,182,232,.08); color: var(--text-soft); padding: 12px 20px; border-radius: 0 10px 10px 0; margin: 0 0 14px; }
+.markdown-body img { max-width: 100%; border-radius: 10px; box-shadow: 0 4px 16px rgba(200,182,168,0.2); }
+.markdown-body a { color: var(--accent-blue); }
+.markdown-body strong { color: var(--text-main); }
+
+/* 上一篇 / 下一篇：固定钉在正文区底部，不随正文滚动 */
+.detail-nav {
+  flex-shrink: 0;
+  display: flex; gap: 16px;
+  padding: 18px 40px;
+  border-top: 1px solid rgba(200,182,168,0.2);
+  background: rgba(255,253,250,0.4);
+}
+.nav-card {
+  flex: 1; padding: 16px 20px; border-radius: 12px; background: var(--accent-soft);
+  cursor: pointer; transition: all 0.25s; border: 1px solid var(--glass-border);
+  text-decoration: none; color: inherit;
+}
+.nav-card.nav-placeholder { cursor: default; text-align: center; color: rgba(155,143,160,0.5); font-size: 13px; background: rgba(255,255,255,0.25); }
+.nav-card.nav-prev { text-align: left; }
+.nav-card.nav-next { text-align: right; }
+.nav-card:not(.nav-placeholder):hover { background: rgba(168,200,232,0.25); border-color: var(--accent-blue); transform: translateY(-2px); box-shadow: 0 4px 16px rgba(168,200,232,0.2); }
+.nav-label { display: block; font-size: 12px; color: var(--accent-blue); margin-bottom: 6px; }
+.nav-title { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body data-theme="a">
+
+<!-- 原型工具条 -->
+<div class="proto-bar">
+  <span>🔍 GongKao 文章详情 · 样式原型</span>
+  <span class="tool-group">
+    配色：
+    <button id="btn-theme-a" class="on" onclick="switchTheme('a')">A 水彩治愈</button>
+    <button id="btn-theme-b" onclick="switchTheme('b')">B 青瓷墨色</button>
+  </span>
+  <a href="gongkao-article-prototype.html">← 返回列表页原型</a>
+</div>
+
+<div class="gongkao-page">
+  <!-- Hero -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">模块学习</h1>
+      <p class="hero-subtitle">分模块精讲 · 体系化构建知识树</p>
+    </div>
+  </section>
+
+  <main class="main-content-area">
+    <div class="content-wrapper">
+
+      <!-- 左侧目录栏（与列表页一致，便于切到其他文章） -->
+      <aside class="category-sidebar">
+        <div class="sidebar-inner">
+          <div class="sidebar-title"><i class="ico">📓</i> 模块目录</div>
+          <ul class="module-nav">
+            <li class="module-item active">
+              <span class="module-icon">📊</span>
+              <div class="module-info"><span class="module-name">资料分析</span><span class="module-count">12篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">🧩</span>
+              <div class="module-info"><span class="module-name">判断推理</span><span class="module-count">9篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">🔢</span>
+              <div class="module-info"><span class="module-name">数量关系</span><span class="module-count">7篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">📖</span>
+              <div class="module-info"><span class="module-name">言语理解</span><span class="module-count">11篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">💡</span>
+              <div class="module-info"><span class="module-name">常识判断</span><span class="module-count">15篇</span></div>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- 中间：文章正文 -->
+      <div class="content-area">
+        <div class="article-detail">
+          <!-- 正文滚动区 -->
+          <div class="detail-body">
+            <a class="detail-back" href="gongkao-article-prototype.html">‹ 返回列表</a>
+            <h1 class="detail-title">增长率与增长量：一字之差的陷阱</h1>
+            <div class="detail-meta">
+              <span><i class="ico">👤</i> 阿胜</span>
+              <span><i class="ico">🕐</i> 2026-09-05</span>
+              <span><i class="ico">👁</i> 328</span>
+              <span><i class="ico">★</i> 42</span>
+            </div>
+
+            <div class="detail-content markdown-body">
+              <p>很多同学在资料分析里反复丢分，根源往往不是算错，而是把<mark>增长率</mark>和<mark>增长量</mark>这两个概念搞混了。它们名字只差一个字，含义却完全不同。</p>
+
+              <h2>一、概念区分</h2>
+              <p><strong>增长量</strong>是绝对量，单位是"个/元/吨"；<strong>增长率</strong>是相对量，单位是"%"，描述增长量相对于基期的比例。</p>
+              <blockquote>记忆口诀：量是"多多少"，率是"快多少倍"。</blockquote>
+
+              <h2>二、典型真题</h2>
+              <p>2023 年上半年，全国规模以上工业增加值同比增长 3.8%。其中高技术制造业增加值同比增长 8.0%。</p>
+              <p>问：高技术制造业增加值增速高出规模以上工业多少个百分点？</p>
+              <pre><code>8.0% - 3.8% = 4.2 个百分点</code></pre>
+              <p>注意这里问的是"百分点"（率的差），不是"%"（量的比），直接相减即可。</p>
+
+              <h3>易错点</h3>
+              <ul>
+                <li>看到"增长 X%"先确认是增长率还是增长量</li>
+                <li>"提高了"和"提高到"差一个字，前者是变化量后者是结果</li>
+                <li>百分点用于两个率的差，百分号用于一个率本身</li>
+              </ul>
+
+              <h2>三、练习</h2>
+              <p>更多真题演练见下方评论区的讨论，做完可以对照解析查漏补缺。</p>
+            </div>
+          </div>
+
+          <!-- 上一篇/下一篇：固定钉在正文区底部，不随正文滚动 -->
+          <div class="detail-nav">
+            <div class="nav-card nav-placeholder">已是第一篇</div>
+            <a class="nav-card nav-next" href="gongkao-article-detail-prototype.html">
+              <span class="nav-label">下一篇 ›</span>
+              <span class="nav-title">比重比较的速算三步法</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：当前文章评论 + 输入框 -->
+      <aside class="comment-aside">
+        <div class="comment-card">
+          <h3 class="comment-title"><i class="ico">💬</i> 评论 (4)</h3>
+
+          <div class="comment-form">
+            <input class="fk-input" placeholder="昵称" value="">
+            <textarea class="fk-textarea" placeholder="说点什么吧..."></textarea>
+            <div class="comment-form-footer">
+              <button class="fk-btn" onclick="alert('原型演示，不真实提交')">发表</button>
+            </div>
+          </div>
+
+          <div class="comment-list">
+            <div class="comment-item">
+              <div class="comment-avatar">小</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">小陈同学</span>
+                  <span class="comment-time">09-06 14:22</span>
+                </div>
+                <p class="comment-text">"提高到"和"提高了"那个点真的太容易错了，谢谢总结！</p>
+              </div>
+            </div>
+            <div class="comment-item">
+              <div class="comment-avatar">老</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">老张</span>
+                  <span class="comment-time">09-06 10:05</span>
+                </div>
+                <p class="comment-text">能不能补一道"增长量 vs 增长率"的对比题？光看概念还是有点虚。</p>
+              </div>
+            </div>
+            <div class="comment-item">
+              <div class="comment-avatar">考</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">考公人</span>
+                  <span class="comment-time">09-05 23:18</span>
+                </div>
+                <p class="comment-text">口诀"量是多多少，率是快多少倍"已记笔记，受用。</p>
+              </div>
+            </div>
+            <div class="comment-item">
+              <div class="comment-avatar">A</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">Alex</span>
+                  <span class="comment-time">09-05 21:10</span>
+                </div>
+                <p class="comment-text">那个百分点的相减例子一下就通了，感谢。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+</div>
+
+<script>
+function switchTheme(t) {
+  document.body.setAttribute('data-theme', t);
+  document.getElementById('btn-theme-a').classList.toggle('on', t === 'a');
+  document.getElementById('btn-theme-b').classList.toggle('on', t === 'b');
+}
+</script>
+</body>
+</html>

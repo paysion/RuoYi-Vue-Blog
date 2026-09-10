@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_shenlun.mapper.ShenlunMaterialMapper">
+
+    <resultMap type="ShenlunMaterial" id="ShenlunMaterialResult">
+        <result property="id"         column="id"          />
+        <result property="title"      column="title"       />
+        <result property="content"    column="content"     />
+        <result property="tags"       column="tags"        />
+        <result property="source"     column="source"      />
+        <result property="pubDate"    column="pub_date"    />
+        <result property="createTime" column="create_time" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="selectShenlunMaterialVo">
+        select id, title, content, tags, source, pub_date, create_time, update_time from blog_shenlun_material
+    </sql>
+
+    <select id="selectShenlunMaterialList" parameterType="ShenlunMaterial" resultMap="ShenlunMaterialResult">
+        <include refid="selectShenlunMaterialVo"/>
+        <where>
+            <if test="title != null and title != ''"> and title like concat('%', #{title}, '%')</if>
+            <if test="tags != null and tags != ''"> and tags like concat('%', #{tags}, '%')</if>
+            <if test="source != null and source != ''"> and source like concat('%', #{source}, '%')</if>
+        </where>
+        order by pub_date desc, id desc
+    </select>
+
+    <select id="selectShenlunMaterialById" parameterType="Long" resultMap="ShenlunMaterialResult">
+        <include refid="selectShenlunMaterialVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertShenlunMaterial" parameterType="ShenlunMaterial" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_shenlun_material
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">title,</if>
+            <if test="content != null">content,</if>
+            <if test="tags != null">tags,</if>
+            <if test="source != null">source,</if>
+            <if test="pubDate != null">pub_date,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="content != null">#{content},</if>
+            <if test="tags != null">#{tags},</if>
+            <if test="source != null">#{source},</if>
+            <if test="pubDate != null">#{pubDate},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateShenlunMaterial" parameterType="ShenlunMaterial">
+        update blog_shenlun_material
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="pubDate != null">pub_date = #{pubDate},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteShenlunMaterialById" parameterType="Long">
+        delete from blog_shenlun_material where id = #{id}
+    </delete>
+
+    <delete id="deleteShenlunMaterialByIds" parameterType="String">
+        delete from blog_shenlun_material where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

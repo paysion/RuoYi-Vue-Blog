@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceWrongBookMapper">
+
+    <resultMap type="XingceWrongBook" id="XingceWrongBookResult">
+        <result property="id"            column="id"              />
+        <result property="questionId"    column="question_id"     />
+        <result property="userId"        column="user_id"         />
+        <result property="status"        column="status"          />
+        <result property="wrongCount"    column="wrong_count"     />
+        <result property="lastWrongTime" column="last_wrong_time" />
+        <result property="createTime"    column="create_time"     />
+    </resultMap>
+
+    <sql id="selectXingceWrongBookVo">
+        select id, question_id, user_id, status, wrong_count, last_wrong_time, create_time from blog_xingce_wrong_book
+    </sql>
+
+    <select id="selectXingceWrongBookList" parameterType="XingceWrongBook" resultMap="XingceWrongBookResult">
+        <include refid="selectXingceWrongBookVo"/>
+        <where>
+            <if test="questionId != null"> and question_id = #{questionId}</if>
+            <if test="userId != null"> and user_id = #{userId}</if>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+        </where>
+        order by last_wrong_time desc
+    </select>
+
+    <select id="selectXingceWrongBookById" parameterType="Long" resultMap="XingceWrongBookResult">
+        <include refid="selectXingceWrongBookVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectByQuestionAndUser" parameterType="Long" resultMap="XingceWrongBookResult">
+        <include refid="selectXingceWrongBookVo"/>
+        where question_id = #{questionId} and user_id = #{userId}
+    </select>
+
+    <insert id="insertXingceWrongBook" parameterType="XingceWrongBook" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_xingce_wrong_book
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="questionId != null">question_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="status != null">status,</if>
+            <if test="wrongCount != null">wrong_count,</if>
+            <if test="lastWrongTime != null">last_wrong_time,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="questionId != null">#{questionId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="status != null">#{status},</if>
+            <if test="wrongCount != null">#{wrongCount},</if>
+            <if test="lastWrongTime != null">#{lastWrongTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateXingceWrongBook" parameterType="XingceWrongBook">
+        update blog_xingce_wrong_book
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="questionId != null">question_id = #{questionId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="wrongCount != null">wrong_count = #{wrongCount},</if>
+            <if test="lastWrongTime != null">last_wrong_time = #{lastWrongTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteXingceWrongBookById" parameterType="Long">
+        delete from blog_xingce_wrong_book where id = #{id}
+    </delete>
+
+    <delete id="deleteXingceWrongBookByIds" parameterType="String">
+        delete from blog_xingce_wrong_book where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

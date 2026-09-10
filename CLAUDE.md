@@ -15,6 +15,11 @@
 
 **注意:** 本机的默认jdk是1.8，但是项目使用的是jdk 17，jdk 17路径: D:\Environment\jdk-17。
 
+## 项目约束
+
+- 本仓库的注释与标识符大部分为中文。请与周围风格保持一致 —— 编辑既有文件时不要把代码/注释切换为英文。
+- 所有自定义业务代码都放在 `ruoyi-admin/src/main/java/com/ruoyi/` 下，**不要**放到 `ruoyi-system`。业务包遵循若依的 `controller / service / service.impl / mapper / domain` 分层：
+
 ## 常用命令
 
 ### 后端（项目根目录）
@@ -62,25 +67,6 @@ ruoyi (parent pom)
 ├── ruoyi-quartz       # 定时任务
 └── ruoyi-generator    # 代码生成器
 ```
-
-所有自定义业务代码都放在 `ruoyi-admin/src/main/java/com/ruoyi/` 下，**不要**放到 `ruoyi-system`。业务包遵循若依的 `controller / service / service.impl / mapper / domain` 分层：
-
-**当前主线（博客文章）：**
-- `blog_article/` —— 博客文章（CRUD、草稿、公开/私有），子模块 `controller / domain / mapper / service`。前端管理端在 `ruoyi-ui/src/views/blog_article/`（`article/`、`category/`、`tag/` 三个子目录），前台展示在 `ruoyi-ui/src/views/blog_new/`（`BlogHome.vue`、`BlogArticle.vue`、`GongKao.vue`）。API 封装：`ruoyi-ui/src/api/blog_article/`。
-- `blog_comment/` —— 评论，含 `BlogCommentController`（管理端）和 `BlogFrontCommentController`（前台）。Mapper XML 位于 `resources/mapper/blog_comment/`（注意：`application.yml` 中还额外配置了 `blog_comment/*Mapper.xml` 这个位置）。API 封装：`ruoyi-ui/src/api/blog_comment/`（`comment.js` 管理端、`frontComment.js` 前台）。
-
-
-**基础设施：**
-- `config/RedissonConfig.java` —— Redisson 分布式锁 Bean
-- `utils/` —— `SnowflakeIdGenerator`、`BlogUrlUtils`、`XssUtils`
-- `web/` —— 若依原生 Web 层（controller/core）
-
-### MyBatis
-
-`application.yml` 排除了 `MybatisAutoConfiguration`，并使用自定义的 `MyBatisConfig`（搜索 `@MapperScan(basePackages = "com.ruoyi.**.mapper", sqlSessionFactoryRef = "sqlSessionFactory")`）。约定：
-- **多表 join / 复杂查询** → 使用原生 MyBatis + XML，位于 `resources/mapper/**/*Mapper.xml`
-
-新增模块时，XML 放到 `resources/mapper/<module>/` 下，并确保匹配 `mapperLocations` 模式（`classpath*:mapper/**/*Mapper.xml`）。
 
 ### 前端结构
 
@@ -210,16 +196,44 @@ public interface SysDeptMapper {
     </select>
 ```
 
-- 本仓库的注释与标识符大部分为中文。请与周围风格保持一致 —— 编辑既有文件时不要把代码/注释切换为英文。
-- 异步：`@EnableAsync` 在 `RuoYiApplication` 上。邮件发送是异步的 —— 不要在请求线程中阻塞等待。
-- mybatis-plus已经被移除，使用mybatis原生xml方式进行数据库操作。
-- `blog_article` 的 `del_fla` 字段已在提交 `ac33456` 中移除 —— 不要再通过 `del_fla` 重新引入软删除。
+
+
 
 ## 上手时优先阅读的文件
 
 - `README.md` —— 功能概览与设计思路（注意其中 SB 版本是错的）
-- `CONFIG.md` —— 必填配置项与登录账号
 - `ruoyi-admin/src/main/resources/application.yml` —— 所有运行期配置（数据库、Redis、邮件、IP 白名单）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_article/` —— 博客文章模块（当前主线，开发前先通读此目录）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_comment/` —— 评论模块（与文章强相关）
 - `ruoyi-ui/src/views/blog_article/` 与 `ruoyi-ui/src/views/blog_new/` —— 博客管理端与前台视图
+
+
+## 开发流程（默认阶段，可按条件跳过）
+### 1. 需求梳理
+- 输出：功能点清单 + 验收标准（写在对话里，不要落库）
+- 跳过条件：用户已给出明确接口规格 / 纯 bugfix
+
+### 2. 设计
+- 数据库：调用 MySQL MCP 查现有表结构 → 设计新表/字段 → 输出 DDL
+- 接口：列出 path、method、入参、出参、错误码
+- 原型：仅当"涉及新页面且用户未给设计稿"时，调用墨刀 MCP 画线框图
+- 跳过条件：纯后端逻辑 / 数据层改动
+
+### 3. 实现
+- 顺序：DDL 迁移脚本 → 实体/Mapper → Service → Controller → 前端
+- 每个 Controller 方法配单元测试或集成测试
+- DDL 单独放 src/main/resources/db/migration/，不要直接改库
+
+### 4. 验证
+- mvn test 通过
+- 涉及接口的跑一遍 curl/HTTP 验证
+- 把变更点和需手动操作的步骤总结给用户
+
+## MCP 工具使用
+- MySQL MCP：设计阶段查表结构、跑 EXPLAIN 验证索引；不要用它直接改生产库
+- 墨刀 MCP：仅设计阶段、仅新页面、仅用户未提供设计稿时
+
+## 禁止事项
+- 不要在不了解现有表结构时凭空写 SQL
+- `blog_article` 的 `del_fla` 字段已在提交 `ac33456` 中移除 —— 不要再通过 `del_fla` 重新引入软删除。
+- mybatis-plus已经被移除，使用mybatis原生xml方式进行数据库操作。

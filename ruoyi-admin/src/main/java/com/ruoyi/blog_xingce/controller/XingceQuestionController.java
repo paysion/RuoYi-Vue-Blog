@@ -1,0 +1,91 @@
+package com.ruoyi.blog_xingce.controller;
+
+import java.util.List;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.blog_xingce.domain.XingceQuestion;
+import com.ruoyi.blog_xingce.service.IXingceQuestionService;
+
+/**
+ * 行测题目 前台接口（工作台私密，需登录）
+ *
+ * @author ruoyi
+ * @date 2026-09-08
+ */
+@RestController
+@RequestMapping("/blog/workbench/xingce/question")
+public class XingceQuestionController extends BaseController
+{
+    @Autowired
+    private IXingceQuestionService xingceQuestionService;
+
+    /**
+     * 行测题目列表（分页，可按模块/题型/材料过滤）
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/list")
+    public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
+                           @RequestParam(defaultValue = "10") Integer pageSize,
+                           XingceQuestion query)
+    {
+        PageHelper.startPage(pageNum, pageSize);
+        List<XingceQuestion> list = xingceQuestionService.selectXingceQuestionList(query);
+        PageInfo<XingceQuestion> page = new PageInfo<>(list);
+        return AjaxResult.success()
+                .put("rows", page.getList())
+                .put("total", page.getTotal());
+    }
+
+    /**
+     * 行测题目详情
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/{id}")
+    public AjaxResult getInfo(@PathVariable Long id)
+    {
+        return success(xingceQuestionService.selectXingceQuestionById(id));
+    }
+
+    /**
+     * 新增行测题目
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping
+    public AjaxResult add(@RequestBody XingceQuestion xingceQuestion)
+    {
+        return toAjax(xingceQuestionService.insertXingceQuestion(xingceQuestion));
+    }
+
+    /**
+     * 修改行测题目
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PutMapping
+    public AjaxResult edit(@RequestBody XingceQuestion xingceQuestion)
+    {
+        return toAjax(xingceQuestionService.updateXingceQuestion(xingceQuestion));
+    }
+
+    /**
+     * 删除行测题目
+     */
+    @PreAuthorize("isAuthenticated()")
+    @DeleteMapping("/{ids}")
+    public AjaxResult remove(@PathVariable Long[] ids)
+    {
+        return toAjax(xingceQuestionService.deleteXingceQuestionByIds(ids));
+    }
+}

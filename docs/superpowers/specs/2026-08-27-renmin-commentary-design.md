@@ -77,7 +77,7 @@ DDL 放 `sql/ry_blog_ai.sql` 末尾追加（或单独 `sql/blog_people_daily.sql
   - 内部调 `PeopleDailyFetcher.fetchAndStore()`；异常不抛断，记日志。
 - **`PeopleDailyFetcher`**（`com.ruoyi.blog_people_daily.service`，`@Component`）
   - 注入 `PeopleProperties`（`@ConfigurationProperties(prefix="people")`）取 url/超时。
-  - 用 `RestTemplate`（`SimpleClientHttpRequestFactory` 设 connect/read 超时，参考 `PythonChatClient.createRestTemplate`）GET `people.rss.url`。
+  - 用 `RestTemplate`（`SimpleClientHttpRequestFactory` 设 connect/read 超时）GET `people.rss.url`。
   - 用 **Rome**（新增依赖 `rome` + `rome-modules`）解析 RSS，遍历 item 取 title/link/pubDate/description/content:encoded。
   - 每条 → `IBlogPeopleDailyService.insertIfAbsent(dto)`。
 - **`BlogPeopleDaily`** domain（实体，表 `blog_people_daily`，extends `BaseEntity`）。
@@ -117,14 +117,14 @@ people:
     source: 人民日报
 ```
 
-- 新增 `PeopleProperties`（`@Component @ConfigurationProperties(prefix="people")`），参考 `AiConfigProperties`。
+- 新增 `PeopleProperties`（`@Component @ConfigurationProperties(prefix="people")`）。
 - sys_job 记录：`invokeTarget=peopleDailyTask.fetch`，`cron=0 0 8 * * ?`（每日 08:00），`status='0'`（正常）。可用 admin「定时任务」配，或 seed SQL。
 
 ## 9. 依赖新增
 
 - 后端 `ruoyi-admin/pom.xml`（或 `ruoyi-common`）：`rome` + `rome-modules`（RSS 解析；当前无任何 RSS 依赖）。
 - 前端 `package.json`：`dompurify`。
-- HTTP：复用 `RestTemplate`（`PythonChatClient` 模式）或 `HttpUtils.sendGet`（无超时配置，优选 RestTemplate）。
+- HTTP：复用 `RestTemplate` 或 `HttpUtils.sendGet`（无超时配置，优选 RestTemplate）。
 
 ## 10. 数据流
 
@@ -150,8 +150,7 @@ people:
 ## 13. 关键复用点（file:line）
 
 - Quartz 机制：`ruoyi-quartz/.../util/JobInvokeUtil.java`（invokeTarget 反射调用）、`task/RyTask.java`（任务 bean 模板）、`Constants.java:166`（白名单）、`SysJobServiceImpl` `@PostConstruct` 重载 sys_job。
-- HTTP：`ai_chat/service/python/PythonChatClient.java:87`（RestTemplate + 超时）；`ruoyi-common/.../http/HttpUtils.java:41`（sendGet）。
-- 配置：`ai_chat/domain/AiConfigProperties.java`（@ConfigurationProperties 模板）；`application.yml` ai.* 段。
+- HTTP：`ruoyi-common/.../http/HttpUtils.java:41`（sendGet）。
 - 前端骨架：`views/blog_new/views/GongKao.vue`（三栏 sticky，`:417/:495`）、`views/blog_new/index.vue`（BlogLayout）、`views/blog_new/router/index.js:27`（children 追加位置）、`router/index.js:4,194`（blogNewRouter 已注册）。
 - 评论域参考（Phase 2 批注会复用此模式）：`blog_comment/domain/BlogFrontComment.java`、`api/blog_comment/frontComment.js`。
 - 渲染现状：`utils/markdown.js`（marked + `==highlight==`；本规格 people_daily 不用 marked，用 dompurify+HTML）。

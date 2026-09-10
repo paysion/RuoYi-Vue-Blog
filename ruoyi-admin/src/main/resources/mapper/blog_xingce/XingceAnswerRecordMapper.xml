@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceAnswerRecordMapper">
+
+    <resultMap type="XingceAnswerRecord" id="XingceAnswerRecordResult">
+        <result property="id"         column="id"          />
+        <result property="questionId" column="question_id" />
+        <result property="userId"     column="user_id"     />
+        <result property="userAnswer" column="user_answer" />
+        <result property="isCorrect"  column="is_correct"  />
+        <result property="mode"       column="mode"        />
+        <result property="paperId"    column="paper_id"    />
+        <result property="createTime" column="create_time" />
+    </resultMap>
+
+    <sql id="selectXingceAnswerRecordVo">
+        select id, question_id, user_id, user_answer, is_correct, mode, paper_id, create_time from blog_xingce_answer_record
+    </sql>
+
+    <select id="selectXingceAnswerRecordList" parameterType="XingceAnswerRecord" resultMap="XingceAnswerRecordResult">
+        <include refid="selectXingceAnswerRecordVo"/>
+        <where>
+            <if test="questionId != null"> and question_id = #{questionId}</if>
+            <if test="userId != null"> and user_id = #{userId}</if>
+            <if test="isCorrect != null and isCorrect != ''"> and is_correct = #{isCorrect}</if>
+            <if test="mode != null and mode != ''"> and mode = #{mode}</if>
+            <if test="paperId != null"> and paper_id = #{paperId}</if>
+        </where>
+        order by create_time desc
+    </select>
+
+    <select id="selectXingceAnswerRecordById" parameterType="Long" resultMap="XingceAnswerRecordResult">
+        <include refid="selectXingceAnswerRecordVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertXingceAnswerRecord" parameterType="XingceAnswerRecord" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_xingce_answer_record
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="questionId != null">question_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="userAnswer != null">user_answer,</if>
+            <if test="isCorrect != null">is_correct,</if>
+            <if test="mode != null">mode,</if>
+            <if test="paperId != null">paper_id,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="questionId != null">#{questionId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="userAnswer != null">#{userAnswer},</if>
+            <if test="isCorrect != null">#{isCorrect},</if>
+            <if test="mode != null">#{mode},</if>
+            <if test="paperId != null">#{paperId},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <insert id="batchInsertXingceAnswerRecord">
+        insert into blog_xingce_answer_record (question_id, user_id, user_answer, is_correct, mode, paper_id, create_time) values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.questionId}, #{item.userId}, #{item.userAnswer}, #{item.isCorrect}, #{item.mode}, #{item.paperId}, #{item.createTime})
+        </foreach>
+    </insert>
+
+    <update id="updateXingceAnswerRecord" parameterType="XingceAnswerRecord">
+        update blog_xingce_answer_record
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="questionId != null">question_id = #{questionId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="userAnswer != null">user_answer = #{userAnswer},</if>
+            <if test="isCorrect != null">is_correct = #{isCorrect},</if>
+            <if test="mode != null">mode = #{mode},</if>
+            <if test="paperId != null">paper_id = #{paperId},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteXingceAnswerRecordById" parameterType="Long">
+        delete from blog_xingce_answer_record where id = #{id}
+    </delete>
+
+</mapper>

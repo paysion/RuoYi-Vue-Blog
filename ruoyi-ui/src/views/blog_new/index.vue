@@ -137,21 +137,17 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-$text-main: #55565F;        // 深灰主文字
-$text-strong: #2F2F38;      // hover 更深
-$accent-blue: #3B82F6;      // 【必须保留】下方 .back-to-top 仍在使用，删了会 SCSS 编译失败
-$glass-bg: rgba(250,251,252,0.66);       // 浅色玻璃
-$glass-bg-scrolled: rgba(250,251,252,0.90);
-$glass-border: rgba(255,255,255,0.62);
+// 导航主题 token（$blog-*）由 vue.config.js additionalData 全局注入；
+// 值与原 $text-*/$glass-*/$blog-nav-accent 完全一致，视觉零变化
 
 .navbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: 64px;
-  background: $glass-bg; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
-  border-bottom: 1px solid $glass-border;
+  background: $blog-glass-bg; backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border-bottom: 1px solid $blog-glass-border;
   box-shadow: 0 8px 30px rgba(120,110,130,0.08), inset 0 1px 0 rgba(255,255,255,0.7);
   transition: all 0.3s ease;
 
-  &.navbar-scrolled { background: $glass-bg-scrolled; box-shadow: 0 8px 30px rgba(120,110,130,0.14); }
+  &.navbar-scrolled { background: $blog-glass-bg-scrolled; box-shadow: 0 8px 30px rgba(120,110,130,0.14); }
 
   // 首页 Hero 上：完全透明 + 白色大字（可读性靠强文字阴影），借鉴 chortle.asia
   // 注意：选择器深度需达到与基础规则同级（否则基础深色字会压过白色）
@@ -180,10 +176,10 @@ $glass-border: rgba(255,255,255,0.62);
 
   .nav-center { display: flex; gap: 4px; align-items: center;
     .nav-item { position: relative; display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 8px;
-      color: $text-main; font-size: 15px; font-weight: 500; font-family: 'LXGW WenKai','STKaiti','KaiTi',serif; cursor: pointer; transition: all 0.25s; white-space: nowrap;
+      color: $blog-nav-text-main; font-size: 15px; font-weight: 500; font-family: 'LXGW WenKai','STKaiti','KaiTi',serif; cursor: pointer; transition: all 0.25s; white-space: nowrap;
       .arrow-down { font-size: 10px; margin-left: -2px; }
       i[class^='el-icon-'] { font-size: 15px; }
-      &:hover { color: $text-strong; background: rgba(134,169,232,0.10); }
+      &:hover { color: $blog-nav-text-strong; background: rgba(134,169,232,0.10); }
     }
 
     .nav-item::after {
@@ -204,7 +200,7 @@ $glass-border: rgba(255,255,255,0.62);
 
     .nav-dropdown { position: relative;
       &:hover .dropdown-panel { opacity: 1; visibility: visible; transform: translateY(0); }
-      &:hover .nav-trigger { color: $text-strong; background: rgba(134,169,232,0.10); }
+      &:hover .nav-trigger { color: $blog-nav-text-strong; background: rgba(134,169,232,0.10); }
     }
 
     .dropdown-panel { position: absolute; top: 100%; left: 0; margin-top: 6px;
@@ -216,25 +212,25 @@ $glass-border: rgba(255,255,255,0.62);
       box-shadow: 0 12px 30px rgba(120,110,130,0.18); }
 
     .dropdown-item { display: flex; align-items: center; gap: 8px;
-      padding: 9px 14px; border-radius: 6px; color: $text-main; font-size: 14px;
+      padding: 9px 14px; border-radius: 6px; color: $blog-nav-text-main; font-size: 14px;
       cursor: pointer; transition: all 0.2s;
       i { font-size: 14px; color: #FBBF24; }
-      &:hover { color: $text-strong; background: rgba(134,169,232,0.16); }
+      &:hover { color: $blog-nav-text-strong; background: rgba(134,169,232,0.16); }
     }
   }
 
   .nav-right { display: flex; gap: 16px; align-items: center;
-    .nav-icon { font-size: 20px; color: $text-main; cursor: pointer; transition: color 0.2s;
-      &:hover { color: $text-strong; }
-      &.nav-icon-on { color: $accent-blue; }
+    .nav-icon { font-size: 20px; color: $blog-nav-text-main; cursor: pointer; transition: color 0.2s;
+      &:hover { color: $blog-nav-text-strong; }
+      &.nav-icon-on { color: $blog-nav-accent; }
     }
   }
 }
 
 .back-to-top { position: fixed; bottom: 40px; right: 40px; width: 44px; height: 44px; border-radius: 50%;
-  background: rgba($accent-blue,0.85); color: #fff; display: flex; align-items: center; justify-content: center;
-  font-size: 22px; cursor: pointer; z-index: 500; box-shadow: 0 4px 14px rgba($accent-blue,0.35);
-  transition: all 0.3s; &:hover { background: $accent-blue; transform: translateY(-2px); } }
+  background: rgba($blog-nav-accent,0.85); color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; cursor: pointer; z-index: 500; box-shadow: 0 4px 14px rgba($blog-nav-accent,0.35);
+  transition: all 0.3s; &:hover { background: $blog-nav-accent; transform: translateY(-2px); } }
 
 .fade-enter-active,.fade-leave-active { transition: opacity 0.3s; } .fade-enter,.fade-leave-to { opacity: 0; }
 

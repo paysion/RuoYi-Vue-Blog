@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GongKao 文章列表 · 样式原型</title>
+<link rel="stylesheet" href="gongkao-proto.css">
+<style>
+/* ============ 列表页专属样式 ============ */
+/* 三栏满高 + 各自纵向滚动由 gongkao-proto.css 统一处理，此处只放列表卡片样式 */
+
+/* —— 文章卡片列表 —— */
+.article-list { display: flex; flex-direction: column; gap: 14px; }
+
+.article-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+  border-radius: var(--radius); box-shadow: var(--soft-shadow);
+  border: 1px solid var(--glass-border);
+  padding: 20px 24px;
+  cursor: pointer; transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  display: block; text-decoration: none; color: inherit;
+}
+.article-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 40px rgba(200,182,168,0.28);
+  border-color: var(--accent-blue);
+}
+
+/* 顶部：标题 + 标签 */
+.card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+.card-title {
+  flex: 1; min-width: 0;
+  font-size: 18px; font-weight: 700; color: var(--text-main);
+  line-height: 1.45; letter-spacing: 0.5px;
+  transition: color 0.2s;
+}
+.article-card:hover .card-title { color: var(--accent-blue); }
+.card-tags { display: flex; gap: 6px; flex-shrink: 0; padding-top: 3px; }
+.tag {
+  display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 20px;
+  font-weight: 600; letter-spacing: 0.5px; white-space: nowrap;
+}
+.tag.blue { background: rgba(168,200,232,0.22); color: #4A7BB5; }
+.tag.coral { background: rgba(240,168,160,0.22); color: #C46B60; }
+.tag.lav { background: rgba(200,182,232,0.24); color: #8A6FB8; }
+.tag.gray { background: rgba(155,143,160,0.16); color: var(--text-soft); }
+
+/* 中部：摘要（2 行省略） */
+.card-excerpt {
+  font-size: 13.5px; color: var(--text-soft); line-height: 1.7;
+  margin-bottom: 14px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 底部：meta + 阅读链接 */
+.card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-meta { display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--text-soft); }
+.card-meta i.ico { margin-right: 3px; font-size: 12px; color: var(--accent-lavender); }
+.card-meta .meta-author { color: var(--text-main); font-weight: 600; }
+.card-read {
+  font-size: 13px; color: var(--accent-blue); font-weight: 600; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 3px;
+  transition: gap 0.2s;
+}
+.article-card:hover .card-read { gap: 7px; }
+
+/* —— 分页 —— */
+.article-pager { display: flex; justify-content: center; margin-top: 28px; }
+.pager { display: inline-flex; gap: 6px; }
+.pager .pg {
+  min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px;
+  border: 1px solid var(--glass-border); cursor: pointer; font-size: 13px;
+  background: rgba(255,255,255,0.5); color: var(--text-main);
+}
+.pager .pg.active { background: var(--accent-blue); color: #fff; border-color: transparent; }
+.pager .pg:disabled { opacity: 0.4; cursor: default; }
+
+.empty-tip { text-align: center; color: var(--text-soft); padding: 40px 0; font-size: 14px; }
+</style>
+</head>
+<body data-theme="a">
+
+<!-- 原型工具条 -->
+<div class="proto-bar">
+  <span>🔍 GongKao 文章列表 · 样式原型</span>
+  <span class="tool-group">
+    配色：
+    <button id="btn-theme-a" class="on" onclick="switchTheme('a')">A 水彩治愈</button>
+    <button id="btn-theme-b" onclick="switchTheme('b')">B 青瓷墨色</button>
+  </span>
+  <span class="hint">点击文章卡片 → 跳转详情页原型 · 改 gongkao-proto.css 顶部 :root 联动两页</span>
+</div>
+
+<div class="gongkao-page">
+  <!-- Hero -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <h1 class="hero-title">模块学习</h1>
+      <p class="hero-subtitle">分模块精讲 · 体系化构建知识树</p>
+    </div>
+  </section>
+
+  <main class="main-content-area">
+    <div class="content-wrapper">
+
+      <!-- 左侧目录栏 -->
+      <aside class="category-sidebar">
+        <div class="sidebar-inner">
+          <div class="sidebar-title"><i class="ico">📓</i> 模块目录</div>
+          <ul class="module-nav">
+            <li class="module-item active">
+              <span class="module-icon">📊</span>
+              <div class="module-info"><span class="module-name">资料分析</span><span class="module-count">12篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">🧩</span>
+              <div class="module-info"><span class="module-name">判断推理</span><span class="module-count">9篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">🔢</span>
+              <div class="module-info"><span class="module-name">数量关系</span><span class="module-count">7篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">📖</span>
+              <div class="module-info"><span class="module-name">言语理解</span><span class="module-count">11篇</span></div>
+            </li>
+            <li class="module-item">
+              <span class="module-icon">💡</span>
+              <div class="module-info"><span class="module-name">常识判断</span><span class="module-count">15篇</span></div>
+            </li>
+          </ul>
+        </div>
+      </aside>
+
+      <!-- 中间内容区 -->
+      <div class="content-area">
+        <div class="module-header">
+          <h2 class="module-title">资料分析</h2>
+          <p class="module-desc">增长率、比重、平均数等核心考点逐个击破，配真题演练与速算技巧。</p>
+        </div>
+
+        <div class="article-list">
+          <!-- 卡片 1 -->
+          <a class="article-card" href="gongkao-article-detail-prototype.html">
+            <div class="card-head">
+              <h3 class="card-title">增长率与增长量：一字之差的陷阱</h3>
+              <div class="card-tags">
+                <span class="tag blue">增长率</span>
+                <span class="tag lav">易错</span>
+              </div>
+            </div>
+            <p class="card-excerpt">很多同学在资料分析里反复丢分，根源往往不是算错，而是把增长率和增长量这两个概念搞混了。它们名字只差一个字，含义却完全不同，做题时一字之差就是一题的分。</p>
+            <div class="card-foot">
+              <div class="card-meta">
+                <span class="meta-author"><i class="ico">👤</i>阿胜</span>
+                <span><i class="ico">🕐</i>2026-09-05</span>
+                <span><i class="ico">👁</i>328</span>
+                <span><i class="ico">💬</i>12</span>
+              </div>
+              <span class="card-read">阅读 →</span>
+            </div>
+          </a>
+
+          <!-- 卡片 2 -->
+          <a class="article-card" href="gongkao-article-detail-prototype.html">
+            <div class="card-head">
+              <h3 class="card-title">比重比较的速算三步法</h3>
+              <div class="card-tags">
+                <span class="tag blue">比重</span>
+                <span class="tag coral">速算</span>
+                <span class="tag gray">草稿</span>
+              </div>
+            </div>
+            <p class="card-excerpt">不用算出精确结果也能选对答案，关键在于判断变化方向。本文总结的三步法在考场上能帮你省下大量计算时间，资料分析提速的核心技巧之一。</p>
+            <div class="card-foot">
+              <div class="card-meta">
+                <span class="meta-author"><i class="ico">👤</i>阿胜</span>
+                <span><i class="ico">🕐</i>2026-09-02</span>
+                <span><i class="ico">👁</i>215</span>
+                <span><i class="ico">💬</i>8</span>
+              </div>
+              <span class="card-read">阅读 →</span>
+            </div>
+          </a>
+
+          <!-- 卡片 3 -->
+          <a class="article-card" href="gongkao-article-detail-prototype.html">
+            <div class="card-head">
+              <h3 class="card-title">平均数与中位数：别被选项带偏</h3>
+              <div class="card-tags">
+                <span class="tag blue">平均数</span>
+                <span class="tag lav">易错</span>
+              </div>
+            </div>
+            <p class="card-excerpt">资料分析里考平均数，常常在"基数"上做文章，先确认分母是谁再动笔。很多同学看到平均数就直接除，结果掉进出题人设的基数陷阱里。</p>
+            <div class="card-foot">
+              <div class="card-meta">
+                <span class="meta-author"><i class="ico">👤</i>阿胜</span>
+                <span><i class="ico">🕐</i>2026-08-28</span>
+                <span><i class="ico">👁</i>472</span>
+                <span><i class="ico">💬</i>21</span>
+              </div>
+              <span class="card-read">阅读 →</span>
+            </div>
+          </a>
+
+          <!-- 卡片 4 -->
+          <a class="article-card" href="gongkao-article-detail-prototype.html">
+            <div class="card-head">
+              <h3 class="card-title">基期与现期：时间词是解题钥匙</h3>
+              <div class="card-tags">
+                <span class="tag blue">基期</span>
+              </div>
+            </div>
+            <p class="card-excerpt">题目一长就容易看错年份，养成圈时间词的习惯能少丢很多分。基期值和现期值一旦搞反，整道题的计算方向就全错了，这是资料分析最常见也最可惜的失误。</p>
+            <div class="card-foot">
+              <div class="card-meta">
+                <span class="meta-author"><i class="ico">👤</i>阿胜</span>
+                <span><i class="ico">🕐</i>2026-08-20</span>
+                <span><i class="ico">👁</i>189</span>
+                <span><i class="ico">💬</i>5</span>
+              </div>
+              <span class="card-read">阅读 →</span>
+            </div>
+          </a>
+
+          <!-- 卡片 5 -->
+          <a class="article-card" href="gongkao-article-detail-prototype.html">
+            <div class="card-head">
+              <h3 class="card-title">综合判断题：先排后算，省时一半</h3>
+              <div class="card-tags">
+                <span class="tag coral">技巧</span>
+                <span class="tag lav">综合判断</span>
+              </div>
+            </div>
+            <p class="card-excerpt">四个选项不必都精算，用排除法往往两步就能锁定答案。综合判断题是资料分析的压轴，掌握先排后算的策略，能在有限时间里把正确率拉满。</p>
+            <div class="card-foot">
+              <div class="card-meta">
+                <span class="meta-author"><i class="ico">👤</i>阿胜</span>
+                <span><i class="ico">🕐</i>2026-08-15</span>
+                <span><i class="ico">👁</i>256</span>
+                <span><i class="ico">💬</i>9</span>
+              </div>
+              <span class="card-read">阅读 →</span>
+            </div>
+          </a>
+        </div>
+
+        <div class="article-pager">
+          <div class="pager">
+            <button class="pg" disabled>‹</button>
+            <button class="pg active">1</button>
+            <button class="pg">2</button>
+            <button class="pg">3</button>
+            <button class="pg">›</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧评论侧栏：最新评论 -->
+      <aside class="comment-aside is-latest">
+        <div class="comment-card">
+          <h3 class="comment-title"><i class="ico">💬</i> 最新评论</h3>
+          <div class="comment-list">
+            <a class="comment-item" href="gongkao-article-detail-prototype.html" style="text-decoration:none;color:inherit">
+              <div class="comment-avatar">小</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">小陈同学</span>
+                  <span class="comment-time">09-06 14:22</span>
+                </div>
+                <p class="comment-text">"提高到"和"提高了"那个点真的太容易错了，谢谢总结！</p>
+                <p class="comment-article"><i class="ico">📄</i> 增长率与增长量：一字之差的陷阱</p>
+              </div>
+            </a>
+            <a class="comment-item" href="gongkao-article-detail-prototype.html" style="text-decoration:none;color:inherit">
+              <div class="comment-avatar">A</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">Alex</span>
+                  <span class="comment-time">09-05 21:10</span>
+                </div>
+                <p class="comment-text">求更一篇综合判断题的排除法实战，这篇看完还想看。</p>
+                <p class="comment-article"><i class="ico">📄</i> 综合判断题：先排后算，省时一半</p>
+              </div>
+            </a>
+            <a class="comment-item" href="gongkao-article-detail-prototype.html" style="text-decoration:none;color:inherit">
+              <div class="comment-avatar">林</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">林同学</span>
+                  <span class="comment-time">09-04 09:47</span>
+                </div>
+                <p class="comment-text">比重那篇的速算三步法救了我一命，考场上直接用。</p>
+                <p class="comment-article"><i class="ico">📄</i> 比重比较的速算三步法</p>
+              </div>
+            </a>
+            <a class="comment-item" href="gongkao-article-detail-prototype.html" style="text-decoration:none;color:inherit">
+              <div class="comment-avatar">M</div>
+              <div class="comment-body">
+                <div class="comment-header">
+                  <span class="comment-nick">Mia</span>
+                  <span class="comment-time">09-03 18:30</span>
+                </div>
+                <p class="comment-text">平均数那篇的分母确认法很实用，已收藏。</p>
+                <p class="comment-article"><i class="ico">📄</i> 平均数与中位数：别被选项带偏</p>
+              </div>
+            </a>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+</div>
+
+<script>
+function switchTheme(t) {
+  document.body.setAttribute('data-theme', t);
+  document.getElementById('btn-theme-a').classList.toggle('on', t === 'a');
+  document.getElementById('btn-theme-b').classList.toggle('on', t === 'b');
+}
+</script>
+</body>
+</html>

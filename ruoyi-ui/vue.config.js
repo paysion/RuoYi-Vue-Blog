@@ -54,6 +54,11 @@ module.exports = {
     loaderOptions: {
       sass: {
         sassOptions: { outputStyle: "expanded" }
+      },
+      scss: {
+        // 全局注入博客前台主题 token，组件内免写 import
+        // （前缀 ~ 触发 webpack 别名解析，兼容 sass-loader 10）
+        additionalData: `@import "~@/assets/styles/blog-theme.scss";`
       }
     }
   },

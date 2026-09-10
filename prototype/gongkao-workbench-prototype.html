@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作台 · 原型示意（行测申论）</title>
+<style>
+  :root {
+    --accent-blue: #7BA7D9;
+    --accent-coral: #F0A8A0;
+    --accent-lavender: #C8B6E8;
+    --text-main: #6B5D6B;
+    --text-soft: #9B8FA0;
+    --glass-bg: rgba(255, 253, 250, 0.66);
+    --glass-border: rgba(255, 255, 255, 0.6);
+    --soft-shadow: 0 8px 32px rgba(200, 182, 168, 0.22);
+    --radius: 16px;
+    --accent-soft: rgba(168, 200, 232, 0.14);
+    --grad-flow: linear-gradient(90deg, #86A9E8, #E8A89C, #B7A0E2, #86A9E8);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    color: var(--text-main);
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 8% -5%, rgba(200,216,232,0.35), transparent 60%),
+      radial-gradient(1000px 500px at 100% 0%, rgba(245,197,200,0.30), transparent 55%),
+      radial-gradient(900px 600px at 50% 120%, rgba(255,246,238,0.5), transparent 60%),
+      linear-gradient(160deg, #FBF6EF, #EEF2F6);
+    background-attachment: fixed;
+  }
+
+  /* ---------- 原型提示条 ---------- */
+  .proto-banner {
+    position: sticky; top: 0; z-index: 2000;
+    background: linear-gradient(90deg, #F0A8A0, #C8B6E8);
+    color: #fff; text-align: center; font-size: 12px; letter-spacing: 1px;
+    padding: 6px 16px; font-weight: 600;
+  }
+
+  /* ---------- 顶部导航 ---------- */
+  .navbar {
+    position: sticky; top: 28px; z-index: 1000; height: 62px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 28px;
+    background: rgba(250,251,252,0.80); backdrop-filter: blur(22px);
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: 0 8px 30px rgba(120,110,130,0.10);
+  }
+  .nav-left { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .logo-icon { font-size: 24px; }
+  .logo-text { font-size: 19px; font-weight: 700; color: #3A3A4A; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; }
+  .nav-center { display: flex; gap: 4px; align-items: center; flex: 1; justify-content: center; }
+  .nav-item {
+    position: relative; padding: 8px 15px; border-radius: 8px; color: var(--text-main);
+    font-size: 15px; cursor: pointer; transition: all .25s; white-space: nowrap;
+  }
+  .nav-item:hover { color: #2F2F38; background: rgba(134,169,232,0.10); }
+  .nav-item.active { color: var(--accent-blue); font-weight: 600; }
+  .nav-item .chip { font-size: 10px; color: var(--accent-blue); border: 1px solid var(--accent-blue); border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+  .nav-right { display: flex; gap: 16px; }
+
+  /* ---------- 通用容器 ---------- */
+  .page { max-width: 1160px; margin: 0 auto; padding: 40px 28px 80px; }
+  .glass {
+    background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border-radius: var(--radius); box-shadow: var(--soft-shadow); border: 1px solid var(--glass-border);
+  }
+  .hero-title { font-size: 32px; font-weight: 700; color: #3A3A4A; letter-spacing: 4px; font-family: 'STKaiti','KaiTi',serif; }
+  .hero-sub { font-size: 14px; color: var(--text-soft); margin-top: 8px; letter-spacing: 2px; }
+  .muted { color: var(--text-soft); }
+
+  /* ---------- 首页三卡片 ---------- */
+  .home-head { text-align: center; margin-bottom: 36px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .dir-card {
+    position: relative; overflow: hidden; padding: 30px 26px; cursor: pointer; min-height: 230px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: transform .28s, box-shadow .28s;
+  }
+  .dir-card:hover:not(.locked) { transform: translateY(-6px); box-shadow: 0 16px 44px rgba(168,200,232,0.30); }
+  .dir-card.locked { cursor: default; opacity: .62; filter: saturate(.6); }
+  .dir-icon { font-size: 40px; }
+  .dir-title { font-size: 21px; font-weight: 700; color: #3A3A4A; margin: 12px 0 8px; font-family: 'STKaiti','KaiTi',serif; letter-spacing: 2px; }
+  .dir-desc { font-size: 13px; color: var(--text-soft); line-height: 1.7; }
+  .dir-cta { margin-top: 18px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent-blue); font-size: 14px; font-weight: 600; }
+  .dir-tag { position: absolute; top: 18px; right: 18px; font-size: 11px; padding: 3px 10px; border-radius: 20px; background: rgba(168,200,232,0.2); color: var(--accent-blue); }
+  .dir-tag.locked { background: rgba(155,143,160,0.15); color: var(--text-soft); }
+  .dir-card.blue { background: linear-gradient(135deg, rgba(255,253,250,0.7), rgba(200,216,232,0.30)); }
+  .dir-card.pink { background: linear-gradient(135deg, rgba(255,253,250,0.7), rgba(245,197,200,0.28)); }
+  .dir-card.lav { background: linear-gradient(135deg, rgba(255,253,250,0.7), rgba(200,182,232,0.28)); }
+
+  /* ---------- 公考工作台 ---------- */
+  .gk-head { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px; }
+  .tab-row { display: flex; gap: 10px; margin-bottom: 22px; }
+  .tab {
+    padding: 11px 30px; border-radius: 12px; cursor: pointer; font-size: 15px; font-weight: 600;
+    color: var(--text-main); background: rgba(255,255,255,0.4); border: 1px solid var(--glass-border); transition: all .25s;
+  }
+  .tab.active { color: #fff; background: var(--accent-blue); border-color: transparent; box-shadow: 0 8px 22px rgba(123,167,217,0.35); }
+
+  .gk-body { display: grid; grid-template-columns: 200px 1fr; gap: 22px; }
+  .subnav { padding: 12px 8px; align-self: start; position: sticky; top: 110px; }
+  .subnav-item {
+    display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px;
+    cursor: pointer; font-size: 14px; color: var(--text-main); transition: all .2s; margin-bottom: 2px;
+  }
+  .subnav-item:hover { background: var(--accent-soft); }
+  .subnav-item.active { background: linear-gradient(135deg, rgba(168,200,232,0.35), rgba(245,197,200,0.25)); border-left: 3px solid var(--accent-blue); color: var(--accent-blue); font-weight: 600; }
+  .subnav-item .i { font-size: 17px; }
+
+  .pane { padding: 26px 28px; animation: fadeIn .3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .pane-title { font-size: 19px; font-weight: 700; color: #3A3A4A; margin-bottom: 6px; }
+  .pane-sub { font-size: 13px; color: var(--text-soft); margin-bottom: 20px; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .btn {
+    padding: 9px 18px; border-radius: 10px; border: none; cursor: pointer; font-size: 14px;
+    background: var(--accent-blue); color: #fff; font-weight: 600; transition: all .2s;
+  }
+  .btn:hover { filter: brightness(1.05); }
+  .btn.ghost { background: transparent; color: var(--accent-blue); border: 1px solid var(--accent-blue); }
+  .btn.small { padding: 6px 13px; font-size: 13px; }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .tbl th { text-align: left; color: var(--text-soft); font-weight: 600; padding: 10px 12px; border-bottom: 1px solid rgba(200,182,168,0.22); }
+  .tbl td { padding: 13px 12px; border-bottom: 1px solid rgba(200,182,168,0.14); }
+  .tbl tr:hover td { background: rgba(168,200,232,0.08); }
+  .tag { display: inline-block; font-size: 11.5px; padding: 2px 9px; border-radius: 20px; }
+  .tag.blue { background: rgba(168,200,232,0.22); color: #4A7BB5; }
+  .tag.coral { background: rgba(240,168,160,0.22); color: #C46B60; }
+  .tag.lav { background: rgba(200,182,232,0.24); color: #8A6FB8; }
+  .tag.gray { background: rgba(155,143,160,0.16); color: var(--text-soft); }
+
+  /* 筛选 chips */
+  .chips { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .chip-btn { padding: 7px 16px; border-radius: 20px; font-size: 13px; cursor: pointer; background: rgba(255,255,255,0.5); border: 1px solid var(--glass-border); color: var(--text-main); transition: all .2s; }
+  .chip-btn.active { background: var(--accent-blue); color: #fff; border-color: transparent; }
+
+  /* ---------- 刷题卡片 ---------- */
+  .q-card { padding: 24px 28px; }
+  .q-material { background: rgba(168,200,232,0.14); border-left: 4px solid var(--accent-blue); border-radius: 12px; padding: 16px 20px; font-size: 14px; line-height: 1.8; margin-bottom: 20px; }
+  .q-stem { font-size: 15.5px; line-height: 1.7; margin-bottom: 18px; font-weight: 500; }
+  .option { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 11px; cursor: pointer; border: 1px solid transparent; background: rgba(255,255,255,0.45); margin-bottom: 9px; transition: all .2s; font-size: 14.5px; }
+  .option:hover { background: var(--accent-soft); }
+  .option.sel { border-color: var(--accent-blue); background: rgba(168,200,232,0.22); }
+  .option .k { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: rgba(200,182,232,0.3); color: #6B5D9B; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+  .q-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+  .q-progress { font-size: 13px; color: var(--text-soft); }
+
+  .analysis { margin-top: 18px; background: rgba(200,182,232,0.12); border-radius: 12px; padding: 16px 20px; font-size: 14px; line-height: 1.8; display: none; }
+  .analysis.show { display: block; }
+  .analysis b.correct { color: #5B9B6B; }
+  .analysis b.wrong { color: #C46B60; }
+
+  /* ---------- 统计 ---------- */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+  .stat-box { padding: 20px; text-align: center; }
+  .stat-num { font-size: 30px; font-weight: 700; color: #3A3A4A; }
+  .stat-num.grad { background: var(--grad-flow); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .stat-label { font-size: 13px; color: var(--text-soft); margin-top: 6px; }
+  .donut { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 10px;
+    background: conic-gradient(var(--accent-blue) 0 72%, rgba(200,182,232,0.35) 72% 100%); position: relative; }
+  .donut::after { content: attr(data-pct); position: absolute; inset: 18px; background: #FBF7F0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 22px; color: #3A3A4A; }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .bar-label { width: 90px; font-size: 13px; color: var(--text-main); text-align: right; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 14px; border-radius: 8px; background: rgba(200,182,168,0.18); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 8px; background: var(--grad-flow); }
+  .bar-val { width: 46px; font-size: 12px; color: var(--text-soft); }
+
+  /* ---------- 写作/编辑 ---------- */
+  .editor { border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.5); padding: 18px 20px; min-height: 260px; font-size: 15px; line-height: 1.9; color: var(--text-main); outline: none; }
+  .editor[contenteditable]:focus { border-color: var(--accent-blue); }
+  .word-count { text-align: right; font-size: 12px; color: var(--text-soft); margin-top: 8px; }
+
+  /* 素材卡片 */
+  .mat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .mat-card { padding: 20px; cursor: pointer; transition: transform .2s; }
+  .mat-card:hover { transform: translateY(-3px); }
+  .mat-title { font-size: 15px; font-weight: 600; color: #3A3A4A; margin-bottom: 8px; }
+  .mat-text { font-size: 13px; color: var(--text-soft); line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .mat-meta { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  .jump-card { padding: 22px 26px; display: flex; align-items: center; gap: 16px; cursor: pointer; margin-bottom: 14px; transition: all .2s; }
+  .jump-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(168,200,232,0.25); }
+  .jump-icon { font-size: 28px; }
+  .jump-body { flex: 1; }
+  .jump-title { font-size: 15px; font-weight: 600; color: #3A3A4A; }
+  .jump-sub { font-size: 12.5px; color: var(--text-soft); margin-top: 3px; }
+  .jump-arrow { color: var(--accent-blue); font-size: 20px; }
+
+  @media (max-width: 900px) {
+    .cards { grid-template-columns: 1fr; }
+    .gk-body { grid-template-columns: 1fr; }
+    .subnav { position: static; display: flex; flex-wrap: wrap; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .mat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="proto-banner">🔍 原型示意 · 仅用于确认布局与交互 · 非最终实现 · 数据均为示例</div>
+
+<header class="navbar">
+  <div class="nav-left" onclick="goHome()">
+    <span class="logo-icon">☁️</span><span class="logo-text">阿胜の博客</span>
+  </div>
+  <nav class="nav-center">
+    <div class="nav-item">技术</div>
+    <div class="nav-item">公考</div>
+    <div class="nav-item">生活</div>
+    <div class="nav-item">归档</div>
+    <div class="nav-item active" onclick="goHome()">工作台 <span class="chip">新</span></div>
+  </nav>
+  <div class="nav-right">🔍 🌙 👤</div>
+</header>
+
+<main>
+  <!-- ==================== 首页：三方向卡片 ==================== -->
+  <section id="view-home" class="page">
+    <div class="home-head">
+      <div class="hero-title">⌂ 我的工作台</div>
+      <div class="hero-sub">个人内容管理中枢 · 博客文章 / 行测申论 / 小说创作</div>
+    </div>
+    <div class="cards">
+      <div class="dir-card glass blue locked">
+        <span class="dir-tag locked">敬请期待</span>
+        <div>
+          <div class="dir-icon">📝</div>
+          <div class="dir-title">博客文章</div>
+          <div class="dir-desc">文章、分类、标签的集中管理与发布入口。</div>
+        </div>
+        <div class="dir-cta" style="color:var(--text-soft)">暂未开放 ↗</div>
+      </div>
+
+      <div class="dir-card glass pink" onclick="enterGongKao()">
+        <span class="dir-tag">进行中</span>
+        <div>
+          <div class="dir-icon">🎯</div>
+          <div class="dir-title">行测申论</div>
+          <div class="dir-desc">行测刷题 · 真题套卷 · 错题本 · 学习统计<br>申论素材 · 写作练习 · 文章管理 · 时评阅读</div>
+        </div>
+        <div class="dir-cta">进入工作台 →</div>
+      </div>
+
+      <div class="dir-card glass lav locked">
+        <span class="dir-tag locked">敬请期待</span>
+        <div>
+          <div class="dir-icon">🖋️</div>
+          <div class="dir-title">小说创作</div>
+          <div class="dir-desc">世界观、人物、章节大纲与正文的创作管理。</div>
+        </div>
+        <div class="dir-cta" style="color:var(--text-soft)">暂未开放 ↗</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 公考工作台 ==================== -->
+  <section id="view-gongkao" class="page" hidden>
+    <div class="gk-head">
+      <div>
+        <div class="hero-title">行测申论 · 公考工作台</div>
+        <div class="hero-sub">在这里完成刷题、查漏补缺与素材写作</div>
+      </div>
+      <div><a href="#" onclick="goHome()" style="color:var(--accent-blue);font-size:14px;text-decoration:none">← 返回工作台首页</a></div>
+    </div>
+
+    <div class="tab-row">
+      <div class="tab active" id="tab-xingce" onclick="switchArea('xingce')">🧩 行测区</div>
+      <div class="tab" id="tab-shenlun" onclick="switchArea('shenlun')">✍️ 申论区</div>
+    </div>
+
+    <div class="gk-body">
+      <!-- 行测区侧栏 -->
+      <div class="subnav glass" id="subnav-xingce">
+        <div class="subnav-item active" data-pane="x-bank" onclick="switchPane('x-bank')"><span class="i">🗂</span>题库管理</div>
+        <div class="subnav-item" data-pane="x-practice" onclick="switchPane('x-practice')"><span class="i">✏️</span>按模块刷题</div>
+        <div class="subnav-item" data-pane="x-paper" onclick="switchPane('x-paper')"><span class="i">📄</span>套卷模拟</div>
+        <div class="subnav-item" data-pane="x-wrong" onclick="switchPane('x-wrong')"><span class="i">❌</span>错题本</div>
+        <div class="subnav-item" data-pane="x-stat" onclick="switchPane('x-stat')"><span class="i">📈</span>学习统计</div>
+      </div>
+
+      <!-- 申论区侧栏 -->
+      <div class="subnav glass" id="subnav-shenlun" hidden>
+        <div class="subnav-item active" data-pane="s-material" onclick="switchPane('s-material')"><span class="i">📚</span>素材库</div>
+        <div class="subnav-item" data-pane="s-writing" onclick="switchPane('s-writing')"><span class="i">🖊️</span>写作练习</div>
+        <div class="subnav-item" data-pane="s-article" onclick="switchPane('s-article')"><span class="i">📰</span>文章管理</div>
+        <div class="subnav-item" data-pane="s-reading" onclick="switchPane('s-reading')"><span class="i">📰</span>时评阅读</div>
+      </div>
+
+      <!-- ============ 内容区 ============ -->
+      <div class="content" id="content">
+
+        <!-- 行测：题库管理 -->
+        <div class="pane glass" id="pane-x-bank">
+          <div class="pane-title">题库管理</div>
+          <div class="pane-sub">题目 CRUD · 单条录入 · Excel 批量导入 · 真题卷导入</div>
+          <div class="chips">
+            <div class="chip-btn active">全部</div>
+            <div class="chip-btn">常识判断</div>
+            <div class="chip-btn">言语理解</div>
+            <div class="chip-btn">数量关系</div>
+            <div class="chip-btn">判断推理</div>
+            <div class="chip-btn">资料分析</div>
+          </div>
+          <div class="toolbar">
+            <button class="btn small">＋ 单条录入</button>
+            <button class="btn small ghost">⇪ Excel 批量导入</button>
+            <button class="btn small ghost">📄 导入真题卷</button>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>题干</th><th>模块</th><th>题型</th><th>答案</th><th>来源</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">下列关于“夜郎自大”表述正确的是？</td><td><span class="tag blue">常识</span></td><td><span class="tag gray">单选</span></td><td>B</td><td>2023 国考</td><td><span class="muted">编辑 · 删除</span></td></tr>
+              <tr><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">某市 2023 年 GDP 同比增长率约为？</td><td><span class="tag coral">资料</span></td><td><span class="tag gray">资料分析</span></td><td>C</td><td>2022 省考</td><td><span class="muted">编辑 · 删除</span></td></tr>
+              <tr><td style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">从所给四个选项中，选择最合适的一个填入问号处…</td><td><span class="tag lav">判断</span></td><td><span class="tag gray">单选</span></td><td>D</td><td>手录</td><td><span class="muted">编辑 · 删除</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 行测：按模块刷题 -->
+        <div class="pane glass" id="pane-x-practice" hidden>
+          <div class="pane-title">按模块刷题</div>
+          <div class="pane-sub">选模块逐题作答 · 判分 · 看解析 · 资料分析先读材料</div>
+          <div class="chips">
+            <div class="chip-btn active">常识判断</div>
+            <div class="chip-btn">言语理解</div>
+            <div class="chip-btn">数量关系</div>
+            <div class="chip-btn">判断推理</div>
+            <div class="chip-btn">资料分析</div>
+          </div>
+          <div class="q-card" style="margin-bottom:16px">
+            <div class="q-material">【材料】2023 年上半年，全国规模以上工业增加值同比增长 3.8%。其中，高技术制造业增加值同比增长 8.0%，高出规模以上工业 4.2 个百分点……</div>
+            <div class="q-stem">1. 2023 年上半年，高技术制造业增加值增速高出规模以上工业多少个百分点？</div>
+            <div class="option sel"><span class="k">A</span> 3.6%</div>
+            <div class="option"><span class="k">B</span> 4.2%</div>
+            <div class="option"><span class="k">C</span> 8.0%</div>
+            <div class="option"><span class="k">D</span> 11.8%</div>
+            <div class="analysis show"><b class="correct">✓ 正确（答案 B）</b>：材料原文“高出规模以上工业 4.2 个百分点”，直接读数即可。</div>
+            <div class="q-footer">
+              <button class="btn small">提交答案</button>
+              <span class="q-progress">资料分析 · 第 1 / 5 题</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 行测：套卷模拟 -->
+        <div class="pane glass" id="pane-x-paper" hidden>
+          <div class="pane-title">套卷模拟</div>
+          <div class="pane-sub">导入的历年真题整卷作答 · 计时 · 交卷判分（不做随机组卷）</div>
+          <table class="tbl">
+            <thead><tr><th>真题卷</th><th>题量</th><th>时限</th><th>已做</th><th>得分</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td><b>2023 国考 · 行测（副省级）</b></td><td>135 题</td><td>120 分钟</td><td><span class="tag blue">已做 1 次</span></td><td>76.3</td><td><button class="btn small">开始作答</button></td></tr>
+              <tr><td><b>2022 国考 · 行测（地市级）</b></td><td>130 题</td><td>120 分钟</td><td><span class="tag gray">未做</span></td><td>—</td><td><button class="btn small ghost">开始作答</button></td></tr>
+              <tr><td><b>2023 广东省考 · 行测</b></td><td>100 题</td><td>90 分钟</td><td><span class="tag gray">未做</span></td><td>—</td><td><button class="btn small ghost">开始作答</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 行测：错题本 -->
+        <div class="pane glass" id="pane-x-wrong" hidden>
+          <div class="pane-title">错题本</div>
+          <div class="pane-sub">答错自动收录 · 重做答对可标记「已掌握」移出</div>
+          <div class="toolbar"><button class="btn small">▶ 错题重练</button></div>
+          <table class="tbl">
+            <thead><tr><th>题干</th><th>模块</th><th>错误次数</th><th>最近答错</th><th>状态</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">图形推理：选项中与题干规律一致的是？</td><td><span class="tag lav">判断</span></td><td>3</td><td>2026-09-05</td><td><span class="tag coral">待掌握</span></td><td><span class="muted">重做 · 标掌握</span></td></tr>
+              <tr><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">某工程队 10 人 6 天完工，若 15 人需几天？</td><td><span class="tag blue">数量</span></td><td>1</td><td>2026-09-07</td><td><span class="tag coral">待掌握</span></td><td><span class="muted">重做 · 标掌握</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 行测：学习统计 -->
+        <div class="pane glass" id="pane-x-stat" hidden>
+          <div class="pane-title">学习统计</div>
+          <div class="pane-sub">总量 / 正确率 · 各模块分布 · 错题趋势 · 时间趋势</div>
+          <div class="stat-grid">
+            <div class="stat-box glass"><div class="stat-num">1,284</div><div class="stat-label">累计做题量</div></div>
+            <div class="stat-box glass"><div class="donut" data-pct="72%"></div><div class="stat-label">总体正确率</div></div>
+            <div class="stat-box glass"><div class="stat-num grad">86</div><div class="stat-label">当前错题数</div></div>
+            <div class="stat-box glass"><div class="stat-num">12</div><div class="stat-label">完成真题卷</div></div>
+          </div>
+          <div class="pane-sub" style="margin-bottom:10px">各模块正确率</div>
+          <div class="bar-row"><div class="bar-label">常识判断</div><div class="bar-track"><div class="bar-fill" style="width:64%"></div></div><div class="bar-val">64%</div></div>
+          <div class="bar-row"><div class="bar-label">言语理解</div><div class="bar-track"><div class="bar-fill" style="width:81%"></div></div><div class="bar-val">81%</div></div>
+          <div class="bar-row"><div class="bar-label">数量关系</div><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><div class="bar-val">52%</div></div>
+          <div class="bar-row"><div class="bar-label">判断推理</div><div class="bar-track"><div class="bar-fill" style="width:74%"></div></div><div class="bar-val">74%</div></div>
+          <div class="bar-row"><div class="bar-label">资料分析</div><div class="bar-track"><div class="bar-fill" style="width:69%"></div></div><div class="bar-val">69%</div></div>
+        </div>
+
+        <!-- 申论：素材库 -->
+        <div class="pane glass" id="pane-s-material" hidden>
+          <div class="pane-title">素材库</div>
+          <div class="pane-sub">时评 · 热点 · 金句 · 案例的收藏、归类与检索</div>
+          <div class="toolbar"><input class="btn ghost small" style="flex:1;outline:none;text-align:left" placeholder="🔍 搜索素材关键词…"><button class="btn small">＋ 添加素材</button></div>
+          <div class="mat-grid">
+            <div class="mat-card glass">
+              <div class="mat-title">📌 高质量发展是全面建设社会主义现代化国家的首要任务</div>
+              <div class="mat-text">二十大报告指出……贯彻新发展理念、构建新发展格局……</div>
+              <div class="mat-meta"><span class="tag blue">金句</span><span class="tag lav">二十大</span><span class="tag gray">2026-08</span></div>
+            </div>
+            <div class="mat-card glass">
+              <div class="mat-title">💡 “浙江千万工程”的基层治理启示</div>
+              <div class="mat-text">从环境整治到乡村振兴，千村示范、万村整治提供了……</div>
+              <div class="mat-meta"><span class="tag coral">案例</span><span class="tag blue">乡村振兴</span></div>
+            </div>
+            <div class="mat-card glass">
+              <div class="mat-title">📈 2026 上半年经济运行数据要点</div>
+              <div class="mat-text">GDP 同比增长 5.0%，高技术制造业 8.0%……</div>
+              <div class="mat-meta"><span class="tag lav">数据</span><span class="tag blue">经济</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 申论：写作练习 -->
+        <div class="pane glass" id="pane-s-writing" hidden>
+          <div class="pane-title">写作练习</div>
+          <div class="pane-sub">写申论大作文 / 提纲 · 存草稿 · 字数统计 · 回顾再编辑</div>
+          <div class="toolbar">
+            <button class="btn small">💾 存草稿</button>
+            <button class="btn small ghost">✓ 标记完成</button>
+            <button class="btn small ghost">🗑 新建一篇</button>
+          </div>
+          <div style="margin-bottom:12px"><input class="btn ghost small" style="flex:1;width:100%;text-align:left;outline:none" placeholder="作文标题：以「高质量发展」为主题，自拟题目…"></div>
+          <div class="editor" contenteditable="true">开头：当前，我国经济已由高速增长阶段转向高质量发展阶段……<br><br>分论点一：高质量发展是破解主要矛盾的关键抓手。<br>分论点二：高质量发展需要创新驱动与产业升级协同发力。<br>分论点三：高质量发展归根到底要增进民生福祉。
+          </div>
+          <div class="word-count">字数：约 218 字</div>
+        </div>
+
+        <!-- 申论：文章管理 -->
+        <div class="pane glass" id="pane-s-article" hidden>
+          <div class="pane-title">文章管理</div>
+          <div class="pane-sub">范文 + 练习稿统一管理，用类型字段区分</div>
+          <div class="chips">
+            <div class="chip-btn active">全部</div>
+            <div class="chip-btn">范文</div>
+            <div class="chip-btn">练习</div>
+          </div>
+          <table class="tbl">
+            <thead><tr><th>标题</th><th>类型</th><th>状态</th><th>字数</th><th>更新时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr><td>以高质量发展开创现代化建设新局面（范文）</td><td><span class="tag blue">范文</span></td><td><span class="tag gray">完成</span></td><td>1,086</td><td>2026-09-01</td><td><span class="muted">编辑 · 删除</span></td></tr>
+              <tr><td>我的练习：乡村振兴与基层治理</td><td><span class="tag coral">练习</span></td><td><span class="tag coral">草稿</span></td><td>718</td><td>2026-09-07</td><td><span class="muted">编辑 · 删除</span></td></tr>
+              <tr><td>范文：让数字技术赋能社会治理</td><td><span class="tag blue">范文</span></td><td><span class="tag gray">完成</span></td><td>1,240</td><td>2026-08-20</td><td><span class="muted">编辑 · 删除</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 申论：时评阅读 -->
+        <div class="pane glass" id="pane-s-reading" hidden>
+          <div class="pane-title">时评阅读</div>
+          <div class="pane-sub">复用已实现的「人民时评」能力 — 点击跳转到已有页面</div>
+          <div class="jump-card glass">
+            <div class="jump-icon">📰</div>
+            <div class="jump-body">
+              <div class="jump-title">人民时评</div>
+              <div class="jump-sub">已实现 · 推荐位 + 列表 + 全文阅读（blog_people_daily）</div>
+            </div>
+            <div class="jump-arrow">→</div>
+          </div>
+          <div class="jump-card glass">
+            <div class="jump-icon">📓</div>
+            <div class="jump-body">
+              <div class="jump-title">时评笔记 · 标注</div>
+              <div class="jump-sub">已实现 · 笔记 + 划线标注 + 高亮标记</div>
+            </div>
+            <div class="jump-arrow">→</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  function goHome() {
+    document.getElementById('view-home').hidden = false;
+    document.getElementById('view-gongkao').hidden = true;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function enterGongKao() {
+    document.getElementById('view-home').hidden = true;
+    document.getElementById('view-gongkao').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function switchArea(area) {
+    document.getElementById('tab-xingce').classList.toggle('active', area === 'xingce');
+    document.getElementById('tab-shenlun').classList.toggle('active', area === 'shenlun');
+    document.getElementById('subnav-xingce').hidden = area !== 'xingce';
+    document.getElementById('subnav-shenlun').hidden = area !== 'shenlun';
+    // 切区时切到该区第一个 pane
+    const first = area === 'xingce' ? 'x-bank' : 's-material';
+    switchPane(first);
+  }
+  function switchPane(pid) {
+    // 高亮侧栏
+    document.querySelectorAll('.subnav-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.pane === pid);
+    });
+    // 显示/隐藏内容
+    document.querySelectorAll('.pane').forEach(el => {
+      el.hidden = !(el.id === 'pane-' + pid);
+    });
+  }
+</script>
+</body>
+</html>

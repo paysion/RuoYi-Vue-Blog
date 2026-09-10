@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceQuestionMapper">
+
+    <resultMap type="XingceQuestion" id="XingceQuestionResult">
+        <result property="id"          column="id"          />
+        <result property="module"      column="module"      />
+        <result property="questionType" column="question_type" />
+        <result property="stem"        column="stem"        />
+        <result property="options"     column="options"     />
+        <result property="answer"      column="answer"      />
+        <result property="analysis"    column="analysis"    />
+        <result property="materialId"  column="material_id" />
+        <result property="source"      column="source"      />
+        <result property="createTime"  column="create_time" />
+        <result property="updateTime"  column="update_time" />
+    </resultMap>
+
+    <sql id="selectXingceQuestionVo">
+        select id, module, question_type, stem, options, answer, analysis, material_id, source, create_time, update_time from blog_xingce_question
+    </sql>
+
+    <select id="selectXingceQuestionList" parameterType="XingceQuestion" resultMap="XingceQuestionResult">
+        <include refid="selectXingceQuestionVo"/>
+        <where>
+            <if test="module != null and module != ''"> and module = #{module}</if>
+            <if test="questionType != null and questionType != ''"> and question_type = #{questionType}</if>
+            <if test="materialId != null"> and material_id = #{materialId}</if>
+            <if test="answer != null and answer != ''"> and answer = #{answer}</if>
+            <if test="source != null and source != ''"> and source like concat('%', #{source}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectXingceQuestionById" parameterType="Long" resultMap="XingceQuestionResult">
+        <include refid="selectXingceQuestionVo"/>
+        where id = #{id}
+    </select>
+
+    <insert id="insertXingceQuestion" parameterType="XingceQuestion" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_xingce_question
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="module != null and module != ''">module,</if>
+            <if test="questionType != null and questionType != ''">question_type,</if>
+            <if test="stem != null">stem,</if>
+            <if test="options != null">options,</if>
+            <if test="answer != null">answer,</if>
+            <if test="analysis != null">analysis,</if>
+            <if test="materialId != null">material_id,</if>
+            <if test="source != null">source,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="module != null and module != ''">#{module},</if>
+            <if test="questionType != null and questionType != ''">#{questionType},</if>
+            <if test="stem != null">#{stem},</if>
+            <if test="options != null">#{options},</if>
+            <if test="answer != null">#{answer},</if>
+            <if test="analysis != null">#{analysis},</if>
+            <if test="materialId != null">#{materialId},</if>
+            <if test="source != null">#{source},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateXingceQuestion" parameterType="XingceQuestion">
+        update blog_xingce_question
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="module != null and module != ''">module = #{module},</if>
+            <if test="questionType != null and questionType != ''">question_type = #{questionType},</if>
+            <if test="stem != null">stem = #{stem},</if>
+            <if test="options != null">options = #{options},</if>
+            <if test="answer != null">answer = #{answer},</if>
+            <if test="analysis != null">analysis = #{analysis},</if>
+            <if test="materialId != null">material_id = #{materialId},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteXingceQuestionById" parameterType="Long">
+        delete from blog_xingce_question where id = #{id}
+    </delete>
+
+    <delete id="deleteXingceQuestionByIds" parameterType="String">
+        delete from blog_xingce_question where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

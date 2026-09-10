@@ -43,28 +43,14 @@
       <div class="content-wrapper">
         <div class="left-column">
           <div class="article-list">
-            <div v-for="(article, idx) in articleList"
-                 :key="article.id"
-                 class="article-card"
-                 :class="{ 'article-reverse': idx % 2 === 1 }"
-                 @click="goArticle(article)">
-              <div class="article-cover" :style="{ backgroundImage: `url(${article.cover || defaultCover})` }">
-                <div class="cover-overlay"><span class="cover-read">READ MORE</span></div>
-              </div>
-              <div class="article-info">
-                <div class="article-meta-top">
-                  <span class="meta-date"><i class="el-icon-date"></i> {{ formatDate(article.createTime) }}</span>
-                  <span class="meta-views"><i class="el-icon-view"></i> {{ article.viewCount || 0 }}</span>
-                  <span class="meta-category"><i class="el-icon-collection-tag"></i> {{ article.categoryName || '未分类' }}</span>
-                </div>
-                <h3 class="article-title">{{ article.title }}</h3>
-                <!-- 摘要 hover 平滑展开（借鉴 chortle.asia） -->
-                <div class="article-summary-wrapper">
-                  <p class="article-summary">{{ article.summary || '暂无摘要' }}</p>
-                </div>
-                <div class="article-footer"><span class="read-link">阅读全文 <i class="el-icon-arrow-right"></i></span></div>
-              </div>
-            </div>
+            <article-card
+              v-for="(article, idx) in articleList"
+              :key="article.id"
+              :article="article"
+              :reverse="idx % 2 === 1"
+              :cover-placeholder="defaultCover"
+              @select="goArticle"
+            />
             <el-empty v-if="!loading && articleList.length === 0" description="暂无文章" />
             <div class="pagination-wrap" v-if="total > 0">
               <el-pagination
@@ -83,19 +69,13 @@
         <!--主页右侧用户卡片：top-group 随页面滚走，sticky-group 吸顶跟随（借鉴 chortle.asia）-->
         <div class="right-column">
           <div class="sidebar-top-group">
-          <div class="profile-card">
-            <div class="profile-decor"></div>
-            <div class="profile-body">
-              <el-avatar :size="72" :src="userAvatar" class="profile-avatar" @click="goProfile" title="进入个人中心">{{ userInitial }}</el-avatar>
-              <div class="profile-name">{{ userName }}</div>
-              <p class="profile-bio">{{ userBio }}</p>
-              <div class="profile-stats">
-                <div class="stat-item"><span class="stat-num">{{ stats.articles }}</span><span class="stat-label">文章</span></div>
-                <div class="stat-item"><span class="stat-num">{{ stats.comments }}</span><span class="stat-label">评论</span></div>
-                <div class="stat-item"><span class="stat-num">{{ stats.tags }}</span><span class="stat-label">标签</span></div>
-              </div>
-            </div>
-          </div>
+            <profile-card
+              :user-name="userName"
+              :user-bio="userBio"
+              :avatar-url="userAvatar"
+              :stats="stats"
+              @to-profile="goProfile"
+            />
           </div>
           <div class="sidebar-sticky-group">
           <div class="comments-card">
@@ -125,9 +105,12 @@ import { listArticle, getStatistics, getUserProfile } from '@/views/blog/api/art
 import axios from 'axios'
 import shouyeBg from '@/views/blog_new/img/shouye_bg_01.png'
 import defaultCover from '@/assets/images/default-list-bg.jpg'
+import ArticleCard from '../components/ArticleCard'
+import ProfileCard from '../components/ProfileCard'
 
 export default {
   name: 'BlogHome',
+  components: { ArticleCard, ProfileCard },
   data() {
     return {
       // 打字机循环句子列表：打印完当前句停留后自动切下一条
@@ -342,24 +325,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-$bg-light: #F5F5F7; $accent-red: #E64545; $accent-orange: #FF6B4A;
-$accent-green: #2FBF71; $accent-purple: #8B5CF6; $accent-blue: #3B82F6;
-$radius: 14px;
-
+// 主题 token（$blog-*）由 vue.config.js additionalData 全局注入，此处不再重复定义局部色值
 .blog-home {
   font-family: 'Microsoft YaHei','PingFang SC',sans-serif;
-  /* 主题变量体系（借鉴 chortle.asia）：日后做暗色模式只需替换这里 */
-  --bg: #F5F5F7;
-  --card-bg: #1A2A3A;             /* 文章卡深色底 */
-  --card-bg-light: #ffffff;       /* 侧边栏浅色卡 */
-  --text: #ffffff;                /* 卡内主文字 */
-  --text-page: #3c3c3c;           /* 页面级文字 */
-  --text-light: #9CA3AF;
-  --border: #eaeaea;
-  --accent: #49b1f5;              /* 蝴蝶主题蓝 */
-  --accent-hover: #3a9bd9;
-  --shadow: 0 2px 12px rgba(0,0,0,.06);
-  --shadow-heavy: 0 4px 20px rgba(0,0,0,.15);
 }
 
 .hero-section { position: relative; width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden;
@@ -368,7 +336,7 @@ $radius: 14px;
   .hero-content { position: relative; z-index: 2; width: 100%; text-align: center; padding: 0 24px; }
   .hero-title { font-size: 56px; font-weight: 800; color: #fff; margin: 0 0 20px; letter-spacing: 10px; font-family: 'STKaiti','KaiTi',serif; text-shadow: 0 4px 30px rgba(0,0,0,0.5); }
   .hero-subtitle { font-size: 36px; color: rgba(255,255,255,0.9); letter-spacing: 4px; font-family: 'STKaiti','KaiTi',serif; min-height: 48px; }
-  .typing-cursor { font-weight: 300; color: $accent-orange; animation: blink 0.8s infinite; }
+  .typing-cursor { font-weight: 300; color: $blog-accent-coral-deep; animation: blink 0.8s infinite; }
   .scroll-hint { position: absolute; bottom: 15vh; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; &:hover { opacity: 0.8; } .scroll-text { font-size: 11px; color: rgba(255,255,255,0.6); letter-spacing: 2px; } .scroll-arrow { font-size: 16px; color: rgba(255,255,255,0.6); animation: bounce-down 1.5s infinite; } }
   @keyframes bounce-down { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 }
@@ -410,7 +378,7 @@ $radius: 14px;
   100% { transform: translate3d(85px, 0, 0); }
 }
 
-.main-content-area { background: $bg-light; padding: 0 24px 60px; background-image: radial-gradient(ellipse at 15% 10%,rgba($accent-purple,0.03) 0%,transparent 50%), radial-gradient(ellipse at 85% 80%,rgba($accent-blue,0.03) 0%,transparent 50%), radial-gradient(circle at 50% 50%,rgba(0,0,0,0.008) 0%,transparent 70%);
+.main-content-area { background: $blog-bg-page; padding: 0 24px 60px; background-image: radial-gradient(ellipse at 15% 10%,rgba($blog-accent-lavender,0.03) 0%,transparent 50%), radial-gradient(ellipse at 85% 80%,rgba($blog-accent-blue,0.03) 0%,transparent 50%), radial-gradient(circle at 50% 50%,rgba(0,0,0,0.008) 0%,transparent 70%);
   .content-wrapper { max-width: 1200px; margin: 0 auto; display: flex; gap: 24px; padding-top: 24px; }
   .left-column { flex: 1; min-width: 0; }
   .right-column { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px; }
@@ -423,54 +391,16 @@ $radius: 14px;
 
 .pagination-wrap { display: flex; justify-content: center; margin-top: 28px; }
 
-.article-card { display: flex; border-radius: $radius; overflow: hidden; background: var(--card-bg); cursor: pointer; transition: all 0.35s cubic-bezier(0.4,0,0.2,1); box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-  &:hover { transform: translateY(-4px); box-shadow: 0 12px 36px rgba(0,0,0,0.2); .article-cover .cover-overlay { opacity: 1; } }
-  &.article-reverse { flex-direction: row-reverse; }
-  .article-cover { width: 42%; min-height: 200px; background-size: cover; background-position: center; flex-shrink: 0; position: relative;
-    .cover-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s;
-      .cover-read { color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 3px; border: 1px solid rgba(255,255,255,0.7); padding: 8px 20px; border-radius: 20px; }
-    }
-  }
-  .article-info { flex: 1; padding: 24px 28px; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(135deg,var(--card-bg) 0%,#1e2d3d 100%); }
-  .article-meta-top { display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--text-light); margin-bottom: 12px;
-    .meta-category { margin-left: auto; color: $accent-green; i { color: $accent-green; } } i { margin-right: 4px; font-size: 13px; }
-  }
-  .article-title { font-size: 18px; font-weight: 700; color: var(--text); margin: 0 0 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .article-summary { font-size: 13px; color: var(--text-light); line-height: 1.7; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  /* 摘要 hover 平滑展开（借鉴 chortle.asia）：默认收起，悬停展开 */
-  .article-summary-wrapper { max-height: 0; opacity: 0; transform: translateY(10px); overflow: hidden; transition: max-height 0.4s ease, opacity 0.3s ease, transform 0.3s ease, margin 0.3s ease; }
-  &:hover .article-summary-wrapper { max-height: 80px; opacity: 1; transform: translateY(0); margin-top: 8px; }
-  .article-footer { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06);
-    .read-link { font-size: 12px; color: $accent-orange; display: inline-flex; align-items: center; gap: 4px; transition: gap 0.3s; i { font-size: 11px; } } &:hover .read-link { gap: 8px; }
-  }
-}
-
-.profile-card { border-radius: $radius; overflow: hidden; background: var(--card-bg-light); border: 1px solid var(--border); box-shadow: var(--shadow); transition: border-color 0.3s, box-shadow 0.3s;
-  &:hover { border-color: rgba(73,177,245,0.35); box-shadow: var(--shadow-heavy); }
-  .profile-decor { height: 80px; background: radial-gradient(circle at 20% 50%,$accent-orange 6px,transparent 6px), radial-gradient(circle at 40% 30%,$accent-blue 8px,transparent 8px), radial-gradient(circle at 55% 70%,$accent-green 5px,transparent 5px), radial-gradient(circle at 70% 25%,$accent-purple 7px,transparent 7px), radial-gradient(circle at 85% 55%,$accent-red 5px,transparent 5px), radial-gradient(circle at 10% 80%,#FBBF24 4px,transparent 4px), linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%); position: relative;
-    &::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg,transparent,transparent 8px,rgba(255,255,255,0.03) 8px,rgba(255,255,255,0.03) 9px); }
-  }
-  .profile-body { padding: 0 24px 24px; text-align: center; margin-top: -36px; position: relative;
-    .profile-avatar { border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.2s;
-      &:hover { transform: scale(1.05); } }
-    .profile-name { margin-top: 12px; font-size: 18px; font-weight: 700; display: inline-block; background: $accent-blue; color: #fff; padding: 2px 16px; border-radius: 20px; }
-    .profile-bio { margin: 10px 0 16px; font-size: 13px; color: #8c8c8c; }
-    .profile-stats { display: flex; justify-content: center; gap: 32px; padding-top: 14px; border-top: 1px solid #f0f0f0;
-      .stat-item { text-align: center; .stat-num { display: block; font-size: 22px; font-weight: 700; color: #1a1a1a; } .stat-label { font-size: 12px; color: var(--text-light); } }
-    }
-  }
-}
-
-.comments-card { border-radius: $radius; background: var(--card-bg-light); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); transition: border-color 0.3s, box-shadow 0.3s;
-  &:hover { border-color: rgba(73,177,245,0.35); box-shadow: var(--shadow-heavy); }
-  .card-title { font-size: 16px; font-weight: 700; color: #1a1a1a; margin: 0 0 16px; display: flex; align-items: center; gap: 6px; i { color: $accent-red; font-size: 18px; } }
+.comments-card { border-radius: $blog-radius-lg; background: $blog-card-bg-solid; padding: 20px; border: 1px solid $blog-glass-border; box-shadow: $blog-shadow-card; transition: border-color 0.3s, box-shadow 0.3s;
+  &:hover { border-color: rgba($blog-accent-blue,0.35); box-shadow: $blog-shadow-hover; }
+  .card-title { font-size: 16px; font-weight: 700; color: $blog-text-strong; margin: 0 0 16px; display: flex; align-items: center; gap: 6px; i { color: $blog-accent-coral; font-size: 18px; } }
   .comment-list { display: flex; flex-direction: column; gap: 14px; }
-  .comment-item { display: flex; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #f5f5f5; &:last-child { border-bottom: none; padding-bottom: 0; } .comment-avatar { flex-shrink: 0; } }
+  .comment-item { display: flex; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid $blog-border-soft; &:last-child { border-bottom: none; padding-bottom: 0; } .comment-avatar { flex-shrink: 0; } }
   .comment-content { flex: 1; min-width: 0;
-    .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; .comment-name { font-size: 13px; font-weight: 600; color: #1a1a1a; } .comment-date { font-size: 11px; color: var(--text-light); } }
-    .comment-text { font-size: 12px; color: #6b7280; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; .comment-name { font-size: 13px; font-weight: 600; color: $blog-text-strong; } .comment-date { font-size: 11px; color: $blog-text-soft; } }
+    .comment-text { font-size: 12px; color: $blog-text-main; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
-  .no-comments { text-align: center; color: var(--text-light); font-size: 13px; padding: 12px 0; }
+  .no-comments { text-align: center; color: $blog-text-soft; font-size: 13px; padding: 12px 0; }
 }
 
 @media (max-width: 1024px) { .main-content-area .content-wrapper .right-column { width: 280px; } .hero-section .hero-title { font-size: 40px; } }
@@ -478,8 +408,5 @@ $radius: 14px;
   .hero-section { min-height: 70vh; .hero-title { font-size: 28px; letter-spacing: 4px; } .hero-subtitle { font-size: 24px; letter-spacing: 2px; } .scroll-hint { bottom: 44px; }
     .hero-quote { width: 90%; margin-top: 24px; padding: 14px 40px 14px 16px; .quote-text { font-size: 14px; } } }
   .main-content-area { padding: 0 12px 40px; .content-wrapper { flex-direction: column; gap: 16px; .right-column { width: 100%; order: -1; } .sidebar-sticky-group { position: static; } } }
-  .article-card { flex-direction: column; .article-cover { width: 100%; height: 160px; min-height: auto; }
-    /* 移动端无 hover：摘要常显 */
-    .article-summary-wrapper { max-height: 60px; opacity: 1; transform: none; } }
 }
 </style>
