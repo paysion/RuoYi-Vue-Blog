@@ -1,31 +1,21 @@
 package com.ruoyi.blog_xingce.spider;
 
-import java.io.File;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.file.Files;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
-import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONArray;
-import com.alibaba.fastjson2.JSONObject;
 import com.ruoyi.blog_xingce.domain.XingceMaterial;
 import com.ruoyi.blog_xingce.domain.XingcePaper;
 import com.ruoyi.blog_xingce.domain.XingcePaperQuestion;
@@ -34,35 +24,23 @@ import com.ruoyi.blog_xingce.mapper.XingcePaperQuestionMapper;
 import com.ruoyi.blog_xingce.service.IXingceMaterialService;
 import com.ruoyi.blog_xingce.service.IXingcePaperService;
 import com.ruoyi.blog_xingce.service.IXingceQuestionService;
-import com.ruoyi.common.config.RuoYiConfig;
 
 /**
- * 公开真题库（gwy.gkzhenti.cn）爬虫
+ * 公开真题库（gwy.gkzhenti.cn）行测爬虫
  *
- * 三步流程：
+ * 行测（三步流程）：
  *   1. 拉卷列表 /api/json?cls=行测&province=江西；
  *   2. 抓题目 /paper/<id>（模块 subtitle + 材料 sub2title + 每题 row.left/right），图片落地并改写为本地路径；
  *   3. 抓答案 /answer/<id>（N、X 数列），按全卷连续题号回填。
  *
- * 只抓题目与答案，不抓解析（解析页有数学验证码，且版权归粉笔）。
+ * 申论整卷爬取已拆分至 com.ruoyi.blog_shenlun.spider.ShenlunSpider。
  *
  * @author ruoyi
  * @date 2026-09-08
  */
 @Component
-public class GkzhentiSpider
+public class GkzhentiSpider extends GkzhentiSpiderSupport
 {
-    private static final Logger log = LoggerFactory.getLogger(GkzhentiSpider.class);
-
-    /** 源站根地址 */
-    private static final String BASE_URL = "https://gwy.gkzhenti.cn";
-
-    private static final String UA =
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
-
-    /** 图片落地子目录：<profile>/blog_xingce/<paperId>/ */
-    private static final String IMG_DIR = "blog_xingce";
-
     @Autowired
     private IXingcePaperService paperService;
 
@@ -78,16 +56,15 @@ public class GkzhentiSpider
     /**
      * 异步爬取入口（供前台手动触发，避免长爬取阻塞/超时）
      *
-     * @param cls      类别（行测/申论/面试等）
      * @param province 省份
      * @param recentYears 近 N 年（<=0 表示不限制年份）
      */
     @Async
-    public void crawlAsync(String cls, String province, int recentYears)
+    public void crawlAsync(String province, int recentYears)
     {
         try
         {
-            String result = crawl(cls, province, recentYears);
+            String result = crawl(province, recentYears);
             log.info("[真题爬取] 完成：{}", result);
         }
         catch (Exception e)
@@ -99,12 +76,11 @@ public class GkzhentiSpider
     /**
      * 同步爬取：拉取卷列表 → 逐卷抓题+答案落库
      *
-     * @param cls      类别
      * @param province 省份
      * @param recentYears 近 N 年（<=0 表示不限制年份）
      * @return 执行摘要（中文一行文本）
      */
-    public String crawl(String cls, String province, int recentYears)
+    public String crawl(String province, int recentYears)
     {
         long t0 = System.currentTimeMillis();
         StringBuilder sb = new StringBuilder();
@@ -112,7 +88,7 @@ public class GkzhentiSpider
         int imported = 0, skipped = 0, failed = 0, totalQ = 0;
         int minYear = recentYears > 0 ? Year.now().getValue() - recentYears + 1 : 0;
 
-        List<PaperMeta> all = fetchPaperList(cls, province);
+        List<PaperMeta> all = fetchPaperList("行测", province);
         sb.append("扫描卷 ").append(all.size()).append(" 卷；");
 
         int filtered = 0;
@@ -140,8 +116,8 @@ public class GkzhentiSpider
             try
             {
                 int q = importPaper(meta);
-                imported++;
                 totalQ += q;
+                imported++;
             }
             catch (Exception e)
             {
@@ -151,48 +127,11 @@ public class GkzhentiSpider
             }
         }
 
-        sb.append("命中并导入 ").append(imported).append(" 卷 / ").append(totalQ)
-          .append(" 题；跳过重复 ").append(skipped).append("；")
+        sb.append("命中并导入 ").append(imported).append(" 卷 / ").append(totalQ).append(" 题")
+          .append("；跳过重复 ").append(skipped).append("；")
           .append("超出年份范围 ").append(filtered).append("；失败 ").append(failed).append("；")
           .append("耗时 ").append((System.currentTimeMillis() - t0) / 1000).append("s");
         return sb.toString();
-    }
-
-    /**
-     * 拉取卷列表 JSON
-     */
-    private List<PaperMeta> fetchPaperList(String cls, String province)
-    {
-        List<PaperMeta> list = new ArrayList<>();
-        try
-        {
-            String url = BASE_URL + "/api/json?cls=" + URLEncoder.encode(cls, "UTF-8")
-                    + "&province=" + URLEncoder.encode(province, "UTF-8");
-            String json = httpGetWithRetry(url, 3);
-            JSONArray arr = JSON.parseArray(json);
-            if (arr == null)
-            {
-                return list;
-            }
-            for (int i = 0; i < arr.size(); i++)
-            {
-                JSONObject o = arr.getJSONObject(i);
-                String no = o.getString("No");
-                String title = o.getString("Title");
-                if (no == null || title == null || no.indexOf('/') < 0)
-                {
-                    continue;
-                }
-                // No 为完整 URL（如 https://gwy.gkzhenti.cn/paper/1775360736151），抽末尾卷ID
-                String id = no.substring(no.lastIndexOf('/') + 1);
-                list.add(new PaperMeta(id, title));
-            }
-        }
-        catch (Exception e)
-        {
-            log.error("[真题爬取] 卷列表获取失败：{}", e.getMessage(), e);
-        }
-        return list;
     }
 
     /**
@@ -431,202 +370,46 @@ public class GkzhentiSpider
     }
 
     /**
-     * 下载题目页内 upload.gkzhenti.cn 图片到本地，并把 src 改写为 /profile 资源路径
-     */
-    private void rewriteImages(Document doc, String paperId)
-    {
-        Map<String, String> cache = new HashMap<>();
-        for (Element img : doc.select("img"))
-        {
-            String src = img.attr("src");
-            if (src == null || !src.startsWith("//upload.gkzhenti.cn"))
-            {
-                continue;
-            }
-            String local = downloadImage(paperId, src, cache);
-            img.attr("src", local != null ? local : ("https:" + src));
-        }
-    }
-
-    /**
-     * 下载单张图片，返回本地 /profile 路径；失败返回 null（保留原远程地址）
-     */
-    private String downloadImage(String paperId, String src, Map<String, String> cache)
-    {
-        String cached = cache.get(src);
-        if (cached != null)
-        {
-            return cached;
-        }
-
-        String filename = src.substring(src.lastIndexOf('/') + 1);
-        int qs = filename.indexOf('?');
-        if (qs >= 0)
-        {
-            filename = filename.substring(0, qs);
-        }
-        filename = filename.replaceAll("[^A-Za-z0-9._-]", "");
-        if (filename.isEmpty())
-        {
-            filename = "img";
-        }
-
-        try
-        {
-            Connection.Response resp = Jsoup.connect("https:" + src)
-                    .userAgent(UA).referrer(BASE_URL + "/")
-                    .ignoreContentType(true).timeout(20000).execute();
-            byte[] bytes = resp.bodyAsBytes();
-            // TeX 公式图等无后缀资源，按响应 Content-Type 补后缀
-            if (!hasImageExt(filename))
-            {
-                filename = filename + "." + extFromContentType(resp.contentType());
-            }
-
-            File dir = new File(RuoYiConfig.getProfile(), IMG_DIR + File.separator + paperId);
-            if (!dir.exists() && !dir.mkdirs())
-            {
-                log.warn("[真题爬取] 图片目录创建失败：{}", dir.getAbsolutePath());
-                return null;
-            }
-            File file = new File(dir, filename);
-            Files.write(file.toPath(), bytes);
-
-            String local = "/profile/" + IMG_DIR + "/" + paperId + "/" + filename;
-            cache.put(src, local);
-            return local;
-        }
-        catch (Exception e)
-        {
-            log.warn("[真题爬取] 图片下载失败 {}：{}", src, e.getMessage());
-            return null;
-        }
-    }
-
-    private boolean hasImageExt(String name)
-    {
-        String n = name.toLowerCase();
-        return n.endsWith(".png") || n.endsWith(".jpg") || n.endsWith(".jpeg")
-                || n.endsWith(".gif") || n.endsWith(".svg") || n.endsWith(".webp");
-    }
-
-    private String extFromContentType(String contentType)
-    {
-        if (contentType == null)
-        {
-            return "png";
-        }
-        String c = contentType.toLowerCase();
-        if (c.contains("jpeg") || c.contains("jpg"))
-        {
-            return "jpg";
-        }
-        if (c.contains("gif"))
-        {
-            return "gif";
-        }
-        if (c.contains("svg"))
-        {
-            return "svg";
-        }
-        if (c.contains("webp"))
-        {
-            return "webp";
-        }
-        return "png";
-    }
-
-    /**
      * 把 subtitle 文本映射到模块。注意：2026 起部分省考新增「政治理论」小节。
+     *
+     * subtitle 是「小节名。说明文字」的整段，而说明文字里可能含有别的模块关键词 ——
+     * 例如「六、资料分析。所给出的图、表、文字或综合性资料均有若干个问题要你回答。
+     * 你应根据资料提供的信息进行分析、比较、计算和判断处理。」里就含「判断」二字。
+     * 因此必须先截到第一个「。」只取小节名，否则资料分析会被「判断」分支提前截胡。
      */
     private String mapModule(String text)
     {
-        if (text.contains("常识"))
+        String name = text;
+        int dot = name.indexOf('。');
+        if (dot > 0)
+        {
+            name = name.substring(0, dot);
+        }
+        if (name.contains("常识"))
         {
             return "常识";
         }
-        if (text.contains("言语"))
+        if (name.contains("言语"))
         {
             return "言语";
         }
-        if (text.contains("数量"))
+        if (name.contains("数量"))
         {
             return "数量";
         }
-        if (text.contains("判断") || text.contains("推理"))
+        if (name.contains("判断") || name.contains("推理"))
         {
             return "判断";
         }
-        if (text.contains("资料"))
+        if (name.contains("资料"))
         {
             return "资料";
         }
-        if (text.contains("政治") || text.contains("理论"))
+        if (name.contains("政治") || name.contains("理论"))
         {
             return "政治";
         }
         return "常识";
-    }
-
-    private Integer parseYearInt(String title)
-    {
-        Matcher m = Pattern.compile("(20\\d{2})").matcher(title);
-        return m.find() ? Integer.valueOf(m.group(1)) : 0;
-    }
-
-    private String extractYear(String title)
-    {
-        int y = parseYearInt(title);
-        return y > 0 ? String.valueOf(y) : "";
-    }
-
-    private String httpGetWithRetry(String url, int retries) throws IOException
-    {
-        IOException last = null;
-        for (int i = 0; i <= retries; i++)
-        {
-            try
-            {
-                return Jsoup.connect(url)
-                        .userAgent(UA).referrer(BASE_URL + "/")
-                        .ignoreContentType(true).timeout(20000).maxBodySize(0)
-                        .execute().body();
-            }
-            catch (IOException e)
-            {
-                last = e;
-                if (i < retries)
-                {
-                    sleep(1000L * (i + 1));
-                }
-            }
-        }
-        throw last;
-    }
-
-    private void sleep(long ms)
-    {
-        try
-        {
-            Thread.sleep(ms);
-        }
-        catch (InterruptedException e)
-        {
-            Thread.currentThread().interrupt();
-        }
-    }
-
-    /** 卷元信息 */
-    private static class PaperMeta
-    {
-        String id;
-        String title;
-
-        PaperMeta(String id, String title)
-        {
-            this.id = id;
-            this.title = title;
-        }
     }
 
     /** 解析后的整卷内容 */

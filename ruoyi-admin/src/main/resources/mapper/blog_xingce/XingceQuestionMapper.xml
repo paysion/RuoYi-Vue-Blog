@@ -31,6 +31,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="answer != null and answer != ''"> and answer = #{answer}</if>
             <if test="source != null and source != ''"> and source like concat('%', #{source}, '%')</if>
         </where>
+        <!-- 必须显式排序：PageHelper 物理分页下无 order by 时行序不保证稳定，
+             同一题可能既出现在第 1 页又出现在第 2 页（按模块刷题的跨页取题依赖此顺序） -->
+        order by id asc
+    </select>
+
+    <select id="selectDistinctModules" resultType="java.lang.String">
+        select module from blog_xingce_question group by module order by min(id) asc
     </select>
 
     <select id="selectXingceQuestionById" parameterType="Long" resultMap="XingceQuestionResult">

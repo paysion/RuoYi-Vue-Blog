@@ -45,6 +45,17 @@ public class XingceQuestionServiceImpl implements IXingceQuestionService
     }
 
     /**
+     * 查询题库中实际存在的模块列表
+     *
+     * @return 模块名集合
+     */
+    @Override
+    public List<String> selectDistinctModules()
+    {
+        return xingceQuestionMapper.selectDistinctModules();
+    }
+
+    /**
      * 新增行测题目
      *
      * @param xingceQuestion 行测题目

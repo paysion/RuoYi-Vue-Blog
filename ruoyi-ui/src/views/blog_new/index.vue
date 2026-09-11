@@ -20,6 +20,9 @@
               <div class="dropdown-item" @click="handleGongkaoClick('shenlun')">
                 <i class="el-icon-edit-outline"></i> 申论
               </div>
+              <div class="dropdown-item" @click="$router.push('/blog/workbench')">
+                <i class="el-icon-s-grid"></i> 工作台
+              </div>
             </div>
           </div>
           <div class="nav-item"><i class="el-icon-chat-line-square"></i> 生活 </div>
@@ -35,6 +38,9 @@
               </div>
               <div class="dropdown-item" @click="handleNotesClick">
                 <i class="el-icon-notebook-2"></i> 时评笔记
+              </div>
+              <div class="dropdown-item" @click="handleZhentiClick">
+                <i class="el-icon-collection"></i> 往年真题
               </div>
             </div>
           </div>
@@ -81,15 +87,19 @@ export default {
     onHero() {
       return this.$route.name === 'BlogHome'
     },
-    // 人民时评详情页：整条顶栏（含 logo）隐藏，沉浸式阅读
+    // 人民时评详情页 / 真题阅读页：整条顶栏（含 logo）隐藏，沉浸式阅读
     hideNavbar() {
-      return this.$route.name === 'RenMinArticle'
+      return this.$route.name === 'RenMinArticle' || this.$route.name === 'ShenlunZhentiDetail'
     },
     // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
     menuActive() {
       const p = this.$route.path
       if (p.startsWith('/blog/gongkao')) return 'gongkao'
+      // 工作台归入「公考」高亮
+      if (p.startsWith('/blog/workbench')) return 'gongkao'
       if (p.startsWith('/blog/renmin')) return 'shenlun'
+      // 往年真题归入「申论」高亮
+      if (p.startsWith('/blog/shenlun')) return 'shenlun'
       if (p.startsWith('/blog/profile')) return 'profile'
       return ''
     }
@@ -122,6 +132,11 @@ export default {
     // 跳转人民时评「时评笔记」
     handleNotesClick() {
       this.$router.push('/blog/renmin/notes')
+    },
+
+    // 跳转申论「往年真题」
+    handleZhentiClick() {
+      this.$router.push('/blog/shenlun/zhenti')
     },
 
     // 跳转个人主页（未登录则引导登录）

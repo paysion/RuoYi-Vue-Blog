@@ -5,6 +5,7 @@ import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleMarker;
 import com.ruoyi.blog_people_daily.domain.vo.MarkerNoteVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 人民时评正文标记 数据层
@@ -14,8 +15,8 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface BlogPeopleMarkerMapper
 {
-    /** 查询某用户对某文章的标记列表（按偏移排序） */
-    public List<BlogPeopleMarker> selectMarkerList(Long articleId, Long userId);
+    /** 查询某用户对某模块某文章的标记列表（按偏移排序） */
+    public List<BlogPeopleMarker> selectMarkerList(@Param("module") String module, @Param("articleId") Long articleId, @Param("userId") Long userId);
 
     /** 新增标记（自增主键回写 id） */
     public int insertMarker(BlogPeopleMarker marker);

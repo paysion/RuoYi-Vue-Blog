@@ -1,5 +1,6 @@
 package com.ruoyi.blog_xingce.mapper;
 
+import java.util.Date;
 import java.util.List;
 import com.ruoyi.blog_xingce.domain.XingceWrongBook;
 import org.apache.ibatis.annotations.Mapper;
@@ -38,6 +39,20 @@ public interface XingceWrongBookMapper
      * @return 错题本记录
      */
     public XingceWrongBook selectByQuestionAndUser(@Param("questionId") Long questionId, @Param("userId") Long userId);
+
+    /**
+     * 收录错题：不存在则插入，已存在则错误次数 +1、状态回到「错题中」、刷新最近错题时间
+     * 依赖唯一键 uk_question_user(question_id, user_id) 做原子 upsert，
+     * 避免 select-then-update 在并发下丢失 wrong_count 计数
+     *
+     * @param questionId 题目ID
+     * @param userId 用户ID
+     * @param lastWrongTime 本次答错时间
+     * @return 结果
+     */
+    public int insertOrIncrementWrongBook(@Param("questionId") Long questionId,
+                                          @Param("userId") Long userId,
+                                          @Param("lastWrongTime") Date lastWrongTime);
 
     /**
      * 新增行测错题本

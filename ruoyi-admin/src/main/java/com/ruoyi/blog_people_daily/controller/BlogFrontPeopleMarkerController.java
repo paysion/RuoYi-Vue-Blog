@@ -35,7 +35,7 @@ public class BlogFrontPeopleMarkerController extends BaseController
     @GetMapping("/list/{articleId}")
     public AjaxResult list(@PathVariable Long articleId)
     {
-        List<BlogPeopleMarker> list = markerService.selectMarkerList(articleId, SecurityUtils.getUserId());
+        List<BlogPeopleMarker> list = markerService.selectMarkerList("renmin", articleId, SecurityUtils.getUserId());
         return success(list);
     }
 

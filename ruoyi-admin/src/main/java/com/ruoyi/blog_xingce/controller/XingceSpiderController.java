@@ -11,7 +11,7 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.blog_xingce.spider.GkzhentiSpider;
 
 /**
- * 行测真题爬取 前台接口（工作台私密，需登录）
+ * 行测真题爬取 触发接口（工作台私密，需登录；逐题入库题库表）
  *
  * @author ruoyi
  * @date 2026-09-08
@@ -24,15 +24,18 @@ public class XingceSpiderController extends BaseController
     private GkzhentiSpider spider;
 
     /**
-     * 手动触发一次爬取（后台异步执行，结果写入日志与题库表）
+     * 手动触发一次行测爬取（后台异步执行，结果写入日志与题库表）
+     *
+     * 注意：本端点会触发数百条写入 + 图片下载，必须保留鉴权。
+     * /blog/** 在 SecurityConfig 中是 permitAll，方法级注解是唯一门禁；
+     * application.yml 的 admin.allowed-ips 只作用于登录流程，不是全局拦截器。
      */
-    // @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/crawl")
-    public AjaxResult crawl(@RequestParam(defaultValue = "行测") String cls,
-                            @RequestParam(defaultValue = "江西") String province,
+    public AjaxResult crawl(@RequestParam(defaultValue = "江西") String province,
                             @RequestParam(defaultValue = "3") int years)
     {
-        spider.crawlAsync(cls, province, years);
+        spider.crawlAsync(province, years);
         return success("爬取任务已启动（后台执行，完成后查看日志 / 题库表）");
     }
 }

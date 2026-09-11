@@ -21,20 +21,24 @@ public class BlogPeopleMarkerServiceImpl implements IBlogPeopleMarkerService
     private BlogPeopleMarkerMapper markerMapper;
 
     /**
-     * 查询某用户对某文章的标记列表
+     * 查询某用户对某模块某文章的标记列表
      */
     @Override
-    public List<BlogPeopleMarker> selectMarkerList(Long articleId, Long userId)
+    public List<BlogPeopleMarker> selectMarkerList(String module, Long articleId, Long userId)
     {
-        return markerMapper.selectMarkerList(articleId, userId);
+        return markerMapper.selectMarkerList(module, articleId, userId);
     }
 
     /**
-     * 新增标记
+     * 新增标记（module 为空时兜底为人民时评）
      */
     @Override
     public int insertMarker(BlogPeopleMarker marker)
     {
+        if (marker.getModule() == null || marker.getModule().isEmpty())
+        {
+            marker.setModule("renmin");
+        }
         marker.setCreateTime(DateUtils.getNowDate());
         return markerMapper.insertMarker(marker);
     }

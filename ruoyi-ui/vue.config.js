@@ -46,6 +46,13 @@ module.exports = {
       '^/v3/api-docs/(.*)': {
         target: baseUrl,
         changeOrigin: true
+      },
+      // 上传文件（行测资料分析材料配图等）：后端 ResourcesConfig 把 /profile/** 映射到本地磁盘。
+      // 页面里的 <img src="/profile/..."> 由浏览器直接发起，不经过 axios、不带 VUE_APP_BASE_API 前缀，
+      // 所以必须单独代理；不能加 pathRewrite 去掉 /profile，后端就是按该前缀注册的。
+      '^/profile/(.*)': {
+        target: baseUrl,
+        changeOrigin: true
       }
     },
     disableHostCheck: true

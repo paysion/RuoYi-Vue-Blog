@@ -38,6 +38,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where question_id = #{questionId} and user_id = #{userId}
     </select>
 
+    <!-- 错题收录：靠 uk_question_user 唯一键做原子 upsert。
+         status 置 '0' 表示答错的题重新回到「错题中」（已标记掌握的题再次答错会自动复活） -->
+    <insert id="insertOrIncrementWrongBook">
+        insert into blog_xingce_wrong_book
+            (question_id, user_id, status, wrong_count, last_wrong_time, create_time)
+        values
+            (#{questionId}, #{userId}, '0', 1, #{lastWrongTime}, #{lastWrongTime})
+        on duplicate key update
+            wrong_count     = wrong_count + 1,
+            last_wrong_time = values(last_wrong_time),
+            status          = '0'
+    </insert>
+
     <insert id="insertXingceWrongBook" parameterType="XingceWrongBook" useGeneratedKeys="true" keyProperty="id">
         insert into blog_xingce_wrong_book
         <trim prefix="(" suffix=")" suffixOverrides=",">

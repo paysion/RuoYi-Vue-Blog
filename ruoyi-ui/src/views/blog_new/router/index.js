@@ -49,6 +49,13 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/GongKao.vue'),
         meta: { title: '公考', roles: ['common'] }
       },
+      // 公考工作台（题库 / 刷题 / 判分），与旧版 /blog/gongkao/:type 并存互不影响
+      {
+        path: 'workbench',
+        name: 'BlogWorkbench',
+        component: () => import('@/views/blog_new/views/Workbench.vue'),
+        meta: { title: '公考工作台', roles: ['common'] }
+      },
       {
         path: 'article/:id',
         name: 'BlogArticle',
@@ -74,6 +81,20 @@ const blogNewRouter = [
         hidden: true,
         component: () => import('@/views/blog_new/views/RenMinArticle.vue'),
         meta: { title: '人民时评', roles: ['common'] }
+      },
+      // 申论 · 往年真题（列表 + 三栏阅读）
+      {
+        path: 'shenlun/zhenti',
+        name: 'ShenlunZhenti',
+        component: () => import('@/views/blog_new/views/ShenlunZhenti.vue'),
+        meta: { title: '往年真题', roles: ['common'] }
+      },
+      {
+        path: 'shenlun/zhenti/:id',
+        name: 'ShenlunZhentiDetail',
+        hidden: true,
+        component: () => import('@/views/blog_new/views/ShenlunZhentiDetail.vue'),
+        meta: { title: '真题阅读', roles: ['common'] }
       },
     ]
   },

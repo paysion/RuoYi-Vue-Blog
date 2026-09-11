@@ -21,20 +21,24 @@ public class BlogPeopleAnnotationServiceImpl implements IBlogPeopleAnnotationSer
     private BlogPeopleAnnotationMapper annotationMapper;
 
     /**
-     * 查询某用户对某文章的批注列表
+     * 查询某用户对某模块某文章的批注列表
      */
     @Override
-    public List<BlogPeopleAnnotation> selectAnnotationList(Long articleId, Long userId)
+    public List<BlogPeopleAnnotation> selectAnnotationList(String module, Long articleId, Long userId)
     {
-        return annotationMapper.selectAnnotationList(articleId, userId);
+        return annotationMapper.selectAnnotationList(module, articleId, userId);
     }
 
     /**
-     * 新增批注
+     * 新增批注（module 为空时兜底为人民时评）
      */
     @Override
     public int insertAnnotation(BlogPeopleAnnotation annotation)
     {
+        if (annotation.getModule() == null || annotation.getModule().isEmpty())
+        {
+            annotation.setModule("renmin");
+        }
         annotation.setCreateTime(DateUtils.getNowDate());
         return annotationMapper.insertAnnotation(annotation);
     }

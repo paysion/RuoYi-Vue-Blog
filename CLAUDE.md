@@ -231,7 +231,7 @@ public interface SysDeptMapper {
 
 ## MCP 工具使用
 - MySQL MCP：设计阶段查表结构、跑 EXPLAIN 验证索引；不要用它直接改生产库
-- 墨刀 MCP：仅设计阶段、仅新页面、仅用户未提供设计稿时
+- gh cli：用于搜索/发现 GitHub 开源项目，只有当需要搜索的时候。
 
 ## 禁止事项
 - 不要在不了解现有表结构时凭空写 SQL

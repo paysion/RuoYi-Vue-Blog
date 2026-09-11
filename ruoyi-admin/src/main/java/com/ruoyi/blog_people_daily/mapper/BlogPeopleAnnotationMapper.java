@@ -5,6 +5,7 @@ import java.util.List;
 import com.ruoyi.blog_people_daily.domain.BlogPeopleAnnotation;
 import com.ruoyi.blog_people_daily.domain.vo.AnnotationNoteVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 
 /**
@@ -15,8 +16,8 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface BlogPeopleAnnotationMapper
 {
-    /** 查询某用户对某文章的批注列表（按 sort_order） */
-    public List<BlogPeopleAnnotation> selectAnnotationList(Long articleId, Long userId);
+    /** 查询某用户对某模块某文章的批注列表（按 sort_order） */
+    public List<BlogPeopleAnnotation> selectAnnotationList(@Param("module") String module, @Param("articleId") Long articleId, @Param("userId") Long userId);
 
     /** 新增批注（自增主键回写 id） */
     public int insertAnnotation(BlogPeopleAnnotation annotation);

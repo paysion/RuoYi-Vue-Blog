@@ -50,6 +50,17 @@ public class XingceQuestionController extends BaseController
     }
 
     /**
+     * 题库实际存在的模块列表（供工作台筛选 chips 使用）
+     * 与 {id} 同级，Spring 优先精确匹配字面量段，不会被 /{id} 吃掉
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/modules")
+    public AjaxResult modules()
+    {
+        return success(xingceQuestionService.selectDistinctModules());
+    }
+
+    /**
      * 行测题目详情
      */
     @PreAuthorize("isAuthenticated()")

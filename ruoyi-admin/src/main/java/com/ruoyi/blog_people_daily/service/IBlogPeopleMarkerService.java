@@ -11,8 +11,8 @@ import com.ruoyi.blog_people_daily.domain.vo.MarkerNoteVO;
  */
 public interface IBlogPeopleMarkerService
 {
-    /** 查询某用户对某文章的标记列表 */
-    public List<BlogPeopleMarker> selectMarkerList(Long articleId, Long userId);
+    /** 查询某用户对某模块某文章的标记列表（module：renmin人民时评 / shenlun_paper申论真题） */
+    public List<BlogPeopleMarker> selectMarkerList(String module, Long articleId, Long userId);
 
     /** 新增标记 */
     public int insertMarker(BlogPeopleMarker marker);

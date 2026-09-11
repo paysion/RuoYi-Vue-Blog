@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_shenlun.mapper.ShenlunPaperMapper">
+
+    <resultMap type="ShenlunPaper" id="ShenlunPaperResult">
+        <result property="id"          column="id"           />
+        <result property="title"       column="title"        />
+        <result property="year"        column="year"         />
+        <result property="province"    column="province"     />
+        <result property="source"      column="source"       />
+        <result property="contentHtml"  column="content_html"  />
+        <result property="materialHtml" column="material_html" />
+        <result property="questionHtml" column="question_html" />
+        <result property="answerHtml"   column="answer_html"   />
+        <result property="createTime"  column="create_time"  />
+    </resultMap>
+
+    <!-- 列表查询字段：不含 content_html/answer_html 大字段，避免列表接口传输整卷内容 -->
+    <sql id="selectShenlunPaperVo">
+        select id, title, year, province, source, create_time from blog_shenlun_paper
+    </sql>
+
+    <!-- 查询申论真题卷列表（可按地区/年份过滤） -->
+    <select id="selectShenlunPaperList" parameterType="ShenlunPaper" resultMap="ShenlunPaperResult">
+        <include refid="selectShenlunPaperVo"/>
+        <where>
+            <if test="province != null and province != ''"> and province = #{province}</if>
+            <if test="year != null and year != ''"> and year = #{year}</if>
+        </where>
+        order by year desc, id desc
+    </select>
+
+    <!-- 查询申论真题卷详情（含整卷 HTML、清洗切分字段与参考答案） -->
+    <select id="selectShenlunPaperById" parameterType="Long" resultMap="ShenlunPaperResult">
+        select id, title, year, province, source, content_html, material_html, question_html, answer_html, create_time
+        from blog_shenlun_paper
+        where id = #{id}
+    </select>
+
+    <!-- 根据源站卷ID查询（爬虫幂等去重） -->
+    <select id="selectShenlunPaperBySource" parameterType="String" resultMap="ShenlunPaperResult">
+        select id, title, year, province, source, content_html, material_html, question_html, answer_html, create_time
+        from blog_shenlun_paper
+        where source = #{source} limit 1
+    </select>
+
+    <!-- 新增申论真题卷（爬虫落库） -->
+    <insert id="insertShenlunPaper" parameterType="ShenlunPaper" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_shenlun_paper
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">title,</if>
+            <if test="year != null and year != ''">year,</if>
+            <if test="province != null and province != ''">province,</if>
+            <if test="source != null and source != ''">source,</if>
+            <if test="contentHtml != null">content_html,</if>
+            <if test="materialHtml != null">material_html,</if>
+            <if test="questionHtml != null">question_html,</if>
+            <if test="answerHtml != null">answer_html,</if>
+            <if test="createTime != null">create_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="year != null and year != ''">#{year},</if>
+            <if test="province != null and province != ''">#{province},</if>
+            <if test="source != null and source != ''">#{source},</if>
+            <if test="contentHtml != null">#{contentHtml},</if>
+            <if test="materialHtml != null">#{materialHtml},</if>
+            <if test="questionHtml != null">#{questionHtml},</if>
+            <if test="answerHtml != null">#{answerHtml},</if>
+            <if test="createTime != null">#{createTime},</if>
+        </trim>
+    </insert>
+
+    <!-- 更新整卷清洗切分结果（材料/作答要求回填，reclean 用） -->
+    <update id="updateSplitContent" parameterType="ShenlunPaper">
+        update blog_shenlun_paper
+        set material_html = #{materialHtml},
+            question_html = #{questionHtml}
+        where id = #{id}
+    </update>
+
+</mapper>

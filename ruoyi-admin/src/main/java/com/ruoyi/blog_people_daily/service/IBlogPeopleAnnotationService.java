@@ -11,8 +11,8 @@ import com.ruoyi.blog_people_daily.domain.vo.AnnotationNoteVO;
  */
 public interface IBlogPeopleAnnotationService
 {
-    /** 查询某用户对某文章的批注列表 */
-    public List<BlogPeopleAnnotation> selectAnnotationList(Long articleId, Long userId);
+    /** 查询某用户对某模块某文章的批注列表（module：renmin人民时评 / shenlun_paper申论真题） */
+    public List<BlogPeopleAnnotation> selectAnnotationList(String module, Long articleId, Long userId);
 
     /** 新增批注 */
     public int insertAnnotation(BlogPeopleAnnotation annotation);

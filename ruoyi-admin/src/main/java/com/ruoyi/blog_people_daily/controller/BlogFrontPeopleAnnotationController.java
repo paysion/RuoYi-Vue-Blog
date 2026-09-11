@@ -36,7 +36,7 @@ public class BlogFrontPeopleAnnotationController extends BaseController
     @GetMapping("/list/{articleId}")
     public AjaxResult list(@PathVariable Long articleId)
     {
-        List<BlogPeopleAnnotation> list = annotationService.selectAnnotationList(articleId, SecurityUtils.getUserId());
+        List<BlogPeopleAnnotation> list = annotationService.selectAnnotationList("renmin", articleId, SecurityUtils.getUserId());
         return success(list);
     }
 

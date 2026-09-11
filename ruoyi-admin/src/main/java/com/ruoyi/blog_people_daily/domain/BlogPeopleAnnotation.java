@@ -28,6 +28,9 @@ public class BlogPeopleAnnotation extends BaseEntity
     /** 用户ID（关联sys_user.user_id） */
     private Long userId;
 
+    /** 所属模块（renmin人民时评 shenlun_paper申论真题） */
+    private String module;
+
     /** 语义标签（point/issue/evidence/reason/meaning/quote） */
     private String tag;
 

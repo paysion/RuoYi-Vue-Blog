@@ -6,6 +6,7 @@
         <result property="id"         column="id"          />
         <result property="articleId"  column="article_id"  />
         <result property="userId"     column="user_id"     />
+        <result property="module"     column="module"      />
         <result property="tag"        column="tag"         />
         <result property="content"    column="content"     />
         <result property="sortOrder"  column="sort_order"  />
@@ -13,18 +14,18 @@
         <result property="updateTime" column="update_time" />
     </resultMap>
 
-    <!-- 查询批注列表（按 sort_order） -->
+    <!-- 查询批注列表（按模块过滤，sort_order 排序） -->
     <select id="selectAnnotationList" resultMap="BlogPeopleAnnotationResult">
-        select id, article_id, user_id, tag, content, sort_order, create_time, update_time
+        select id, article_id, user_id, module, tag, content, sort_order, create_time, update_time
         from blog_people_annotation
-        where article_id = #{articleId} and user_id = #{userId}
+        where module = #{module} and article_id = #{articleId} and user_id = #{userId}
         order by sort_order, id
     </select>
 
     <!-- 新增批注 -->
     <insert id="insertAnnotation" parameterType="BlogPeopleAnnotation" useGeneratedKeys="true" keyProperty="id">
-        insert into blog_people_annotation (article_id, user_id, tag, content, sort_order, create_time)
-        values (#{articleId}, #{userId}, #{tag}, #{content}, #{sortOrder}, #{createTime})
+        insert into blog_people_annotation (article_id, user_id, module, tag, content, sort_order, create_time)
+        values (#{articleId}, #{userId}, #{module}, #{tag}, #{content}, #{sortOrder}, #{createTime})
     </insert>
 
     <!-- 更新批注（校验归属） -->
@@ -62,13 +63,13 @@
         <result property="createTime"   column="create_time"  />
     </resultMap>
 
-    <!-- 查询当前用户全部批注（join 文章标题/发布时间，供我的笔记汇总） -->
+    <!-- 查询当前用户全部批注（join 文章标题/发布时间，供我的笔记汇总；仅人民时评模块） -->
     <select id="selectAnnotationSummary" resultMap="AnnotationNoteResult">
         select a.id, a.article_id, d.title as article_title, d.publish_time,
                a.tag, a.content, a.create_time
         from blog_people_annotation a
         join blog_people_daily d on d.id = a.article_id
-        where a.user_id = #{userId}
+        where a.user_id = #{userId} and a.module = 'renmin'
         order by d.publish_time desc, a.sort_order, a.id
     </select>
 
