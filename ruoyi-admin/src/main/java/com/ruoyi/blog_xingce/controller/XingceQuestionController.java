@@ -17,6 +17,7 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.blog_xingce.domain.XingceQuestion;
+import com.ruoyi.blog_xingce.service.IXingceModuleService;
 import com.ruoyi.blog_xingce.service.IXingceQuestionService;
 
 /**
@@ -31,6 +32,9 @@ public class XingceQuestionController extends BaseController
 {
     @Autowired
     private IXingceQuestionService xingceQuestionService;
+
+    @Autowired
+    private IXingceModuleService xingceModuleService;
 
     /**
      * 行测题目列表（分页，可按模块/题型/材料过滤）
@@ -50,14 +54,14 @@ public class XingceQuestionController extends BaseController
     }
 
     /**
-     * 题库实际存在的模块列表（供工作台筛选 chips 使用）
+     * 行测模块字典列表（供工作台筛选 chips 使用，按排序号升序）
      * 与 {id} 同级，Spring 优先精确匹配字面量段，不会被 /{id} 吃掉
      */
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/modules")
     public AjaxResult modules()
     {
-        return success(xingceQuestionService.selectDistinctModules());
+        return success(xingceModuleService.selectXingceModuleList());
     }
 
     /**

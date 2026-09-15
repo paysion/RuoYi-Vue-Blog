@@ -3,18 +3,18 @@
     <div class="pane-title">按模块刷题</div>
     <div class="pane-sub">选模块逐题作答 · 提交后服务端判分 · 资料分析先读材料 · 全库按模块混刷（跨卷连续）</div>
 
-    <!-- 模块 chips：数据来自 /question/modules，不硬编码五大枚举 -->
+    <!-- 模块 chips：数据来自模块字典表（/question/modules），不硬编码模块名单 -->
     <div v-loading="modulesLoading" class="chips">
       <div
         v-for="m in modules"
-        :key="m"
+        :key="m.id"
         class="chip-btn"
-        :class="{ active: activeModule === m }"
-        @click="selectModule(m)">{{ m }}</div>
+        :class="{ active: activeModuleId === m.id }"
+        @click="selectModule(m)">{{ m.name }}</div>
     </div>
 
     <!-- 未选模块 -->
-    <el-empty v-if="!activeModule" description="请选择上方模块开始刷题" :image-size="110" />
+    <el-empty v-if="!activeModuleId" description="请选择上方模块开始刷题" :image-size="110" />
 
     <!-- 本模块刷完 -->
     <div v-else-if="finished" class="finish-box">
@@ -79,13 +79,14 @@ import { parseOptions } from '../utils/xingce'
 export default {
   name: 'PracticePanel',
   props: {
-    // 模块名列表，由 Workbench.vue 加载后透传，避免本面板重复请求
+    // 模块字典列表（[{id, name, sort}]），由 Workbench.vue 加载后透传，避免本面板重复请求
     modules: { type: Array, default: () => [] },
     modulesLoading: { type: Boolean, default: false }
   },
   data() {
     return {
-      activeModule: '',
+      activeModuleId: null,
+      activeModuleName: '',
       // 滑动窗口：内存里最多保留「已翻过的页」，单模块最大 165 题 → 最多 9 次请求
       pageNum: 0,
       pageSize: 20,
@@ -127,7 +128,7 @@ export default {
       return this.materialCache[q.materialId] || null
     },
     progressText() {
-      return `${this.activeModule} · 第 ${this.index + 1} / ${this.total} 题`
+      return `${this.activeModuleName} · 第 ${this.index + 1} / ${this.total} 题`
     }
   },
   watch: {
@@ -142,10 +143,11 @@ export default {
   methods: {
     // 选模块开刷；重复点当前模块不重置（避免误触丢进度）
     selectModule(m) {
-      if (this.activeModule === m) {
+      if (this.activeModuleId === m.id) {
         return
       }
-      this.activeModule = m
+      this.activeModuleId = m.id
+      this.activeModuleName = m.name
       this.reset()
       this.fetchPage(1)
     },
@@ -183,7 +185,7 @@ export default {
       return listQuestion({
         pageNum: p,
         pageSize: this.pageSize,
-        module: this.activeModule
+        moduleId: this.activeModuleId
       })
         .then(res => {
           if (res.code !== 0 && res.code !== 200) {

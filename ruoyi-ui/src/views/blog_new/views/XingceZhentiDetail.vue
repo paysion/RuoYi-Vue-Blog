@@ -45,7 +45,7 @@
 
                 <div class="q-head">
                   <span class="q-no">{{ q.seq != null ? '第 ' + q.seq + ' 题' : '第 ' + (idx + 1) + ' 题' }}</span>
-                  <span v-if="q.module" class="q-module">{{ q.module }}</span>
+                  <span v-if="q.moduleName" class="q-module">{{ q.moduleName }}</span>
                 </div>
 
                 <div class="q-stem" v-html="q.stemHtml"></div>
@@ -233,12 +233,12 @@ export default {
         }
       })
     },
-    // 模块导航（左栏 + 底部抽屉共用）：由 questions 按首次出现顺序聚合（module 兜底「常识」）
+    // 模块导航（左栏 + 底部抽屉共用）：由 questions 按首次出现顺序聚合（moduleName 兜底「常识」）
     moduleNav() {
       const order = []
       const count = {}
       for (const q of this.questions) {
-        const m = q.module || '常识'
+        const m = q.moduleName || '常识'
         if (!(m in count)) { count[m] = 0; order.push(m) }
         count[m]++
       }
@@ -248,7 +248,7 @@ export default {
     moduleFirstId() {
       const map = {}
       for (const q of this.questions) {
-        const m = q.module || '常识'
+        const m = q.moduleName || '常识'
         if (!(m in map)) map[m] = q.id
       }
       return map
@@ -695,7 +695,7 @@ export default {
   gap: 10px;
   padding: 10px 14px;
   border-radius: 8px;
-  background: rgba(52, 168, 83, 0.08);
+  background: rgba(79, 110, 242, 0.08);
 }
 
 .a-label {
@@ -704,14 +704,14 @@ export default {
   font-weight: 600;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(52, 168, 83, 0.16);
-  color: #2f9e52;
+  background: rgba(79, 110, 242, 0.12);
+  color: #4f6ef2;
 }
 
 .a-value {
   font-size: 15px;
   font-weight: 600;
-  color: #2f9e52;
+  color: #4f6ef2;
 }
 
 .q-analysis {

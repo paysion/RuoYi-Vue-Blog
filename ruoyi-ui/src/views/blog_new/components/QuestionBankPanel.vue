@@ -3,15 +3,15 @@
     <div class="pane-title">题库管理</div>
     <div class="pane-sub">只读浏览 · 按模块 / 来源卷筛选 · 点开看题干、选项与答案</div>
 
-    <!-- 模块 chips：数据来自 /question/modules，不硬编码五大枚举（政治等新模块会自动出现） -->
+    <!-- 模块 chips：数据来自模块字典表（/question/modules），不硬编码模块名单 -->
     <div v-loading="modulesLoading" class="chips">
-      <div class="chip-btn" :class="{ active: activeModule === '' }" @click="onModuleChip('')">全部</div>
+      <div class="chip-btn" :class="{ active: activeModuleId === null }" @click="onModuleChip(null)">全部</div>
       <div
         v-for="m in modules"
-        :key="m"
+        :key="m.id"
         class="chip-btn"
-        :class="{ active: activeModule === m }"
-        @click="onModuleChip(m)">{{ m }}</div>
+        :class="{ active: activeModuleId === m.id }"
+        @click="onModuleChip(m.id)">{{ m.name }}</div>
     </div>
 
     <!-- 来源卷 chips -->
@@ -43,7 +43,7 @@
           <tr v-for="row in list" :key="row.id">
             <!-- stem 是 HTML，表格里必须先剥标签，否则显示字面量 <p> -->
             <td class="col-stem" :title="stemPreview(row)">{{ stemPreview(row) }}</td>
-            <td><span class="tag" :class="moduleTagClass(modules, row.module)">{{ row.module }}</span></td>
+            <td><span class="tag" :class="moduleTagClass(row.moduleName)">{{ row.moduleName }}</span></td>
             <td class="col-type">{{ questionTypeText(row.questionType) }}</td>
             <td class="col-answer">{{ row.answer || '—' }}</td>
             <td class="col-source" :title="row.source">{{ row.source || '—' }}</td>
@@ -73,7 +73,7 @@
     <el-dialog title="题目详情" :visible.sync="detailVisible" width="680px" append-to-body>
       <div v-if="detail" class="detail-box">
         <div class="detail-origin">
-          <span class="tag" :class="moduleTagClass(modules, detail.module)">{{ detail.module }}</span>
+          <span class="tag" :class="moduleTagClass(detail.moduleName)">{{ detail.moduleName }}</span>
           <span class="detail-type">{{ questionTypeText(detail.questionType) }}</span>
           <span v-if="detail.source" class="detail-src" :title="detail.source">{{ detail.source }}</span>
         </div>
@@ -103,14 +103,14 @@ import { stripHtml, parseOptions, moduleTagClass, questionTypeText } from '../ut
 export default {
   name: 'QuestionBankPanel',
   props: {
-    // 模块名列表，由 Workbench.vue 加载后透传，避免本面板重复请求
+    // 模块字典列表（[{id, name, sort}]），由 Workbench.vue 加载后透传，避免本面板重复请求
     modules: { type: Array, default: () => [] },
     modulesLoading: { type: Boolean, default: false }
   },
   data() {
     return {
       papers: [],
-      activeModule: '',
+      activeModuleId: null,
       activeSource: '',
       list: [],
       total: 0,
@@ -160,13 +160,13 @@ export default {
         .catch(() => {})
     },
 
-    // 题目列表：module/source 为空串时 XML 的 <if> 不成立，等价于不筛选
+    // 题目列表：moduleId 为 null / source 为空串时（axios 默认不传 null 参数）XML 的 <if> 不成立，等价于不筛选
     loadList() {
       this.loading = true
       listQuestion({
         pageNum: this.queryParams.pageNum,
         pageSize: this.queryParams.pageSize,
-        module: this.activeModule,
+        moduleId: this.activeModuleId,
         source: this.activeSource
       })
         .then(res => {
@@ -181,9 +181,9 @@ export default {
         })
     },
 
-    // 切模块 chip：回到第 1 页
+    // 切模块 chip（null 表示全部）：回到第 1 页
     onModuleChip(m) {
-      this.activeModule = m
+      this.activeModuleId = m
       this.goPage(1)
     },
 

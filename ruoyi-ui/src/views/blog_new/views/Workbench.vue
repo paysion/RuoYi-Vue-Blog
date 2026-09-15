@@ -133,7 +133,7 @@ export default {
       return this.mountedPanes.indexOf(key) >= 0
     },
 
-    // 加载模块列表：页面加载一次，props 透传给两个面板，避免各自重复请求
+    // 加载模块字典列表（[{id, name, sort}]）：页面加载一次，props 透传给两个面板，避免各自重复请求
     loadModules() {
       this.modulesLoading = true
       listModules()

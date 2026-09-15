@@ -16,12 +16,14 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 
 import com.alibaba.fastjson2.JSON;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.blog_xingce.domain.XingceMaterial;
 import com.ruoyi.blog_xingce.domain.XingcePaper;
 import com.ruoyi.blog_xingce.domain.XingcePaperQuestion;
 import com.ruoyi.blog_xingce.domain.XingceQuestion;
 import com.ruoyi.blog_xingce.mapper.XingcePaperQuestionMapper;
 import com.ruoyi.blog_xingce.service.IXingceMaterialService;
+import com.ruoyi.blog_xingce.service.IXingceModuleService;
 import com.ruoyi.blog_xingce.service.IXingcePaperService;
 import com.ruoyi.blog_xingce.service.IXingceQuestionService;
 
@@ -49,6 +51,9 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
 
     @Autowired
     private IXingceMaterialService materialService;
+
+    @Autowired
+    private IXingceModuleService moduleService;
 
     @Autowired
     private XingcePaperQuestionMapper paperQuestionMapper;
@@ -149,8 +154,9 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
         // 2. 图片落地 + 改写 src 为本地 /profile 路径
         rewriteImages(doc, meta.id);
 
-        // 3. 解析题目与材料
-        ParsedPaper pp = parsePaper(doc);
+        // 3. 解析题目与材料（模块名称到ID的映射一次取全，避免逐题查库）
+        Map<String, Long> moduleIdMap = moduleService.selectNameIdMap();
+        ParsedPaper pp = parsePaper(doc, moduleIdMap);
         if (pp.questions.isEmpty())
         {
             log.warn("[真题爬取] 卷 {} 未解析到题目，跳过", meta.title);
@@ -220,7 +226,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
      * 解析题目页 div#printcontent：
      *   subtitle（模块）、sub2title（材料边界）、row.left/right（题目）、其余节点归入材料正文
      */
-    private ParsedPaper parsePaper(Document doc)
+    private ParsedPaper parsePaper(Document doc, Map<String, Long> moduleIdMap)
     {
         ParsedPaper pp = new ParsedPaper();
         Element printContent = doc.getElementById("printcontent");
@@ -284,7 +290,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
                 {
                     continue;
                 }
-                XingceQuestion q = buildQuestion(right, currentModule);
+                XingceQuestion q = buildQuestion(right, currentModule, moduleIdMap);
                 ParsedQuestion pq = new ParsedQuestion();
                 pq.question = q;
                 pq.materialIndex = materialIndex;
@@ -313,11 +319,22 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
     /**
      * 从题目的 right 列解析题干（<p>）与选项（col-xs-* 且 A/B/C/D 打头）
      */
-    private XingceQuestion buildQuestion(Element right, String module)
+    private XingceQuestion buildQuestion(Element right, String module, Map<String, Long> moduleIdMap)
     {
         XingceQuestion q = new XingceQuestion();
-        // module 列 not null，未匹配到小节时兜底为「常识」，避免插入报错
-        q.setModule(module == null || module.isEmpty() ? "常识" : module);
+        // 未匹配到小节时兜底为「常识」，与 mapModule 的兜底语义一致
+        String moduleName = module == null || module.isEmpty() ? "常识" : module;
+        Long moduleId = moduleIdMap.get(moduleName);
+        if (moduleId == null)
+        {
+            moduleId = moduleIdMap.get("常识");
+        }
+        if (moduleId == null)
+        {
+            throw new ServiceException("模块字典缺少模块：" + moduleName
+                    + "，请检查 blog_xingce_module 种子数据");
+        }
+        q.setModuleId(moduleId);
 
         StringBuilder stem = new StringBuilder();
         List<String> options = new ArrayList<>();
@@ -340,7 +357,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
 
         q.setStem(stem.toString());
         q.setOptions(JSON.toJSONString(options));
-        q.setQuestionType("资料".equals(module) ? "material" : "single");
+        q.setQuestionType("资料".equals(moduleName) ? "material" : "single");
         return q;
     }
 

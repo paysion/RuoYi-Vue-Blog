@@ -14,7 +14,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <!-- 阅卷联表结果：行测题目 + 卷内题号 + 资料分析材料字段 -->
     <resultMap type="XingceQuestion" id="XingceQuestionWithMaterialResult">
         <result property="id"              column="id"              />
-        <result property="module"          column="module"          />
+        <result property="moduleId"        column="module_id"       />
+        <result property="moduleName"      column="module_name"     />
         <result property="questionType"    column="question_type"   />
         <result property="stem"            column="stem"            />
         <result property="options"         column="options"         />
@@ -86,11 +87,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 按卷联表查询整卷题目（真值题 + 资料分析材料，按卷内题号升序） -->
     <select id="selectQuestionListByPaperId" parameterType="Long" resultMap="XingceQuestionWithMaterialResult">
-        select q.id, q.module, q.question_type, q.stem, q.options, q.answer, q.analysis,
+        select q.id, q.module_id, mm.name as module_name, q.question_type, q.stem, q.options, q.answer, q.analysis,
                q.material_id, q.source, pq.seq,
                m.title as material_title, m.content as material_content
         from blog_xingce_paper_question pq
         left join blog_xingce_question q on q.id = pq.question_id
+        left join blog_xingce_module mm on mm.id = q.module_id
         left join blog_xingce_material m on m.id = q.material_id
         where pq.paper_id = #{paperId}
         order by pq.seq asc

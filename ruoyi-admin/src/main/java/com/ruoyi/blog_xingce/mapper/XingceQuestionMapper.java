@@ -31,14 +31,6 @@ public interface XingceQuestionMapper
     public List<XingceQuestion> selectXingceQuestionList(XingceQuestion xingceQuestion);
 
     /**
-     * 查询题库中实际存在的模块列表（按首次出现顺序）
-     * 供前台工作台的筛选 chips 数据驱动使用，避免硬编码模块枚举
-     *
-     * @return 模块名集合
-     */
-    public List<String> selectDistinctModules();
-
-    /**
      * 新增行测题目
      *
      * @param xingceQuestion 行测题目

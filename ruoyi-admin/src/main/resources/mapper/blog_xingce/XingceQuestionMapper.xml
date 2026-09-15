@@ -6,7 +6,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <resultMap type="XingceQuestion" id="XingceQuestionResult">
         <result property="id"          column="id"          />
-        <result property="module"      column="module"      />
+        <result property="moduleId"    column="module_id"   />
+        <result property="moduleName"  column="module_name" />
         <result property="questionType" column="question_type" />
         <result property="stem"        column="stem"        />
         <result property="options"     column="options"     />
@@ -19,36 +20,34 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectXingceQuestionVo">
-        select id, module, question_type, stem, options, answer, analysis, material_id, source, create_time, update_time from blog_xingce_question
+        select q.id, q.module_id, m.name as module_name, q.question_type, q.stem, q.options, q.answer, q.analysis, q.material_id, q.source, q.create_time, q.update_time
+        from blog_xingce_question q
+        left join blog_xingce_module m on m.id = q.module_id
     </sql>
 
     <select id="selectXingceQuestionList" parameterType="XingceQuestion" resultMap="XingceQuestionResult">
         <include refid="selectXingceQuestionVo"/>
         <where>
-            <if test="module != null and module != ''"> and module = #{module}</if>
-            <if test="questionType != null and questionType != ''"> and question_type = #{questionType}</if>
-            <if test="materialId != null"> and material_id = #{materialId}</if>
-            <if test="answer != null and answer != ''"> and answer = #{answer}</if>
-            <if test="source != null and source != ''"> and source like concat('%', #{source}, '%')</if>
+            <if test="moduleId != null"> and q.module_id = #{moduleId}</if>
+            <if test="questionType != null and questionType != ''"> and q.question_type = #{questionType}</if>
+            <if test="materialId != null"> and q.material_id = #{materialId}</if>
+            <if test="answer != null and answer != ''"> and q.answer = #{answer}</if>
+            <if test="source != null and source != ''"> and q.source like concat('%', #{source}, '%')</if>
         </where>
         <!-- 必须显式排序：PageHelper 物理分页下无 order by 时行序不保证稳定，
              同一题可能既出现在第 1 页又出现在第 2 页（按模块刷题的跨页取题依赖此顺序） -->
         order by id asc
     </select>
 
-    <select id="selectDistinctModules" resultType="java.lang.String">
-        select module from blog_xingce_question group by module order by min(id) asc
-    </select>
-
     <select id="selectXingceQuestionById" parameterType="Long" resultMap="XingceQuestionResult">
         <include refid="selectXingceQuestionVo"/>
-        where id = #{id}
+        where q.id = #{id}
     </select>
 
     <insert id="insertXingceQuestion" parameterType="XingceQuestion" useGeneratedKeys="true" keyProperty="id">
         insert into blog_xingce_question
         <trim prefix="(" suffix=")" suffixOverrides=",">
-            <if test="module != null and module != ''">module,</if>
+            <if test="moduleId != null">module_id,</if>
             <if test="questionType != null and questionType != ''">question_type,</if>
             <if test="stem != null">stem,</if>
             <if test="options != null">options,</if>
@@ -60,7 +59,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="updateTime != null">update_time,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
-            <if test="module != null and module != ''">#{module},</if>
+            <if test="moduleId != null">#{moduleId},</if>
             <if test="questionType != null and questionType != ''">#{questionType},</if>
             <if test="stem != null">#{stem},</if>
             <if test="options != null">#{options},</if>
@@ -76,7 +75,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="updateXingceQuestion" parameterType="XingceQuestion">
         update blog_xingce_question
         <trim prefix="SET" suffixOverrides=",">
-            <if test="module != null and module != ''">module = #{module},</if>
+            <if test="moduleId != null">module_id = #{moduleId},</if>
             <if test="questionType != null and questionType != ''">question_type = #{questionType},</if>
             <if test="stem != null">stem = #{stem},</if>
             <if test="options != null">options = #{options},</if>

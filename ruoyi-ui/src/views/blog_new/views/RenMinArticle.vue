@@ -509,7 +509,6 @@ export default {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  padding: 38px 48px 0;
   background: rgba(251, 248, 239, 0.985);
   border: 1px solid rgba(121, 101, 70, 0.14);
   border-radius: 3px;
@@ -520,8 +519,7 @@ export default {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 8px;
-  padding-bottom: 32px;
+  padding: 38px 48px 32px;
   color: var(--rp-ink);
   font-family: 'LXGW WenKai', '霞鹜文楷', 'STKaiti', 'KaiTi', serif;
   font-size: 18px;
@@ -560,8 +558,7 @@ export default {
 /* ===== 正文底部 ===== */
 .article-footer {
   flex-shrink: 0;
-  padding-top: 18px;
-  padding-bottom: 28px;
+  padding: 18px 48px 28px;
   border-top: 1px solid var(--rp-line);
   display: flex;
   justify-content: space-between;
@@ -668,7 +665,7 @@ export default {
   .page { width: min(100% - 24px, 760px); height: auto; display: block; padding-top: 18px; }
   .article-layout { grid-template-columns: 1fr; grid-template-rows: auto; flex: none; align-items: start; }
   .article-paper { overflow: visible; }
-  .article-content { flex: none; overflow: visible; padding-right: 0; }
+  .article-content { flex: none; overflow: visible; }
   .sidebar { min-height: 0; overflow: visible; }
   .article-heading { padding-left: 50px; padding-right: 50px; }
   .newspaper-mark { display: none; }
@@ -679,8 +676,8 @@ export default {
   .page { width: calc(100% - 14px); padding-bottom: 30px; }
   .article-title { font-size: 22px; letter-spacing: 0.04em; }
   .article-heading { padding-left: 8px; padding-right: 8px; }
-  .article-paper { padding: 28px 20px 40px; }
-  .article-content { font-size: 15px; line-height: 2; }
+  .article-content { padding: 28px 20px 40px; font-size: 15px; line-height: 2; }
+  .article-footer { padding-left: 20px; padding-right: 20px; }
   .article-content ::v-deep p { text-align: left; }
   .sidebar-section { padding: 18px; }
 }

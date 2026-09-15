@@ -9,7 +9,7 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * 行测题目对象 blog_xingce_question
  *
  * 单选与资料分析共用本表：单选 materialId 为 null；资料分析题挂 materialId（一拖五）。
- * module：固定五大枚举（常识/言语/数量/判断/资料）；questionType：single 单选 / material 资料分析。
+ * moduleId：关联行测模块字典表（blog_xingce_module，常识/言语/数量/判断/资料/政治）；questionType：single 单选 / material 资料分析。
  *
  * @author ruoyi
  * @date 2026-09-08
@@ -24,8 +24,11 @@ public class XingceQuestion extends BaseEntity
     /** 题目ID */
     private Long id;
 
-    /** 模块（常识/言语/数量/判断/资料） */
-    private String module;
+    /** 模块ID（关联 blog_xingce_module） */
+    private Long moduleId;
+
+    /** 模块名称（联表回填，不入库） */
+    private String moduleName;
 
     /** 题型（single单选 material资料分析） */
     private String questionType;

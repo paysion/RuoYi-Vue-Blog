@@ -7,8 +7,15 @@
  *      直接渲染会和模板里的字母徽章重复成「A A、5514亿元」。
  */
 
-/** 模块 tag 的配色轮换，与原型 .tag.blue/.coral/.lav/.gray 对应（色值由 SCSS 定义） */
-export const TAG_CLASSES = ['blue', 'coral', 'lav', 'gray']
+/** 模块中文名 → tag class（配色是设计决策，直接硬编码；色值由各面板 SCSS 的 .tag.* 定义） */
+const MODULE_TAG_CLASS = {
+  常识: 'blue',
+  言语: 'coral',
+  数量: 'lav',
+  判断: 'gray',
+  资料: 'blue',
+  政治: 'coral'
+}
 
 /** 模块中文名 → 题型中文名 */
 export const QUESTION_TYPE_TEXT = {
@@ -71,15 +78,13 @@ export function parseOptions(raw) {
 }
 
 /**
- * 模块名 → tag class，按模块在列表中的下标轮换，稳定且不依赖字符串哈希
+ * 模块名 → tag class，查表直取，未收录的模块名兜底为 blue
  *
- * @param {Array<String>} modules 模块列表
  * @param {String} name 模块名
  * @returns {String} tag class 后缀
  */
-export function moduleTagClass(modules, name) {
-  const index = (modules || []).indexOf(name)
-  return TAG_CLASSES[index < 0 ? 0 : index % TAG_CLASSES.length]
+export function moduleTagClass(name) {
+  return MODULE_TAG_CLASS[name] || 'blue'
 }
 
 /**

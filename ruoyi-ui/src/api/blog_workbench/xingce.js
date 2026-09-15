@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 
-// 题库实际存在的模块列表（供筛选 chips 数据驱动，不硬编码）
+// 行测模块字典列表（[{id, name, sort}]，来自 blog_xingce_module；供筛选 chips 数据驱动，不硬编码）
 export function listModules() {
   return request({
     url: '/blog/workbench/xingce/question/modules',
