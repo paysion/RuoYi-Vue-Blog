@@ -11,12 +11,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="source"      column="source"      />
         <result property="description" column="description" />
         <result property="duration"    column="duration"    />
+        <result property="province"    column="province"    />
         <result property="createTime"  column="create_time" />
         <result property="updateTime"  column="update_time" />
     </resultMap>
 
     <sql id="selectXingcePaperVo">
-        select id, title, year, source, description, duration, create_time, update_time from blog_xingce_paper
+        select id, title, year, source, description, duration, province, create_time, update_time from blog_xingce_paper
     </sql>
 
     <select id="selectXingcePaperList" parameterType="XingcePaper" resultMap="XingcePaperResult">
@@ -24,6 +25,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <where>
             <if test="title != null and title != ''"> and title like concat('%', #{title}, '%')</if>
             <if test="year != null and year != ''"> and year = #{year}</if>
+            <if test="province != null and province != ''"> and province = #{province}</if>
         </where>
         order by year desc, id desc
     </select>
@@ -46,6 +48,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="source != null and source != ''">source,</if>
             <if test="description != null">description,</if>
             <if test="duration != null">duration,</if>
+            <if test="province != null and province != ''">province,</if>
             <if test="createTime != null">create_time,</if>
             <if test="updateTime != null">update_time,</if>
          </trim>
@@ -55,6 +58,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="source != null and source != ''">#{source},</if>
             <if test="description != null">#{description},</if>
             <if test="duration != null">#{duration},</if>
+            <if test="province != null and province != ''">#{province},</if>
             <if test="createTime != null">#{createTime},</if>
             <if test="updateTime != null">#{updateTime},</if>
          </trim>
@@ -68,6 +72,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="source != null">source = #{source},</if>
             <if test="description != null">description = #{description},</if>
             <if test="duration != null">duration = #{duration},</if>
+            <if test="province != null">province = #{province},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
         </trim>
         where id = #{id}

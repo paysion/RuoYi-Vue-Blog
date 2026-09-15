@@ -19,12 +19,6 @@
           <el-option label="江西" value="江西" />
         </el-select>
       </div>
-      <div class="form-item">
-        <div class="form-label">近 N 年</div>
-        <el-select v-model="form.years" size="small" style="width: 90px">
-          <el-option v-for="n in 5" :key="n" :label="n + ' 年'" :value="n" />
-        </el-select>
-      </div>
       <el-button type="primary" size="small" class="crawl-btn" :loading="submitting" @click="crawl">
         {{ submitting ? '任务启动中…' : '开始爬取' }}
       </el-button>
@@ -50,7 +44,7 @@ export default {
   },
   data() {
     return {
-      form: { cls: this.defaultCls, province: '国考', years: 3 },
+      form: { cls: this.defaultCls, province: '国考' },
       submitting: false
     }
   },
@@ -58,11 +52,9 @@ export default {
     crawl() {
       this.submitting = true
       // 行测/申论后端已拆成两个接口，按当前选中的类型分别触发；cls 不再传给后端。
-      // 申论已全量抓取无年份限制，只传省份；行测仍支持近 N 年过滤。
+      // 行测/申论均全量抓取（无年份限制），只传地区。
       const trigger = this.form.cls === '申论' ? triggerShenlunCrawl : triggerCrawl
-      const params = this.form.cls === '申论'
-        ? { province: this.form.province }
-        : { province: this.form.province, years: this.form.years }
+      const params = { province: this.form.province }
       trigger(params)
         .then(res => {
           if (res.code === 0 || res.code === 200) {

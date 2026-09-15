@@ -80,6 +80,7 @@
                   <i class="el-icon-delete" title="删除" @click="remove(a)"></i>
                 </span>
               </div>
+              <!--todo 段落和空格都会被吞掉 添加样式-->
               <div class="annot-content">{{ a.content }}</div>
             </div>
             <el-empty v-if="annotations.length === 0" :description="hasToken ? '暂无批注' : '登录后可添加批注'" :image-size="60" />

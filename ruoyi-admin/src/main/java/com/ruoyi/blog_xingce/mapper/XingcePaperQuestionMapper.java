@@ -2,6 +2,7 @@ package com.ruoyi.blog_xingce.mapper;
 
 import java.util.List;
 import com.ruoyi.blog_xingce.domain.XingcePaperQuestion;
+import com.ruoyi.blog_xingce.domain.XingceQuestion;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -69,4 +70,12 @@ public interface XingcePaperQuestionMapper
      * @return 结果
      */
     public int deleteXingcePaperQuestionByPaperId(@Param("paperId") Long paperId);
+
+    /**
+     * 按卷联表查询整卷题目（含题干/选项/答案/解析与资料分析材料，按卷内题号排序）
+     *
+     * @param paperId 卷ID
+     * @return 卷内题目集合
+     */
+    public List<XingceQuestion> selectQuestionListByPaperId(@Param("paperId") Long paperId);
 }

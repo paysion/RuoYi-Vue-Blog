@@ -11,6 +11,22 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="seq"        column="seq"         />
     </resultMap>
 
+    <!-- 阅卷联表结果：行测题目 + 卷内题号 + 资料分析材料字段 -->
+    <resultMap type="XingceQuestion" id="XingceQuestionWithMaterialResult">
+        <result property="id"              column="id"              />
+        <result property="module"          column="module"          />
+        <result property="questionType"    column="question_type"   />
+        <result property="stem"            column="stem"            />
+        <result property="options"         column="options"         />
+        <result property="answer"          column="answer"          />
+        <result property="analysis"        column="analysis"        />
+        <result property="materialId"      column="material_id"     />
+        <result property="source"          column="source"          />
+        <result property="seq"             column="seq"             />
+        <result property="materialTitle"   column="material_title"  />
+        <result property="materialContent" column="material_content"/>
+    </resultMap>
+
     <sql id="selectXingcePaperQuestionVo">
         select id, paper_id, question_id, seq from blog_xingce_paper_question
     </sql>
@@ -67,5 +83,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <delete id="deleteXingcePaperQuestionByPaperId" parameterType="Long">
         delete from blog_xingce_paper_question where paper_id = #{paperId}
     </delete>
+
+    <!-- 按卷联表查询整卷题目（真值题 + 资料分析材料，按卷内题号升序） -->
+    <select id="selectQuestionListByPaperId" parameterType="Long" resultMap="XingceQuestionWithMaterialResult">
+        select q.id, q.module, q.question_type, q.stem, q.options, q.answer, q.analysis,
+               q.material_id, q.source, pq.seq,
+               m.title as material_title, m.content as material_content
+        from blog_xingce_paper_question pq
+        left join blog_xingce_question q on q.id = pq.question_id
+        left join blog_xingce_material m on m.id = q.material_id
+        where pq.paper_id = #{paperId}
+        order by pq.seq asc
+    </select>
 
 </mapper>

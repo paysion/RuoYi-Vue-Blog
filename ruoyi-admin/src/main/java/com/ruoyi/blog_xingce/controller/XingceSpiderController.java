@@ -32,10 +32,10 @@ public class XingceSpiderController extends BaseController
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/crawl")
-    public AjaxResult crawl(@RequestParam(defaultValue = "江西") String province,
-                            @RequestParam(defaultValue = "3") int years)
+    public AjaxResult crawl(@RequestParam(defaultValue = "江西") String province)
     {
-        spider.crawlAsync(province, years);
+        // 0 = 不限制年份，全量抓取（国考/江西等地区按需分别触发）
+        spider.crawlAsync(province, 0);
         return success("爬取任务已启动（后台执行，完成后查看日志 / 题库表）");
     }
 }

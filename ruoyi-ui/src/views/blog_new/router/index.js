@@ -49,9 +49,16 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/GongKao.vue'),
         meta: { title: '公考', roles: ['common'] }
       },
-      // 公考工作台（题库 / 刷题 / 判分），与旧版 /blog/gongkao/:type 并存互不影响
+      // 工作台首页（三卡片：博客文章 / 行测申论 / 小说创作）
       {
         path: 'workbench',
+        name: 'BlogWorkbenchHome',
+        component: () => import('@/views/blog_new/views/WorkbenchHome.vue'),
+        meta: { title: '工作台', roles: ['common'] }
+      },
+      // 公考工作台（题库 / 刷题 / 判分），与旧版 /blog/gongkao/:type 并存互不影响
+      {
+        path: 'workbench/gongkao',
         name: 'BlogWorkbench',
         component: () => import('@/views/blog_new/views/Workbench.vue'),
         meta: { title: '公考工作台', roles: ['common'] }
@@ -95,6 +102,20 @@ const blogNewRouter = [
         hidden: true,
         component: () => import('@/views/blog_new/views/ShenlunZhentiDetail.vue'),
         meta: { title: '真题阅读', roles: ['common'] }
+      },
+      // 行测 · 往年真题（列表 + 阅卷）
+      {
+        path: 'xingce/zhenti',
+        name: 'XingceZhenti',
+        component: () => import('@/views/blog_new/views/XingceZhenti.vue'),
+        meta: { title: '往年真题', roles: ['common'] }
+      },
+      {
+        path: 'xingce/zhenti/:id',
+        name: 'XingceZhentiDetail',
+        hidden: true,
+        component: () => import('@/views/blog_new/views/XingceZhentiDetail.vue'),
+        meta: { title: '真题阅卷', roles: ['common'] }
       },
     ]
   },

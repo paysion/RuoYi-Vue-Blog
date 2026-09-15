@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.ruoyi.blog_xingce.mapper.XingcePaperQuestionMapper;
 import com.ruoyi.blog_xingce.domain.XingcePaperQuestion;
+import com.ruoyi.blog_xingce.domain.XingceQuestion;
 import com.ruoyi.blog_xingce.service.IXingcePaperQuestionService;
 
 /**
@@ -53,5 +54,17 @@ public class XingcePaperQuestionServiceImpl implements IXingcePaperQuestionServi
     public int deleteXingcePaperQuestionByPaperId(Long paperId)
     {
         return xingcePaperQuestionMapper.deleteXingcePaperQuestionByPaperId(paperId);
+    }
+
+    /**
+     * 按卷联表查询整卷题目（含题干/选项/答案/解析与资料分析材料，按卷内题号排序）
+     *
+     * @param paperId 卷ID
+     * @return 卷内题目集合
+     */
+    @Override
+    public List<XingceQuestion> selectQuestionListByPaperId(Long paperId)
+    {
+        return xingcePaperQuestionMapper.selectQuestionListByPaperId(paperId);
     }
 }

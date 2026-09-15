@@ -35,4 +35,7 @@ public class XingcePaper extends BaseEntity
 
     /** 建议时限（分钟） */
     private Integer duration;
+
+    /** 地区（国考/江西） */
+    private String province;
 }

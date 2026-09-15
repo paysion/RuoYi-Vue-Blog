@@ -115,7 +115,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
 
             try
             {
-                int q = importPaper(meta);
+                int q = importPaper(meta, province);
                 totalQ += q;
                 imported++;
             }
@@ -137,9 +137,10 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
     /**
      * 导入单张卷：抓题、图片落地、抓答案并落库
      *
+     * @param province 地区（国考/江西）
      * @return 导入题目条数
      */
-    private int importPaper(PaperMeta meta) throws Exception
+    private int importPaper(PaperMeta meta, String province) throws Exception
     {
         // 1. 抓题目页
         String paperHtml = httpGetWithRetry(BASE_URL + "/paper/" + meta.id, 3);
@@ -174,6 +175,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
         paper.setYear(extractYear(meta.title));
         paper.setSource(meta.id);
         paper.setDescription("公开真题库导入（源：粉笔）");
+        paper.setProvince(province);
         paperService.insertXingcePaper(paper);
 
         List<Long> materialIds = new ArrayList<>();

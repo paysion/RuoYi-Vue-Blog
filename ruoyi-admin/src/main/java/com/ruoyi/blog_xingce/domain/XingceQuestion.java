@@ -47,4 +47,13 @@ public class XingceQuestion extends BaseEntity
 
     /** 来源卷标题 */
     private String source;
+
+    /** 卷内题号（来自关联表 seq，仅用于「往年真题阅卷」联表回填，不入库） */
+    private Integer seq;
+
+    /** 材料标题（资料分析题联表回填，不入库） */
+    private String materialTitle;
+
+    /** 材料正文（资料分析题联表回填，不入库，HTML） */
+    private String materialContent;
 }

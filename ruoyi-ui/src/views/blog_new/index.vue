@@ -10,29 +10,29 @@
         <nav v-if="!isArticlePage" class="nav-center">
           <div class="nav-item"><i class="el-icon-edit-outline"></i> 技术 </div>
           <div class="nav-dropdown">
-            <div class="nav-item nav-trigger" :class="{ on: menuActive === 'gongkao' }">
-              <i class="el-icon-footprint"></i> 公考 <i class="el-icon-arrow-down arrow-down"></i>
+            <div class="nav-item nav-trigger" :class="{ on: menuActive === 'xingce' }">
+              <i class="el-icon-footprint"></i> 行测 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
               <div class="dropdown-item" @click="handleGongkaoClick('xingce')">
                 <i class="el-icon-document"></i> 行测
               </div>
-              <div class="dropdown-item" @click="handleGongkaoClick('shenlun')">
-                <i class="el-icon-edit-outline"></i> 申论
-              </div>
-              <div class="dropdown-item" @click="$router.push('/blog/workbench')">
-                <i class="el-icon-s-grid"></i> 工作台
+              <div class="dropdown-item" @click="handleXingceZhentiClick">
+                <i class="el-icon-collection"></i> 往年真题
               </div>
             </div>
           </div>
           <div class="nav-item"><i class="el-icon-chat-line-square"></i> 生活 </div>
-          <div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>
+          <!--<div class="nav-item"><i class="el-icon-folder-opened"></i> 归档</div>-->
           <!-- 「申论」下拉：收纳人民时评与时评笔记 -->
           <div class="nav-dropdown">
             <div class="nav-item nav-trigger" :class="{ on: menuActive === 'shenlun' }">
               <i class="el-icon-edit-outline"></i> 申论 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
+              <div class="dropdown-item" @click="handleGongkaoClick('shenlun')">
+                <i class="el-icon-edit-outline"></i> 申论
+              </div>
               <div class="dropdown-item" @click="handleRenminClick">
                 <i class="el-icon-document"></i> 人民时评
               </div>
@@ -43,6 +43,9 @@
                 <i class="el-icon-collection"></i> 往年真题
               </div>
             </div>
+          </div>
+          <div class="nav-item" :class="{ on: menuActive === 'workbench' }" @click="handleWorkbenchClick">
+            <i class="el-icon-s-grid"></i> 工作台
           </div>
           <!--<div class="nav-item"><i class="el-icon-guide"></i> 开往</div>-->
         </nav>
@@ -87,18 +90,25 @@ export default {
     onHero() {
       return this.$route.name === 'BlogHome'
     },
-    // 人民时评详情页 / 真题阅读页：整条顶栏（含 logo）隐藏，沉浸式阅读
+    // 人民时评详情页 / 真题阅读页 / 公考工作台：整条顶栏（含 logo）隐藏，沉浸式阅读
     hideNavbar() {
-      return this.$route.name === 'RenMinArticle' || this.$route.name === 'ShenlunZhentiDetail'
+      return this.$route.name === 'RenMinArticle'
+        || this.$route.name === 'ShenlunZhentiDetail'
+        || this.$route.name === 'XingceZhentiDetail'
+        || this.$route.name === 'BlogWorkbench'
     },
     // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
     menuActive() {
       const p = this.$route.path
-      if (p.startsWith('/blog/gongkao')) return 'gongkao'
-      // 工作台归入「公考」高亮
-      if (p.startsWith('/blog/workbench')) return 'gongkao'
+      // 申论「模块学习」页（原挂在公考下，已迁至申论下拉）归入「申论」高亮
+      if (p.startsWith('/blog/gongkao/shenlun')) return 'shenlun'
+      if (p.startsWith('/blog/gongkao')) return 'xingce'
+      // 行测「往年真题」阅卷归入「行测」高亮
+      if (p.startsWith('/blog/xingce')) return 'xingce'
+      // 工作台（首页 + 公考工作台）归入顶层「工作台」高亮
+      if (p.startsWith('/blog/workbench')) return 'workbench'
       if (p.startsWith('/blog/renmin')) return 'shenlun'
-      // 往年真题归入「申论」高亮
+      // 申论往年真题归入「申论」高亮
       if (p.startsWith('/blog/shenlun')) return 'shenlun'
       if (p.startsWith('/blog/profile')) return 'profile'
       return ''
@@ -137,6 +147,16 @@ export default {
     // 跳转申论「往年真题」
     handleZhentiClick() {
       this.$router.push('/blog/shenlun/zhenti')
+    },
+
+    // 跳转行测「往年真题」
+    handleXingceZhentiClick() {
+      this.$router.push('/blog/xingce/zhenti')
+    },
+
+    // 跳转工作台首页
+    handleWorkbenchClick() {
+      this.$router.push('/blog/workbench')
     },
 
     // 跳转个人主页（未登录则引导登录）
@@ -194,6 +214,7 @@ export default {
       color: $blog-nav-text-main; font-size: 15px; font-weight: 500; font-family: 'LXGW WenKai','STKaiti','KaiTi',serif; cursor: pointer; transition: all 0.25s; white-space: nowrap;
       .arrow-down { font-size: 10px; margin-left: -2px; }
       i[class^='el-icon-'] { font-size: 15px; }
+      .chip { font-size: 10px; color: $blog-accent-blue; border: 1px solid $blog-accent-blue; border-radius: 8px; padding: 0 5px; margin-left: 3px; line-height: 1.4; }
       &:hover { color: $blog-nav-text-strong; background: rgba(134,169,232,0.10); }
     }
 

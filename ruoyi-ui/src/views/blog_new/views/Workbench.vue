@@ -1,77 +1,73 @@
 <template>
   <div class="workbench-page">
-    <div class="wb-wrap">
-      <!-- ==================== 标题 ==================== -->
-      <div class="gk-head">
-        <div>
-          <div class="wb-title">行测申论 · 公考工作台</div>
-          <div class="wb-sub">在这里完成刷题、查漏补缺与素材写作</div>
+    <!-- ==================== 左侧菜单栏 ==================== -->
+    <aside class="wb-sidebar">
+      <div class="sb-logo" @click="backToBlog">☁️ 阿胜の博客</div>
+      <div class="sb-scroll">
+        <div class="sb-item" :class="{ active: pane === 'dashboard' }" @click="switchPane('dashboard')">
+          <span class="i">📊</span>仪表盘
+        </div>
+
+        <div class="sb-group">行测区</div>
+        <div
+          v-for="item in xingcePanes"
+          :key="item.key"
+          class="sb-item"
+          :class="{ active: pane === item.key }"
+          @click="switchPane(item.key)">
+          <span class="i">{{ item.icon }}</span>{{ item.name }}
+        </div>
+
+        <div class="sb-group">申论区</div>
+        <div
+          v-for="item in shenlunPanes"
+          :key="item.key"
+          class="sb-item"
+          :class="{ active: pane === item.key }"
+          @click="switchPane(item.key)">
+          <span class="i">{{ item.icon }}</span>{{ item.name }}
         </div>
       </div>
+    </aside>
 
-      <!-- ==================== 行测区 / 申论区 ==================== -->
-      <div class="tab-row">
-        <div class="tab" :class="{ active: area === 'xingce' }" @click="switchArea('xingce')">🧩 行测区</div>
-        <div class="tab" :class="{ active: area === 'shenlun' }" @click="switchArea('shenlun')">✍️ 申论区</div>
+    <!-- ==================== 内容区 ==================== -->
+    <!--
+      面板挂载策略：v-if 控制「首次访问才挂载」（避免一进页面就并发发多个请求），
+      v-show 控制显示（切回来时表单/滚动/当前题都还在）。二者叠加即为惰性挂载 + 状态保留。
+      默认 pane 是 dashboard（静态占位），初始不挂载任何面板。
+    -->
+    <main class="wb-content">
+      <!-- 仪表盘（占位） -->
+      <div v-show="pane === 'dashboard'" class="pane dashboard-pane">
+        <div class="pane-title">📊 仪表盘</div>
+        <div class="pane-sub">学习数据总览 · 统计指标规划中</div>
+        <el-empty description="看板数据敬请期待" :image-size="120" />
       </div>
 
-      <div class="gk-body">
-        <!-- 行测区侧栏（5 项，后 3 项为占位） -->
-        <aside v-show="area === 'xingce'" class="subnav">
-          <div
-            v-for="item in xingcePanes"
-            :key="item.key"
-            class="subnav-item"
-            :class="{ active: pane === item.key }"
-            @click="switchPane(item.key)">
-            <span class="i">{{ item.icon }}</span>{{ item.name }}
-          </div>
-        </aside>
-
-        <!-- 申论区侧栏（本次全部为占位） -->
-        <aside v-show="area === 'shenlun'" class="subnav">
-          <div
-            v-for="item in shenlunPanes"
-            :key="item.key"
-            class="subnav-item"
-            :class="{ active: pane === item.key }"
-            @click="switchPane(item.key)">
-            <span class="i">{{ item.icon }}</span>{{ item.name }}
-          </div>
-        </aside>
-
-        <!-- ==================== 内容区 ==================== -->
-        <!--
-          面板挂载策略：v-if 控制「首次访问才挂载」（避免一进页面就并发发 3 个请求），
-          v-show 控制显示（切回来时表单/滚动/当前题都还在）。二者叠加即为惰性挂载 + 状态保留。
-        -->
-        <div class="content">
-          <div v-show="pane === 'x-bank'" class="pane">
-            <QuestionBankPanel v-if="isMounted('x-bank')" :modules="modules" :modules-loading="modulesLoading" />
-          </div>
-
-          <div v-show="pane === 'x-practice'" class="pane">
-            <PracticePanel v-if="isMounted('x-practice')" :modules="modules" :modules-loading="modulesLoading" />
-          </div>
-
-          <!-- 真题爬取：行测区/申论区共用 SpiderPanel，仅默认类型不同 -->
-          <div v-show="pane === 'x-spider'" class="pane">
-            <SpiderPanel v-if="isMounted('x-spider')" default-cls="行测" />
-          </div>
-
-          <div v-show="pane === 's-spider'" class="pane">
-            <SpiderPanel v-if="isMounted('s-spider')" default-cls="申论" />
-          </div>
-
-          <!-- 占位面板：套卷模拟 / 错题本 / 学习统计 / 申论区 4 项 -->
-          <div v-if="activePlaceholder" :key="activePlaceholder.key" class="pane glass placeholder-pane">
-            <div class="pane-title">{{ activePlaceholder.name }}</div>
-            <div class="pane-sub">{{ activePlaceholder.desc }}</div>
-            <el-empty :description="'「' + activePlaceholder.name + '」敬请期待'" :image-size="110" />
-          </div>
-        </div>
+      <div v-show="pane === 'x-bank'" class="pane">
+        <QuestionBankPanel v-if="isMounted('x-bank')" :modules="modules" :modules-loading="modulesLoading" />
       </div>
-    </div>
+
+      <div v-show="pane === 'x-practice'" class="pane">
+        <PracticePanel v-if="isMounted('x-practice')" :modules="modules" :modules-loading="modulesLoading" />
+      </div>
+
+      <!-- 真题爬取：行测区/申论区共用 SpiderPanel，仅默认类型不同 -->
+      <div v-show="pane === 'x-spider'" class="pane">
+        <SpiderPanel v-if="isMounted('x-spider')" default-cls="行测" />
+      </div>
+
+      <div v-show="pane === 's-spider'" class="pane">
+        <SpiderPanel v-if="isMounted('s-spider')" default-cls="申论" />
+      </div>
+
+      <!-- 占位面板：套卷模拟 / 错题本 / 学习统计 / 申论区 4 项 -->
+      <div v-if="activePlaceholder" :key="activePlaceholder.key" class="pane placeholder-pane">
+        <div class="pane-title">{{ activePlaceholder.name }}</div>
+        <div class="pane-sub">{{ activePlaceholder.desc }}</div>
+        <el-empty :description="'「' + activePlaceholder.name + '」敬请期待'" :image-size="110" />
+      </div>
+    </main>
   </div>
 </template>
 
@@ -86,10 +82,10 @@ export default {
   components: { QuestionBankPanel, PracticePanel, SpiderPanel },
   data() {
     return {
-      area: 'xingce',
-      pane: 'x-bank',
+      // 默认落在仪表盘（占位）
+      pane: 'dashboard',
       // 已访问过的面板 key：v-if 惰性挂载用，访问过就不再卸载
-      mountedPanes: ['x-bank'],
+      mountedPanes: [],
       modules: [],
       modulesLoading: false
     }
@@ -116,7 +112,7 @@ export default {
     },
     // 当前 pane 若落在占位项上，返回该项用于渲染占位面板；否则 null
     activePlaceholder() {
-      const all = this.area === 'xingce' ? this.xingcePanes : this.shenlunPanes
+      const all = this.xingcePanes.concat(this.shenlunPanes)
       const found = all.find(item => item.key === this.pane)
       return found && found.placeholder ? found : null
     }
@@ -126,7 +122,7 @@ export default {
     // 而题库/判分接口都带 @PreAuthorize，放进去只会得到一串 401 弹窗，故在入口整体拦截。
     // 登录页会读 route.query.redirect，登录后自动回到本页。
     if (!this.$store.state.user.token) {
-      this.$router.replace('/login?redirect=' + encodeURIComponent('/blog/workbench'))
+      this.$router.replace('/login?redirect=' + encodeURIComponent(this.$route.fullPath))
       return
     }
     this.loadModules()
@@ -152,21 +148,17 @@ export default {
         })
     },
 
-    // 切区并跳到该区第一个面板
-    switchArea(area) {
-      if (this.area === area) {
-        return
-      }
-      this.area = area
-      this.switchPane(area === 'xingce' ? 'x-bank' : 's-material')
-    },
-
     // 切面板；首次访问的面板记录进 mountedPanes 触发挂载
     switchPane(key) {
       if (this.mountedPanes.indexOf(key) < 0) {
         this.mountedPanes.push(key)
       }
       this.pane = key
+    },
+
+    // 返回博客首页
+    backToBlog() {
+      this.$router.push('/blog/home')
     }
   }
 }
@@ -174,7 +166,7 @@ export default {
 
 <style lang="scss" scoped>
 // 青瓷墨色主题 token（$gk-*）由 vue.config.js additionalData 全局注入；中性 token（圆角/字体）复用 $blog-*
-// 布局对齐原型 gongkao-workbench-prototype.html 的 .gk-head/.tab-row/.gk-body/.subnav/.pane，颜色全换 B 套
+// 布局为整屏后台式：左侧固定菜单 + 右侧滚动内容区（navbar 由 index.vue 的 hideNavbar 隐藏）
 
 // ==================== RuoYi 全局样式隔离 ====================
 // RuoYi index.scss 的全局 aside { background/padding/margin/font... } 会污染侧栏，
@@ -195,19 +187,17 @@ export default {
 }
 
 // ==================== 页面根容器 ====================
-// position:relative（非 fixed）不创建层叠上下文，::before 的 position:fixed 能脱离本元素，
-// 侧栏 backdrop-filter 才能模糊到背景图而非遮罩层 —— 这是毛玻璃效果成立的关键。
-// 与 GongKao.vue 的区别：本页是文档流滚动（侧栏靠 sticky 吸顶），不做 100vh 内滚
+// navbar 隐藏后本页占满整屏；flex 左菜单 + 右内容，内容区内部滚动
 .workbench-page {
   font-family: $blog-font-body;
   position: relative;
-  min-height: 100vh;
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
   background-image: $gk-bg-image;
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
-  // padding-top 给固定导航栏（64px）让位
-  padding: 104px 28px 80px;
 
   &::before {
     content: '';
@@ -219,49 +209,40 @@ export default {
   }
 }
 
-// 内容提到遮罩层之上（::before 是首个子节点，同层按 DOM 顺序绘制）
-.wb-wrap { position: relative; max-width: 1160px; margin: 0 auto; }
-
-// ==================== 标题 ====================
-.gk-head {
-  display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 22px;
-  .wb-title { font-size: 32px; font-weight: 700; color: $gk-text-main; letter-spacing: 4px; font-family: $blog-font-kaiti; }
-  .wb-sub { font-size: 14px; color: $gk-text-soft; margin-top: 8px; letter-spacing: 2px; }
-}
-
-// ==================== 双区 Tab ====================
-.tab-row { display: flex; gap: 10px; margin-bottom: 22px; }
-.tab {
-  padding: 11px 30px; border-radius: 12px; cursor: pointer;
-  font-size: 15px; font-weight: 600; color: $gk-text-main;
-  background: rgba(255, 255, 255, 0.4);
-  border: 1px solid $gk-glass-border;
-  transition: all 0.25s;
-  &:hover { background: rgba(255, 255, 255, 0.6); }
-  &.active {
-    color: #fff; background: $gk-accent-blue; border-color: transparent;
-    box-shadow: 0 8px 22px rgba(74, 124, 116, 0.35);
-  }
-}
-
-// ==================== 主体：侧栏 + 内容，Grid 两列 ====================
-.gk-body { display: grid; grid-template-columns: 200px 1fr; gap: 22px; }
-
-.subnav {
-  padding: 12px 8px;
-  align-self: start;
-  // 吸顶位置 = 导航栏 64px + 20px 间距
-  position: sticky;
-  top: 84px;
-  background: $gk-glass-bg;
+// ==================== 左侧菜单栏 ====================
+.wb-sidebar {
+  position: relative;
+  z-index: 1;
+  width: 220px;
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  // 提升到近实色，让背景大图不再透出干扰文字对比度（仍保留玻璃模糊质感）
+  background: rgba(246, 244, 236, 0.94);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-radius: $blog-radius;
-  box-shadow: $gk-soft-shadow;
-  border: 1px solid $gk-glass-border;
+  border-right: 1px solid $gk-glass-border;
+  box-shadow: 2px 0 24px rgba(60, 80, 72, 0.12);
 }
 
-.subnav-item {
+.sb-logo {
+  display: flex; align-items: center; gap: 8px;
+  padding: 22px 20px;
+  font-family: $blog-font-kaiti; font-size: 18px; font-weight: 700;
+  color: $gk-text-main; letter-spacing: 2px;
+  cursor: pointer; white-space: nowrap;
+  border-bottom: 1px solid $gk-glass-border;
+}
+
+.sb-scroll { flex: 1; overflow-y: auto; padding: 14px 10px; }
+
+.sb-group {
+  padding: 16px 16px 6px;
+  font-size: 12px; color: #5A6560; letter-spacing: 2px;
+}
+
+.sb-item {
   display: flex; align-items: center; gap: 10px;
   padding: 12px 14px; border-radius: 10px; margin-bottom: 2px;
   cursor: pointer; font-size: 14px; color: $gk-text-main;
@@ -276,10 +257,22 @@ export default {
   }
 }
 
-// ==================== 内容面板 ====================
-.content { min-width: 0; }
+// ==================== 内容区 ====================
+.wb-content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  // 经典后台做法：内容区作为纵向 flex 容器，当前 pane 用 flex-grow 撑满剩余高度，
+  // 短内容时铺满不留白，长内容时超出随内容区滚动。
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 28px;
+}
 
 .pane {
+  flex: 1 0 auto;
   padding: 26px 28px;
   animation: fadeIn 0.3s ease;
   background: $gk-glass-bg;
@@ -297,14 +290,26 @@ export default {
 .pane-title { font-size: 19px; font-weight: 700; color: $gk-text-main; margin-bottom: 6px; }
 .pane-sub { font-size: 13px; color: $gk-text-soft; margin-bottom: 20px; line-height: 1.7; }
 
+// 仪表盘占位：填满后居中显示
+.dashboard-pane {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  .pane-title { font-size: 24px; }
+}
+
 // ==================== 响应式 ====================
 @media (max-width: 900px) {
-  .workbench-page { padding: 96px 16px 60px; }
-  .gk-body { grid-template-columns: 1fr; }
-  .subnav { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
-  .subnav-item { margin-bottom: 0; }
-  .gk-head .wb-title { font-size: 24px; letter-spacing: 2px; }
-  .tab { padding: 9px 20px; font-size: 14px; }
+  .workbench-page { flex-direction: column; }
+  .wb-sidebar {
+    width: 100%; height: auto; flex-direction: row; align-items: center;
+    border-right: none; border-bottom: 1px solid $gk-glass-border; overflow-x: auto;
+  }
+  .sb-logo { border-bottom: none; padding: 12px 16px; }
+  .sb-scroll { display: flex; flex: 1; overflow-x: auto; padding: 8px; }
+  .sb-group { display: none; }
+  .sb-item { flex-shrink: 0; margin-bottom: 0; }
+  .wb-content { padding: 16px; }
+  .dashboard-pane { min-height: auto; }
   .pane { padding: 20px 18px; }
 }
 </style>
