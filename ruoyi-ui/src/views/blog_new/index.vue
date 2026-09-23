@@ -52,17 +52,32 @@
         <div v-if="!isArticlePage" class="nav-right">
           <i class="el-icon-search nav-icon"></i>
           <i class="el-icon-moon nav-icon"></i>
-          <i
-            title="个人主页"
-            class="el-icon-user nav-icon"
-            :class="{ 'nav-icon-on': menuActive === 'profile' }"
-            @click="goProfile"></i>
+          <!-- 未登录：打开登录弹窗 -->
+          <div v-if="!loggedIn" class="login-entry" @click="goLogin">
+            <i class="el-icon-user nav-icon"></i>
+            <span class="login-text">登录</span>
+          </div>
+          <!-- 已登录：头像 + 昵称下拉 -->
+          <el-dropdown v-else class="user-dropdown" trigger="click" @command="handleUserCommand">
+            <div class="user-trigger" :class="{ 'nav-icon-on': menuActive === 'profile' }">
+              <el-avatar :size="30" :src="userAvatar" class="user-avatar">{{ userInitial }}</el-avatar>
+              <span class="user-name">{{ userName }}</span>
+              <i class="el-icon-arrow-down user-arrow"></i>
+            </div>
+            <el-dropdown-menu slot="dropdown">
+              <el-dropdown-item command="profile"><i class="el-icon-user"></i> 个人主页</el-dropdown-item>
+              <el-dropdown-item command="logout" divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
+            </el-dropdown-menu>
+          </el-dropdown>
         </div>
       </div>
     </header>
 
     <!-- ==================== 页面内容区 ==================== -->
     <router-view />
+
+    <!-- 登录弹窗：全站唯一实例，任意博客页通过 store 唤起 -->
+    <blog-login-dialog />
 
     <!-- ==================== 回到顶部 ==================== -->
     <transition name="fade">
@@ -74,12 +89,20 @@
 </template>
 
 <script>
+import { getUserProfile } from '@/views/blog/api/article'
+import BlogLoginDialog from '@/views/blog_new/components/BlogLoginDialog'
+
 export default {
   name: 'BlogLayout',
+  components: { BlogLoginDialog },
   data() {
     return {
       isScrolled: false,
-      showBackTop: false
+      showBackTop: false,
+      // 导航栏用户资料：/blog/** 属路由白名单，permission.js 不会调 GetInfo，
+      // 故 store 里的 nickName/avatar 恒空，需自行从博客 profile 接口拉取
+      userNameText: '',
+      userAvatarUrl: ''
     }
   },
   computed: {
@@ -90,12 +113,29 @@ export default {
     onHero() {
       return this.$route.name === 'BlogHome'
     },
-    // 人民时评详情页 / 真题阅读页 / 公考工作台：整条顶栏（含 logo）隐藏，沉浸式阅读
+    // 人民时评详情页 / 真题阅读页 / 公考工作台 / 登录页：整条顶栏（含 logo）隐藏
     hideNavbar() {
       return this.$route.name === 'RenMinArticle'
         || this.$route.name === 'ShenlunZhentiDetail'
         || this.$route.name === 'XingceZhentiDetail'
         || this.$route.name === 'BlogWorkbench'
+        || this.$route.name === 'BlogLogin'
+    },
+    // 是否已登录（token 由 store 维护，登出/登录后同步更新）
+    loggedIn() {
+      return !!this.$store.state.user.token
+    },
+    userName() {
+      return this.userNameText || this.$store.state.user.nickName || this.$store.state.user.name || '用户'
+    },
+    userAvatar() {
+      const baseUrl = process.env.VUE_APP_BASE_API || ''
+      const avatar = this.userAvatarUrl || this.$store.state.user.avatar
+      if (!avatar) return ''
+      return avatar.startsWith('http') ? avatar : baseUrl + avatar
+    },
+    userInitial() {
+      return this.userName.charAt(0).toUpperCase()
     },
     // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
     menuActive() {
@@ -114,6 +154,21 @@ export default {
       return ''
     }
   },
+  // 站内从登录页登录时布局组件不会重建（同一父路由 /blog），
+  // 故需侦听登录态变化来补拉/清理导航栏用户资料
+  watch: {
+    loggedIn(val) {
+      if (val) {
+        this.loadUserInfo()
+      } else {
+        this.userNameText = ''
+        this.userAvatarUrl = ''
+      }
+    }
+  },
+  created() {
+    this.loadUserInfo()
+  },
   mounted() {
     window.addEventListener('scroll', this.handleScroll)
   },
@@ -121,6 +176,46 @@ export default {
     window.removeEventListener('scroll', this.handleScroll)
   },
   methods: {
+    /**
+     * 拉取导航栏展示所需的昵称与头像
+     * 仅在已登录时调用，避免未登录触发 401 弹窗；失败静默回退 store / 默认文案
+     */
+    loadUserInfo() {
+      if (!this.loggedIn) return
+      getUserProfile().then(res => {
+        const user = (res.data || res).user || {}
+        if (user.nickName) {
+          this.userNameText = user.nickName
+          this.$store.commit('SET_NICK_NAME', user.nickName)
+        }
+        if (user.avatar) {
+          this.userAvatarUrl = user.avatar
+          this.$store.commit('SET_AVATAR', user.avatar)
+        }
+      }).catch(() => {})
+    },
+
+    // 用户下拉菜单：个人主页 / 退出登录
+    handleUserCommand(command) {
+      if (command === 'profile') {
+        this.$router.push('/blog/profile')
+      } else if (command === 'logout') {
+        this.logout()
+      }
+    },
+
+    // 退出登录：后端删 Redis 登录态，本地清 token；停在当前页不动
+    // （需登录才能用的页面由各自的 watch: loggedIn 处理回首页）
+    logout() {
+      this.$confirm('确定要退出登录吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.$store.dispatch('LogOut')
+      }).catch(() => {})
+    },
+
     handleScroll() {
       this.isScrolled = window.scrollY > 60
       this.showBackTop = window.scrollY > 400
@@ -159,13 +254,9 @@ export default {
       this.$router.push('/blog/workbench')
     },
 
-    // 跳转个人主页（未登录则引导登录）
-    goProfile() {
-      if (this.$store.state.user.token) {
-        this.$router.push('/blog/profile')
-      } else {
-        this.$router.push('/login?redirect=' + encodeURIComponent('/blog/profile'))
-      }
+    // 打开登录弹窗（留在当前页；登录成功后导航栏经 watch: loggedIn 自动切换为已登录态）
+    goLogin() {
+      this.$store.dispatch('blogLogin/open')
     }
   }
 }
@@ -195,6 +286,13 @@ export default {
     .nav-right .nav-icon { color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
     .nav-right .nav-icon:hover { color: #fff; }
     .nav-right .nav-icon.nav-icon-on { color: #fff; }
+    // Hero 上登录入口与用户昵称同样转为白字，避免深色不可读
+    .nav-right .login-text,
+    .nav-right .user-trigger .user-name,
+    .nav-right .user-trigger .user-arrow { color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.5); }
+    .nav-right .user-trigger:hover { background: rgba(255,255,255,0.12); }
+    .nav-right .user-trigger.nav-icon-on .user-name,
+    .nav-right .user-trigger.nav-icon-on .user-arrow { color: #fff; }
   }
   &.navbar-on-hero .navbar-inner .nav-left .logo-text { font-size: 26px; font-weight: 700; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
 
@@ -259,6 +357,28 @@ export default {
     .nav-icon { font-size: 20px; color: $blog-nav-text-main; cursor: pointer; transition: color 0.2s;
       &:hover { color: $blog-nav-text-strong; }
       &.nav-icon-on { color: $blog-nav-accent; }
+    }
+
+    // 未登录：图标 + 「登录」文字
+    .login-entry { display: flex; align-items: center; gap: 5px; cursor: pointer;
+      .login-text { font-size: 14px; font-family: $blog-font-wenkai; color: $blog-nav-text-main; transition: color 0.2s; }
+      &:hover {
+        .nav-icon { color: $blog-nav-text-strong; }
+        .login-text { color: $blog-nav-text-strong; }
+      }
+    }
+
+    // 已登录：头像 + 昵称 + 下拉箭头
+    .user-trigger { display: flex; align-items: center; gap: 8px; cursor: pointer;
+      padding: 4px 10px; border-radius: 20px; transition: background 0.2s;
+      &:hover { background: rgba(134, 169, 232, 0.10); }
+      .user-avatar { border: 2px solid #fff; box-shadow: 0 2px 8px rgba(120,110,130,0.16); font-size: 13px; flex-shrink: 0; }
+      .user-name { font-size: 14px; font-family: $blog-font-wenkai; color: $blog-nav-text-main;
+        max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .user-arrow { font-size: 11px; color: $blog-nav-text-main; }
+      &.nav-icon-on {
+        .user-name, .user-arrow { color: $blog-nav-accent; }
+      }
     }
   }
 }

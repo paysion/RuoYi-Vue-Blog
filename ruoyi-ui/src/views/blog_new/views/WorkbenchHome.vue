@@ -49,11 +49,22 @@
 <script>
 export default {
   name: 'BlogWorkbenchHome',
+  computed: {
+    loggedIn() {
+      return !!this.$store.state.user.token
+    }
+  },
+  watch: {
+    // 退出登录后本页已无内容可看，回博客首页
+    loggedIn(val) {
+      if (!val) this.$router.replace('/blog/home').catch(() => {})
+    }
+  },
   created() {
-    // 登录门禁：工作台属于个人内容管理中枢，未登录整体拦截。
-    // 登录页会读 route.query.redirect，登录后自动回到本页。
+    // 登录门禁：工作台属于个人内容管理中枢。
+    // 未登录时原地弹登录框（关掉不登就回首页），不再整页跳转。
     if (!this.$store.state.user.token) {
-      this.$router.replace('/login?redirect=' + encodeURIComponent('/blog/workbench'))
+      this.$store.dispatch('blogLogin/open', { fallbackOnClose: '/blog/home' })
       return
     }
   },

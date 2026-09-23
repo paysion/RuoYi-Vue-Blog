@@ -13,6 +13,23 @@ export let isRelogin = { show: false }
 
 axios.defaults.headers['Content-Type'] = 'application/json;charset=utf-8'
 
+// ========== 博客前台 / 后台的跳转分流 ==========
+// 博客前台（/blog 与 /blog/**）有自己的登录页，会话失效后不应再被弹回后台登录页。
+// 注意用 '/blog/' 前缀而不是 indexOf('/blog')——后者会把管理端的 /blog_article/** 也算进来。
+const isBlogPage = () => {
+  const path = window.location.pathname
+  return path === '/blog' || path.indexOf('/blog/') === 0
+}
+
+/** 会话失效（401）后应跳转到的地址：博客前台回博客登录页，其余回后台首页 */
+const sessionExpiredUrl = () => {
+  const path = window.location.pathname + window.location.search
+  return isBlogPage() ? '/blog/login?redirect=' + encodeURIComponent(path) : '/index'
+}
+
+/** 登录页地址（霸屏警告跳转用） */
+const loginPageUrl = () => (isBlogPage() ? '/blog/login' : '/login')
+
 // ========== 霸屏警告函数 ==========
 const showBlockingWarning = (message) => {
   // 创建遮罩层
@@ -116,14 +133,14 @@ const showBlockingWarning = (message) => {
   overlay.addEventListener('click', () => {
     overlay.remove()
     // 跳转到登录页
-    window.location.href = '/login'
+    window.location.href = loginPageUrl()
   })
-  
+
   // 5秒后自动关闭（防止用户无法操作）
   setTimeout(() => {
     if (document.body.contains(overlay)) {
       overlay.remove()
-      window.location.href = '/login'
+      window.location.href = loginPageUrl()
     }
   }, 5000)
 }
@@ -215,7 +232,7 @@ service.interceptors.response.use(res => {
         MessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', { confirmButtonText: '重新登录', cancelButtonText: '取消', type: 'warning' }).then(() => {
           isRelogin.show = false
           store.dispatch('LogOut').then(() => {
-            location.href = '/index'
+            location.href = sessionExpiredUrl()
           })
       }).catch(() => {
         isRelogin.show = false

@@ -1,11 +1,19 @@
 /**
  * 路径匹配器
+ * 支持 * （匹配单段，不含 /）与 ** （匹配任意层级）
+ * 注意：** 必须先占位再替换 —— 否则 /** 先变成 .* 后被下一步的 * 规则二次替换，
+ * 会退化成只能匹配单段路径（历史上 /blog/** 因此匹配不到 /blog/article/1）。
  * @param {string} pattern
  * @param {string} path
  * @returns {Boolean}
  */
 export function isPathMatch(pattern, path) {
-  const regexPattern = pattern.replace(/\//g, '\\/').replace(/\*\*/g, '.*').replace(/\*/g, '[^\\/]*')
+  const regexPattern = pattern
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\//g, '\\/')
+    .replace(/\*\*/g, '\u0001')
+    .replace(/\*/g, '[^\\/]*')
+    .replace(/\u0001/g, '.*')
   const regex = new RegExp(`^${regexPattern}$`)
   return regex.test(path)
 }

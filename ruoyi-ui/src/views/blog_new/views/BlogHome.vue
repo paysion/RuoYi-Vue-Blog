@@ -164,7 +164,8 @@ export default {
   created() {
     this.fetchQuote()
     this.getArticleList()
-    this.getStatisticsData()
+    // 已登录时才拉取统计数据，避免未登录触发 401 弹窗
+    if (this.$store.state.user.token) this.getStatisticsData()
     // 已登录时才拉取个人资料简介，避免未登录触发 401 弹窗
     if (this.$store.state.user.token) this.loadProfileBio()
   },
@@ -285,12 +286,12 @@ export default {
         console.error('加载个人简介失败:', error)
       }
     },
-    /** 进入个人主页（未登录则引导登录） */
+    /** 进入个人主页（未登录则弹出登录框） */
     goProfile() {
       if (this.$store.state.user.token) {
         this.$router.push('/blog/profile')
       } else {
-        this.$router.push('/login?redirect=' + encodeURIComponent('/blog/profile'))
+        this.$store.dispatch('blogLogin/open')
       }
     },
     /** 平滑滚动到主体内容区 */

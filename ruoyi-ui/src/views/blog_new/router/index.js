@@ -35,6 +35,13 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/BlogHome.vue'),
         meta: { title: '首页', roles: ['common'] }
       },
+      // 博客前台登录页（/blog/login 已被 permission.js 的 /blog/** 白名单放行）
+      {
+        path: 'login',
+        name: 'BlogLogin',
+        component: () => import('@/views/blog_new/views/BlogLogin.vue'),
+        meta: { title: '登录', roles: ['common'] }
+      },
       {
         path: 'profile',
         name: 'UserProfile',

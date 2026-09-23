@@ -172,7 +172,7 @@ token:
   header: Authorization
   # 【可选】修改为你自己的密钥
   secret: abcdefghijklmnopqrstuvwxyz
-  expireTime: 30
+  expireTime: 300
 
 # ==================== MyBatis 配置 ====================
 mybatis:

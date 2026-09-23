@@ -2,6 +2,7 @@ import Vue from 'vue'
 import Vuex from 'vuex'
 import app from './modules/app'
 import lock from './modules/lock'
+import blogLogin from './modules/blogLogin'
 import dict from './modules/dict'
 import user from './modules/user'
 import tagsView from './modules/tagsView'
@@ -15,6 +16,7 @@ const store = new Vuex.Store({
   modules: {
     app,
     lock,
+    blogLogin,
     dict,
     user,
     tagsView,

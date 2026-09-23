@@ -91,6 +91,9 @@ export default {
     }
   },
   computed: {
+    loggedIn() {
+      return !!this.$store.state.user.token
+    },
     xingcePanes() {
       return [
         { key: 'x-bank', icon: '🗂', name: '题库管理' },
@@ -117,12 +120,22 @@ export default {
       return found && found.placeholder ? found : null
     }
   },
+  watch: {
+    // 弹窗里登录成功后就地加载模块列表；退出登录后本页已无内容可看，回博客首页
+    loggedIn(val) {
+      if (val) {
+        this.loadModules()
+      } else {
+        this.$router.replace('/blog/home').catch(() => {})
+      }
+    }
+  },
   created() {
-    // 登录门禁：/blog/** 在 permission.js 白名单内，未登录也能进本页；
-    // 而题库/判分接口都带 @PreAuthorize，放进去只会得到一串 401 弹窗，故在入口整体拦截。
-    // 登录页会读 route.query.redirect，登录后自动回到本页。
+    // 登录门禁：/blog/** 可匿名进入本页，而题库/判分接口都带 @PreAuthorize，
+    // 未登录放进去只会得到一串错误提示。未登录时原地弹登录框（关掉不登就回首页），
+    // 登录成功后由 watch: loggedIn 就地加载。
     if (!this.$store.state.user.token) {
-      this.$router.replace('/login?redirect=' + encodeURIComponent(this.$route.fullPath))
+      this.$store.dispatch('blogLogin/open', { fallbackOnClose: '/blog/home' })
       return
     }
     this.loadModules()

@@ -58,55 +58,46 @@
           <div v-if="midTab === 'paper' && materialHtml" class="select-hint">✋ 划选文字可添加标记{{ hasToken ? '' : '（登录后可保存）' }}</div>
         </section>
 
-        <!-- 右栏：标记与批注（复用人民时评模式，登录后可保存） -->
+        <!-- 右栏：批注（原位内联编辑，登录后可保存） -->
         <aside class="col col-right">
-          <div class="col-head"><span class="icon">◇</span> 批注标签</div>
+          <div class="col-head"><span class="icon">◇</span> 批注</div>
           <div class="col-body">
-            <div class="legend">
-              <span v-for="l in legend" :key="l.cls" class="legend-pill" :style="{ background: l.bg, color: l.color }">
-                {{ l.label }}
-              </span>
+            <!-- 添加批注：按钮原位展开编辑框，不打断答题 -->
+            <div v-if="editor.visible && !editor.id" class="annot-editor">
+              <el-input ref="editorInput" type="textarea" v-model="editor.content" :autosize="{ minRows: 4, maxRows: 12 }"
+                        :maxlength="1000" show-word-limit aria-label="批注内容" placeholder="输入批注内容…" />
+              <div class="annot-editor-ops">
+                <el-button size="mini" @click="cancelEdit">取消</el-button>
+                <el-button size="mini" type="primary" @click="saveAnnotation">保存</el-button>
+              </div>
             </div>
-            <button type="button" class="annot-add" @click="openAdd">＋ 添加批注</button>
+            <button v-else type="button" class="annot-add" @click="openAdd">＋ 添加批注</button>
 
             <div class="annot-section-title"><span class="icon">▤</span> 批注列表</div>
             <div v-for="(a, i) in annotations" :key="a.id" class="annot-item">
               <div class="annot-item-head">
-                <span class="annot-tag" :style="tagStyle(a.tag)">{{ tagLabel(a.tag) }}</span>
                 <span class="annot-ops">
-                  <i class="el-icon-top" title="上移" @click="move(i, -1)"></i>
-                  <i class="el-icon-bottom" title="下移" @click="move(i, 1)"></i>
-                  <i class="el-icon-edit" title="编辑" @click="openEdit(a)"></i>
-                  <i class="el-icon-delete" title="删除" @click="remove(a)"></i>
+                  <i class="el-icon-top" title="上移" aria-label="上移" @click="move(i, -1)"></i>
+                  <i class="el-icon-bottom" title="下移" aria-label="下移" @click="move(i, 1)"></i>
+                  <i class="el-icon-edit" title="编辑" aria-label="编辑" @click="openEdit(a)"></i>
+                  <i class="el-icon-delete" title="删除" aria-label="删除" @click="remove(a)"></i>
                 </span>
               </div>
-              <!--todo 段落和空格都会被吞掉 添加样式-->
-              <div class="annot-content">{{ a.content }}</div>
+              <!-- 编辑态：内容原地变为编辑框 -->
+              <div v-if="editor.visible && editor.id === a.id" class="annot-editor">
+                <el-input ref="editorInput" type="textarea" v-model="editor.content" :autosize="{ minRows: 4, maxRows: 12 }"
+                        :maxlength="1000" show-word-limit aria-label="批注内容" placeholder="输入批注内容…" />
+                <div class="annot-editor-ops">
+                  <el-button size="mini" @click="cancelEdit">取消</el-button>
+                  <el-button size="mini" type="primary" @click="saveAnnotation">保存</el-button>
+                </div>
+              </div>
+              <div v-else class="annot-content">{{ a.content }}</div>
             </div>
             <el-empty v-if="annotations.length === 0" :description="hasToken ? '暂无批注' : '登录后可添加批注'" :image-size="60" />
           </div>
         </aside>
       </main>
-
-      <!-- 添加/编辑批注弹窗 -->
-      <el-dialog :visible.sync="dialogVisible" :title="form.id ? '编辑批注' : '添加批注'" width="420px" append-to-body>
-        <el-form label-width="52px">
-          <el-form-item label="标签">
-            <el-radio-group v-model="form.tag">
-              <el-radio v-for="c in legend" :key="c.cls" :label="c.cls">
-                <span class="tag-pill" :style="{ background: c.bg, color: c.color }">{{ c.label }}</span>
-              </el-radio>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item label="内容">
-            <el-input type="textarea" v-model="form.content" :rows="4" placeholder="输入批注内容" />
-          </el-form-item>
-        </el-form>
-        <span slot="footer">
-          <el-button size="small" @click="dialogVisible = false">取消</el-button>
-          <el-button size="small" type="primary" @click="saveAnnotation">保存</el-button>
-        </span>
-      </el-dialog>
 
       <!-- 浮动标记工具栏 -->
       <div v-if="toolbar.show" class="mark-toolbar" :style="{ left: toolbar.x + 'px', top: toolbar.y + 'px' }">
@@ -140,8 +131,8 @@ export default {
       markers: [],
       annotations: [],
       toolbar: { show: false, x: 0, y: 0, start: null, end: null, text: '' },
-      dialogVisible: false,
-      form: { id: null, articleId: null, tag: 'point', content: '', sortOrder: 0 },
+      // 批注内联编辑器：visible 开启；id 为空表示新增，否则为编辑对应条目
+      editor: { visible: false, id: null, articleId: null, content: '', sortOrder: 0 },
       // 图例：6 类语义标签（与人民时评一致）
       legend: [
         { label: '论点', cls: 'point', bg: '#eee4a5', color: '#746528' },
@@ -176,6 +167,7 @@ export default {
       if (!id) return
       this.loading = true
       this.midTab = 'paper'
+      this.cancelEdit()
       try {
         const res = await getPaper(id)
         if (res.code === 200 || res.code === 0) {
@@ -216,14 +208,11 @@ export default {
       this.$router.push('/blog/shenlun/zhenti')
     },
 
-    // ===== 登录守卫：未登录可看可划选，保存时引导登录 =====
+    // ===== 登录守卫：未登录可看可划选，保存时直接弹登录框 =====
+    // 弹窗不离开当前页，划选文本与已写的批注草稿都不会丢，登录后重新点保存即可
     requireLogin() {
       if (this.hasToken) return true
-      this.$confirm('保存标记与批注需要先登录，是否前往登录？', '提示', {
-        type: 'warning', confirmButtonText: '去登录', cancelButtonText: '取消'
-      }).then(() => {
-        this.$router.push('/login?redirect=' + encodeURIComponent(this.$route.fullPath))
-      }).catch(() => {})
+      this.$store.dispatch('blogLogin/open')
       return false
     },
 
@@ -294,27 +283,37 @@ export default {
         this.annotations = (res.data || []).filter(Boolean)
       } catch (e) { this.annotations = [] }
     },
-    tagLabel(cls) { const c = this.legend.find(l => l.cls === cls); return c ? c.label : cls },
-    tagStyle(cls) { const c = this.legend.find(l => l.cls === cls); return c ? { background: c.bg, color: c.color } : {} },
+    // 打开新增：按钮原位展开编辑框（tag 固定 'point'，满足数据库非空约束，前端不再展示标签）
     openAdd() {
       if (!this.requireLogin()) return
-      this.form = { id: null, articleId: this.paper.id, tag: 'point', content: '', sortOrder: this.annotations.length }
-      this.dialogVisible = true
+      this.editor = { visible: true, id: null, articleId: this.paper.id, content: '', sortOrder: this.annotations.length }
+      this.focusEditor()
     },
+    // 打开编辑：对应条目内容原地变为编辑框
     openEdit(a) {
-      this.form = { id: a.id, articleId: a.articleId, tag: a.tag, content: a.content, sortOrder: a.sortOrder }
-      this.dialogVisible = true
+      this.editor = { visible: true, id: a.id, articleId: a.articleId, content: a.content, sortOrder: a.sortOrder }
+      this.focusEditor()
+    },
+    focusEditor() {
+      this.$nextTick(() => {
+        const el = this.$refs.editorInput
+        const input = Array.isArray(el) ? el[0] : el
+        if (input && input.focus) input.focus()
+      })
+    },
+    cancelEdit() {
+      this.editor = { visible: false, id: null, articleId: null, content: '', sortOrder: 0 }
     },
     async saveAnnotation() {
-      const f = this.form
+      const f = this.editor
       if (!f.content || !f.content.trim()) { this.$message.warning('内容不能为空'); return }
       try {
         if (f.id) {
-          await updateAnnotation({ id: f.id, tag: f.tag, content: f.content, sortOrder: f.sortOrder })
+          await updateAnnotation({ id: f.id, content: f.content, sortOrder: f.sortOrder })
         } else {
-          await addAnnotation({ articleId: f.articleId, tag: f.tag, content: f.content, sortOrder: f.sortOrder })
+          await addAnnotation({ articleId: f.articleId, tag: 'point', content: f.content, sortOrder: f.sortOrder })
         }
-        this.dialogVisible = false
+        this.cancelEdit()
         await this.loadAnnotations()
       } catch (e) { console.error('保存批注失败', e) }
     },
@@ -548,15 +547,6 @@ export default {
 }
 
 /* ===== 右栏：批注 ===== */
-.legend { display: flex; flex-wrap: wrap; gap: 7px; }
-
-.legend-pill {
-  font-size: 12px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-}
-
 .annot-add {
   width: 100%;
   height: 38px;
@@ -567,8 +557,50 @@ export default {
   color: #4f6ef2;
   cursor: pointer;
   font-size: 13px;
-  transition: background 0.2s ease;
-  &:hover { background: rgba(79, 110, 242, 0.06); }
+  transition: background 0.2s ease, border-color 0.2s ease;
+  &:hover {
+    background: rgba(79, 110, 242, 0.06);
+    border-color: rgba(79, 110, 242, 0.75);
+  }
+}
+
+/* 内联编辑卡片：新增时占按钮原位，编辑时替换条目内容 */
+.annot-editor {
+  padding: 10px 12px 12px;
+  margin-top: 14px;
+  border: 1px solid rgba(79, 110, 242, 0.4);
+  border-radius: 10px;
+  background: rgba(79, 110, 242, 0.04);
+  box-shadow: 0 2px 8px rgba(79, 110, 242, 0.06);
+  &:focus-within {
+    border-color: #4f6ef2;
+    box-shadow: 0 0 0 2px rgba(79, 110, 242, 0.15);
+  }
+}
+
+.annot-editor ::v-deep .el-textarea__inner {
+  border: none;
+  background: transparent;
+  padding: 6px 8px 20px;   // 底部留出字数统计空间，避免文字与计数重叠
+  font-size: 13px;
+  line-height: 1.7;
+  color: #444;
+  // 焦点态由外层卡片的 :focus-within 呈现，替代内层 outline；高度交给 autosize，不再手调 resize
+  &:focus { outline: none; }
+}
+
+/* 字数统计：去掉 Element 默认白底，融入浅蓝卡片 */
+.annot-editor ::v-deep .el-input__count {
+  background: transparent;
+  color: #a0a3ab;
+  &.is-outside { box-shadow: none; }
+}
+
+.annot-editor-ops {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .annot-section-title {
@@ -583,31 +615,44 @@ export default {
 }
 
 .annot-item {
-  padding: 13px 0;
-  border-bottom: 1px dashed rgba(0, 0, 0, 0.08);
+  padding: 12px 8px;
+  margin: 0 -8px;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+  transition: background 0.15s ease;
+  &:hover { background: rgba(79, 110, 242, 0.03); }
   &:last-child { border-bottom: none; }
 }
 
 .annot-item-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  justify-content: flex-end;
+  margin-bottom: 4px;
 }
-
-.annot-tag { font-size: 12px; padding: 3px 10px; border-radius: 999px; }
 
 .annot-ops i {
   font-size: 14px;
   color: #b9b9be;
   cursor: pointer;
-  margin-left: 8px;
-  &:hover { color: #4f6ef2; }
+  margin-left: 4px;
+  padding: 3px;
+  border-radius: 6px;
+  transition: color 0.15s ease, background 0.15s ease;
+  &:hover { color: #4f6ef2; background: rgba(79, 110, 242, 0.08); }
+  &.el-icon-delete:hover { color: #b91c1c; background: rgba(185, 28, 28, 0.08); }
 }
 
-.annot-content { font-size: 13px; line-height: 1.7; color: #444; }
+.annot-content {
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: #3a3a40;
+  white-space: pre-wrap;   // 保留批注中的段落换行与空格
+  word-break: break-word;
+}
 
-.tag-pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+/* 编辑态卡片在条目内时去掉多余上边距与负边距影响 */
+.annot-item .annot-editor { margin-top: 0; }
 
 /* ===== 浮动标记工具栏 ===== */
 .mark-toolbar {

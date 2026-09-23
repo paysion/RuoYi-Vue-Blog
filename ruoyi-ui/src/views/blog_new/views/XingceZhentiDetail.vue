@@ -323,14 +323,11 @@ export default {
       window.addEventListener('pointercancel', onUp)
     },
 
-    // ===== 批注（登录守卫：未登录可看，保存时引导登录） =====
+    // ===== 批注（登录守卫：未登录可看，保存时直接弹登录框） =====
+    // 弹窗不离开当前页，已写的批注草稿不会丢，登录后重新点保存即可
     requireLogin() {
       if (this.hasToken) return true
-      this.$confirm('保存批注需要先登录，是否前往登录？', '提示', {
-        type: 'warning', confirmButtonText: '去登录', cancelButtonText: '取消'
-      }).then(() => {
-        this.$router.push('/login?redirect=' + encodeURIComponent(this.$route.fullPath))
-      }).catch(() => {})
+      this.$store.dispatch('blogLogin/open')
       return false
     },
     async loadAnnotations() {

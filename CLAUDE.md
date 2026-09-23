@@ -204,7 +204,6 @@ public interface SysDeptMapper {
 - `README.md` —— 功能概览与设计思路（注意其中 SB 版本是错的）
 - `ruoyi-admin/src/main/resources/application.yml` —— 所有运行期配置（数据库、Redis、邮件、IP 白名单）
 - `ruoyi-admin/src/main/java/com/ruoyi/blog_article/` —— 博客文章模块（当前主线，开发前先通读此目录）
-- `ruoyi-admin/src/main/java/com/ruoyi/blog_comment/` —— 评论模块（与文章强相关）
 - `ruoyi-ui/src/views/blog_article/` 与 `ruoyi-ui/src/views/blog_new/` —— 博客管理端与前台视图
 
 
@@ -216,7 +215,7 @@ public interface SysDeptMapper {
 ### 2. 设计
 - 数据库：调用 MySQL MCP 查现有表结构 → 设计新表/字段 → 输出 DDL
 - 接口：列出 path、method、入参、出参、错误码
-- 原型：仅当"涉及新页面且用户未给设计稿"时，调用墨刀 MCP 画线框图
+- 原型：使用HTML画出原型
 - 跳过条件：纯后端逻辑 / 数据层改动
 
 ### 3. 实现
@@ -232,6 +231,7 @@ public interface SysDeptMapper {
 ## MCP 工具使用
 - MySQL MCP：设计阶段查表结构、跑 EXPLAIN 验证索引；不要用它直接改生产库
 - gh cli：用于搜索/发现 GitHub 开源项目，只有当需要搜索的时候。
+- agent browser：打开浏览器时打开独立窗口，需要验证登录等用户操作交给用户
 
 ## 禁止事项
 - 不要在不了解现有表结构时凭空写 SQL

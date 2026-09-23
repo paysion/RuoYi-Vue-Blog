@@ -167,6 +167,16 @@ export default {
       }
     }
   },
+  watch: {
+    // 弹窗里登录成功后就地加载数据；退出登录后本页已无内容可看，回博客首页
+    loggedIn(val) {
+      if (val) {
+        this.getProfile()
+      } else {
+        this.$router.replace('/blog/home').catch(() => {})
+      }
+    }
+  },
   created() {
     if (this.loggedIn) {
       this.getProfile()
@@ -192,9 +202,9 @@ export default {
         console.error('加载个人主页失败:', error)
       }
     },
-    /** 未登录（路由 /blog/** 白名单已放行，页面内自行引导） */
+    /** 未登录（/blog/** 可匿名进入，本页需登录）：原地弹登录框，关掉不登就回首页 */
     goLogin() {
-      this.$router.replace('/login?redirect=' + encodeURIComponent('/blog/profile'))
+      this.$store.dispatch('blogLogin/open', { fallbackOnClose: '/blog/home' })
     },
     /** 打开编辑资料弹窗，预填当前资料 */
     openEditDialog() {
