@@ -59,4 +59,8 @@ public class XingceQuestion extends BaseEntity
 
     /** 材料正文（资料分析题联表回填，不入库，HTML） */
     private String materialContent;
+
+    /** 题干关键词（查询用，不入库）。给「知识点大纲 → 题目挂载」的搜题框用：
+     *  全库 8000+ 题，只按模块翻页没法挑题。 */
+    private String keyword;
 }

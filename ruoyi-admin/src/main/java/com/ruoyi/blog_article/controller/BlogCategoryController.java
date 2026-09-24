@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
@@ -86,7 +87,9 @@ public class BlogCategoryController extends BaseController
 
     /**
      * 根据code获取分类子树
+     * 博客前台模块学习页（/blog/gongkao/:type）未登录也会调用，需匿名放行
      */
+    @Anonymous
     @GetMapping("/treeByCode/{code}")
     public AjaxResult treeByCode(@PathVariable String code)
     {

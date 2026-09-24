@@ -2,171 +2,116 @@
   <div class="workbench-page">
     <!-- ==================== 左侧菜单栏 ==================== -->
     <aside class="wb-sidebar">
-      <div class="sb-logo" @click="backToBlog">☁️ 阿胜の博客</div>
-      <div class="sb-scroll">
-        <div class="sb-item" :class="{ active: pane === 'dashboard' }" @click="switchPane('dashboard')">
-          <span class="i">📊</span>仪表盘
-        </div>
-
-        <div class="sb-group">行测区</div>
-        <div
-          v-for="item in xingcePanes"
-          :key="item.key"
-          class="sb-item"
-          :class="{ active: pane === item.key }"
-          @click="switchPane(item.key)">
-          <span class="i">{{ item.icon }}</span>{{ item.name }}
-        </div>
-
-        <div class="sb-group">申论区</div>
-        <div
-          v-for="item in shenlunPanes"
-          :key="item.key"
-          class="sb-item"
-          :class="{ active: pane === item.key }"
-          @click="switchPane(item.key)">
-          <span class="i">{{ item.icon }}</span>{{ item.name }}
-        </div>
-      </div>
+      <div class="sb-logo" @click="backToBlog">☁️ 阿胜の博客<span>行测申论工作台</span></div>
+      <nav class="sb-scroll">
+        <template v-for="item in menu">
+          <!-- 分组标题（可折叠的是「数据」区，默认收起） -->
+          <div
+            v-if="item.group"
+            :key="item.key"
+            class="sb-group"
+            :class="{ fold: item.fold, open: dataOpen }"
+            @click="item.fold && (dataOpen = !dataOpen)">
+            {{ item.name }}
+            <span v-if="item.fold" class="caret">▸</span>
+          </div>
+          <!-- 菜单项 -->
+          <div
+            v-else-if="!item.underFold || dataOpen"
+            :key="item.key"
+            class="sb-item"
+            :class="{ active: isActive(item), sub: item.underFold }"
+            @click="go(item)">
+            <span class="i">{{ item.icon }}</span>{{ item.name }}
+            <i v-if="item.star" class="star">★</i>
+          </div>
+        </template>
+      </nav>
     </aside>
 
     <!-- ==================== 内容区 ==================== -->
-    <!--
-      面板挂载策略：v-if 控制「首次访问才挂载」（避免一进页面就并发发多个请求），
-      v-show 控制显示（切回来时表单/滚动/当前题都还在）。二者叠加即为惰性挂载 + 状态保留。
-      默认 pane 是 dashboard（静态占位），初始不挂载任何面板。
-    -->
-    <main class="wb-content">
-      <!-- 仪表盘（占位） -->
-      <div v-show="pane === 'dashboard'" class="pane dashboard-pane">
-        <div class="pane-title">📊 仪表盘</div>
-        <div class="pane-sub">学习数据总览 · 统计指标规划中</div>
-        <el-empty description="看板数据敬请期待" :image-size="120" />
-      </div>
-
-      <div v-show="pane === 'x-bank'" class="pane">
-        <QuestionBankPanel v-if="isMounted('x-bank')" :modules="modules" :modules-loading="modulesLoading" />
-      </div>
-
-      <div v-show="pane === 'x-practice'" class="pane">
-        <PracticePanel v-if="isMounted('x-practice')" :modules="modules" :modules-loading="modulesLoading" />
-      </div>
-
-      <!-- 真题爬取：行测区/申论区共用 SpiderPanel，仅默认类型不同 -->
-      <div v-show="pane === 'x-spider'" class="pane">
-        <SpiderPanel v-if="isMounted('x-spider')" default-cls="行测" />
-      </div>
-
-      <div v-show="pane === 's-spider'" class="pane">
-        <SpiderPanel v-if="isMounted('s-spider')" default-cls="申论" />
-      </div>
-
-      <!-- 占位面板：套卷模拟 / 错题本 / 学习统计 / 申论区 4 项 -->
-      <div v-if="activePlaceholder" :key="activePlaceholder.key" class="pane placeholder-pane">
-        <div class="pane-title">{{ activePlaceholder.name }}</div>
-        <div class="pane-sub">{{ activePlaceholder.desc }}</div>
-        <el-empty :description="'「' + activePlaceholder.name + '」敬请期待'" :image-size="110" />
-      </div>
+    <!-- 各页面自己拥有外壳（@mixin wb-pane / wb-bleed）；通栏页由路由 meta.bleed 告知 -->
+    <main class="wb-content" :class="{ 'is-bleed': isBleed }">
+      <keep-alive :include="cachedNames">
+        <router-view />
+      </keep-alive>
     </main>
   </div>
 </template>
 
 <script>
-import QuestionBankPanel from '../components/QuestionBankPanel'
-import PracticePanel from '../components/PracticePanel'
-import SpiderPanel from '../components/SpiderPanel'
-import { listModules } from '@/api/blog_workbench/xingce'
-
 export default {
   name: 'BlogWorkbench',
-  components: { QuestionBankPanel, PracticePanel, SpiderPanel },
   data() {
     return {
-      // 默认落在仪表盘（占位）
-      pane: 'dashboard',
-      // 已访问过的面板 key：v-if 惰性挂载用，访问过就不再卸载
-      mountedPanes: [],
-      modules: [],
-      modulesLoading: false
+      // 数据区默认折叠：题库管理/真题爬取/知识点大纲是「建设期」动作，不是每天要做的
+      dataOpen: false,
+      // 需要保状态的页面（组件 name）。套卷/长表单这类不缓存，避免白白占内存
+      cachedNames: ['TodayPanel', 'FeynmanPanel', 'PracticePanel'],
+      // 菜单的唯一事实来源。route 即路由 name，与 router/index.js 一一对应。
+      // group: true 表示分组标题（不是可点的菜单项），标题文案统一走 name
+      menu: [
+        { key: 'today', route: 'WbToday', name: '今日', icon: '📌' },
+        { key: 'g-xingce', group: true, name: '行测' },
+        { key: 'practice', route: 'WbPractice', name: '刷题', icon: '✏️' },
+        { key: 'feynman', route: 'WbFeynman', name: '讲台', icon: '🎯', star: true },
+        { key: 'paper', route: 'WbPaper', name: '套卷模拟', icon: '📄' },
+        { key: 'g-shenlun', group: true, name: '申论' },
+        { key: 'read', route: 'WbRead', name: '真题精读', icon: '📚' },
+        { key: 'write', route: 'WbWrite', name: '写作与复盘', icon: '🖊️', star: true },
+        { key: 'cards', route: 'WbCards', name: '素材卡', icon: '🧩' },
+        { key: 'g-data', group: true, name: '数据', fold: true },
+        { key: 'bank', route: 'WbBank', name: '题库管理', icon: '🗂', underFold: true },
+        { key: 'spider', route: 'WbSpider', name: '真题爬取', icon: '🕸️', underFold: true },
+        { key: 'kp', route: 'WbKp', name: '知识点大纲', icon: '🌳', underFold: true }
+      ]
     }
   },
   computed: {
     loggedIn() {
       return !!this.$store.state.user.token
     },
-    xingcePanes() {
-      return [
-        { key: 'x-bank', icon: '🗂', name: '题库管理' },
-        { key: 'x-practice', icon: '✏️', name: '按模块刷题' },
-        { key: 'x-spider', icon: '🕸️', name: '真题爬取' },
-        { key: 'x-paper', icon: '📄', name: '套卷模拟', placeholder: true, desc: '导入的历年真题整卷作答 · 计时 · 交卷判分' },
-        { key: 'x-wrong', icon: '❌', name: '错题本', placeholder: true, desc: '答错自动收录 · 重做答对可标记「已掌握」移出' },
-        { key: 'x-stat', icon: '📈', name: '学习统计', placeholder: true, desc: '总量 / 正确率 · 各模块分布 · 错题趋势 · 时间趋势' }
-      ]
-    },
-    shenlunPanes() {
-      return [
-        { key: 's-material', icon: '📚', name: '素材库', placeholder: true, desc: '时评 · 热点 · 金句 · 案例的收藏、归类与检索' },
-        { key: 's-writing', icon: '🖊️', name: '写作练习', placeholder: true, desc: '写申论大作文 / 提纲 · 存草稿 · 字数统计 · 回顾再编辑' },
-        { key: 's-article', icon: '📰', name: '文章管理', placeholder: true, desc: '范文 + 练习稿统一管理，用类型字段区分' },
-        { key: 's-reading', icon: '📰', name: '时评阅读', placeholder: true, desc: '复用已实现的「人民时评」能力 —— 点击跳转到已有页面' },
-        { key: 's-spider', icon: '🕸️', name: '真题爬取' }
-      ]
-    },
-    // 当前 pane 若落在占位项上，返回该项用于渲染占位面板；否则 null
-    activePlaceholder() {
-      const all = this.xingcePanes.concat(this.shenlunPanes)
-      const found = all.find(item => item.key === this.pane)
-      return found && found.placeholder ? found : null
+    // 通栏页：讲台/套卷/知识点大纲等需要铺满整屏的页面在路由 meta 里标 bleed
+    isBleed() {
+      return !!(this.$route.meta && this.$route.meta.bleed)
     }
   },
   watch: {
-    // 弹窗里登录成功后就地加载模块列表；退出登录后本页已无内容可看，回博客首页
+    // 落在数据区的路由上时自动展开折叠组，避免「高亮了却看不到自己点的是哪一项」
+    $route: {
+      immediate: true,
+      handler(route) {
+        if (route.meta && route.meta.underFold) {
+          this.dataOpen = true
+        }
+      }
+    },
+    // 弹窗里登录成功后就地可用；退出登录后本页无内容可看，回博客首页
     loggedIn(val) {
-      if (val) {
-        this.loadModules()
-      } else {
+      if (!val) {
         this.$router.replace('/blog/home').catch(() => {})
       }
     }
   },
   created() {
-    // 登录门禁：/blog/** 可匿名进入本页，而题库/判分接口都带 @PreAuthorize，
-    // 未登录放进去只会得到一串错误提示。未登录时原地弹登录框（关掉不登就回首页），
-    // 登录成功后由 watch: loggedIn 就地加载。
+    // 登录门禁：/blog/** 可匿名进入本页，而工作台接口都带 @PreAuthorize，
+    // 未登录放进去只会得到一串错误提示。未登录时原地弹登录框（关掉不登就回首页）。
     if (!this.$store.state.user.token) {
       this.$store.dispatch('blogLogin/open', { fallbackOnClose: '/blog/home' })
-      return
     }
-    this.loadModules()
   },
   methods: {
-    // 面板是否已挂载过（惰性挂载用）
-    isMounted(key) {
-      return this.mountedPanes.indexOf(key) >= 0
+    // 当前菜单项是否高亮
+    isActive(item) {
+      return this.$route.name === item.route
     },
 
-    // 加载模块字典列表（[{id, name, sort}]）：页面加载一次，props 透传给两个面板，避免各自重复请求
-    loadModules() {
-      this.modulesLoading = true
-      listModules()
-        .then(res => {
-          if (res.code === 0 || res.code === 200) {
-            this.modules = res.data || []
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          this.modulesLoading = false
-        })
-    },
-
-    // 切面板；首次访问的面板记录进 mountedPanes 触发挂载
-    switchPane(key) {
-      if (this.mountedPanes.indexOf(key) < 0) {
-        this.mountedPanes.push(key)
+    // 切换页面。走路由而不是内部状态：刷新不丢当前位置、可深链、浏览器后退正常
+    go(item) {
+      if (this.$route.name === item.route) {
+        return
       }
-      this.pane = key
+      this.$router.push({ name: item.route }).catch(() => {})
     },
 
     // 返回博客首页
@@ -179,7 +124,7 @@ export default {
 
 <style lang="scss" scoped>
 // 青瓷墨色主题 token（$gk-*）由 vue.config.js additionalData 全局注入；中性 token（圆角/字体）复用 $blog-*
-// 布局为整屏后台式：左侧固定菜单 + 右侧滚动内容区（navbar 由 index.vue 的 hideNavbar 隐藏）
+// 布局为整屏后台式：左侧固定菜单 + 右侧滚动内容区（navbar 由 index.vue 的 hideNavbar 按路径前缀隐藏）
 
 // ==================== RuoYi 全局样式隔离 ====================
 // RuoYi index.scss 的全局 aside { background/padding/margin/font... } 会污染侧栏，
@@ -200,129 +145,144 @@ export default {
 }
 
 // ==================== 页面根容器 ====================
-// navbar 隐藏后本页占满整屏；flex 左菜单 + 右内容，内容区内部滚动
 .workbench-page {
   font-family: $blog-font-body;
   position: relative;
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background-image: $gk-bg-image;
-  background-size: cover;
-  background-position: center;
+  background-color: #E8EEE8;
+  // 背景用纯 CSS 渐变，不引外网图（离线和内网站点不会白屏）
+  background-image:
+    radial-gradient(1200px 600px at 8% -5%, rgba(200, 216, 208, 0.55), transparent 60%),
+    radial-gradient(1000px 500px at 100% 0%, rgba(200, 121, 75, 0.13), transparent 55%),
+    radial-gradient(900px 600px at 50% 120%, rgba(255, 246, 238, 0.55), transparent 60%),
+    linear-gradient(160deg, #E8EEE8, #DCE4DE);
   background-attachment: fixed;
-
-  &::before {
-    content: '';
-    position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: $gk-bg-overlay;
-    z-index: 0;
-    pointer-events: none;
-  }
 }
 
 // ==================== 左侧菜单栏 ====================
 .wb-sidebar {
-  position: relative;
-  z-index: 1;
-  width: 220px;
+  width: 224px;
   flex-shrink: 0;
   height: 100%;
   display: flex;
   flex-direction: column;
-  // 提升到近实色，让背景大图不再透出干扰文字对比度（仍保留玻璃模糊质感）
+  // 近实色，保证文字对比度（仍保留玻璃模糊质感）
   background: rgba(246, 244, 236, 0.94);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-right: 1px solid $gk-glass-border;
   box-shadow: 2px 0 24px rgba(60, 80, 72, 0.12);
+  z-index: 2;
 }
 
 .sb-logo {
-  display: flex; align-items: center; gap: 8px;
   padding: 22px 20px;
-  font-family: $blog-font-kaiti; font-size: 18px; font-weight: 700;
-  color: $gk-text-main; letter-spacing: 2px;
-  cursor: pointer; white-space: nowrap;
+  font-family: $blog-font-kaiti;
+  font-size: 17px;
+  font-weight: 700;
+  color: $gk-text-main;
+  letter-spacing: 2px;
+  cursor: pointer;
+  white-space: nowrap;
   border-bottom: 1px solid $gk-glass-border;
+  span {
+    display: block;
+    font-family: $blog-font-body;
+    font-size: 11px;
+    font-weight: 400;
+    color: $gk-text-soft;
+    letter-spacing: 3px;
+    margin-top: 4px;
+  }
 }
 
-.sb-scroll { flex: 1; overflow-y: auto; padding: 14px 10px; }
+.sb-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 10px 24px;
+}
 
 .sb-group {
   padding: 16px 16px 6px;
-  font-size: 12px; color: #5A6560; letter-spacing: 2px;
+  font-size: 12px;
+  color: #5A6560;
+  letter-spacing: 2px;
+  &.fold {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    border-radius: 8px;
+    user-select: none;
+    &:hover { background: $gk-accent-soft; }
+    .caret { font-size: 10px; transition: transform 0.2s; }
+    &.open .caret { transform: rotate(90deg); }
+  }
 }
 
 .sb-item {
-  display: flex; align-items: center; gap: 10px;
-  padding: 12px 14px; border-radius: 10px; margin-bottom: 2px;
-  cursor: pointer; font-size: 14px; color: $gk-text-main;
-  transition: all 0.2s;
-  .i { font-size: 17px; }
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  font-size: 14px;
+  color: $gk-text-main;
+  margin-bottom: 2px;
+  transition: all 0.18s;
+  user-select: none;
+  .i { font-size: 16px; }
+  .star { color: $gk-accent-coral; font-style: normal; font-size: 11px; }
   &:hover { background: $gk-accent-soft; }
   &.active {
     background: linear-gradient(135deg, rgba(74, 124, 116, 0.22), rgba(200, 121, 75, 0.14));
-    border-left: 3px solid $gk-accent-blue;
+    border-left-color: $gk-accent-blue;
     color: $gk-accent-blue;
     font-weight: 600;
   }
+  // 折叠区里的子项缩进一级
+  &.sub { padding-left: 22px; font-size: 13.5px; }
 }
 
 // ==================== 内容区 ====================
 .wb-content {
-  position: relative;
-  z-index: 1;
   flex: 1;
   min-width: 0;
-  // 经典后台做法：内容区作为纵向 flex 容器，当前 pane 用 flex-grow 撑满剩余高度，
-  // 短内容时铺满不留白，长内容时超出随内容区滚动。
-  display: flex;
-  flex-direction: column;
   overflow-y: auto;
   padding: 28px;
-}
 
-.pane {
-  flex: 1 0 auto;
-  padding: 26px 28px;
-  animation: fadeIn 0.3s ease;
-  background: $gk-glass-bg;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-radius: $blog-radius-lg;
-  box-shadow: $gk-soft-shadow;
-  border: 1px solid $gk-glass-border;
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
+  // 纵向 flex：页面外壳用 flex:1 0 auto（见 @mixin wb-pane），内容短时也能铺满，
+  // 否则「今日」这类短页面会在下方留一大片空白
+  display: flex;
+  flex-direction: column;
 
-.pane-title { font-size: 19px; font-weight: 700; color: $gk-text-main; margin-bottom: 6px; }
-.pane-sub { font-size: 13px; color: $gk-text-soft; margin-bottom: 20px; line-height: 1.7; }
-
-// 仪表盘占位：填满后居中显示
-.dashboard-pane {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center;
-  .pane-title { font-size: 24px; }
+  // 通栏页：去掉留白、交给页面自己铺满，内部各栏独立滚动
+  &.is-bleed {
+    padding: 0;
+    overflow: hidden;
+  }
 }
 
 // ==================== 响应式 ====================
 @media (max-width: 900px) {
   .workbench-page { flex-direction: column; }
   .wb-sidebar {
-    width: 100%; height: auto; flex-direction: row; align-items: center;
-    border-right: none; border-bottom: 1px solid $gk-glass-border; overflow-x: auto;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    border-right: none;
+    border-bottom: 1px solid $gk-glass-border;
+    overflow-x: auto;
   }
   .sb-logo { border-bottom: none; padding: 12px 16px; }
   .sb-scroll { display: flex; flex: 1; overflow-x: auto; padding: 8px; }
   .sb-group { display: none; }
   .sb-item { flex-shrink: 0; margin-bottom: 0; }
   .wb-content { padding: 16px; }
-  .dashboard-pane { min-height: auto; }
-  .pane { padding: 20px 18px; }
 }
 </style>

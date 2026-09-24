@@ -46,7 +46,7 @@
           plain
           icon="el-icon-plus"
           size="mini"
-          @click="handleAdd"
+          @click="openEditorWindow(null, status)"
           v-hasPermi="['blog_article:article:add']"
         >新增</el-button>
       </el-col>
@@ -57,7 +57,7 @@
           icon="el-icon-edit"
           size="mini"
           :disabled="single"
-          @click="handleUpdate"
+          @click="openEditorWindow(ids[0])"
           v-hasPermi="['blog_article:article:edit']"
         >修改</el-button>
       </el-col>
@@ -172,10 +172,9 @@
           <span class="time-cell">{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="400" fixed="right">
+      <el-table-column label="操作" align="center" width="160" fixed="right">
         <template slot-scope="scope">
-          <el-button size="mini" type="text" icon="el-icon-edit-outline" @click="handleEditFull(scope.row)" v-hasPermi="['blog_article:article:edit']">编辑文章</el-button>
-          <el-button size="mini" type="text" icon="el-icon-edit" @click="handleUpdate(scope.row)" v-hasPermi="['blog_article:article:edit']">修改</el-button>
+          <el-button size="mini" type="text" icon="el-icon-edit" @click="openEditorWindow(scope.row.id)" v-hasPermi="['blog_article:article:edit']">编辑</el-button>
           <el-button size="mini" type="text" icon="el-icon-delete" @click="handleDelete(scope.row)" v-hasPermi="['blog_article:article:remove']">删除</el-button>
         </template>
       </el-table-column>
@@ -189,97 +188,20 @@
       @pagination="getList"
     />
 
-    <!-- 编辑文章内容对话框（专注 Markdown 书写） -->
-    <el-dialog :title="'编辑文章 — ' + editingTitle" :visible.sync="editorOpen" width="1200px" top="3vh" append-to-body :close-on-click-modal="false">
-      <md-editor v-if="editorOpen" v-model="editingContent" :min-height="620" />
-      <div slot="footer" class="dialog-footer">
-        <el-button @click="editorOpen = false">取 消</el-button>
-        <el-button type="primary" @click="saveContent" :loading="contentSaving">保 存</el-button>
-      </div>
-    </el-dialog>
-
-    <!-- 添加或修改博客文章对话框 -->
-    <el-dialog :title="title" :visible.sync="open" width="700px" append-to-body>
-      <el-form ref="form" :model="form" :rules="rules" label-width="100px">
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="文章标题" prop="title">
-              <el-input v-model="form.title" placeholder="请输入文章标题" maxlength="20" show-word-limit />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="文章摘要" prop="summary">
-              <el-input v-model="form.summary" type="textarea" :rows="3" placeholder="请输入摘要" maxlength="500" show-word-limit />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="文章内容">
-              <md-editor v-model="form.content" :min-height="300"/>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="封面图片" prop="cover">
-              <image-upload v-model="form.cover" :limit="1" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="文章标签">
-              <el-select v-model="form.tagIds" multiple filterable placeholder="请选择标签" style="width: 100%">
-                <el-option
-                  v-for="tag in tagList"
-                  :key="tag.id"
-                  :label="tag.name"
-                  :value="tag.id"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="24">
-            <el-form-item label="分类" prop="category">
-              <el-select v-model="form.categoryId" filterable placeholder="请选择标签" style="width: 100%">
-                <el-option
-                  v-for="category in categoryList"
-                  :key="category.id"
-                  :label="category.name"
-                  :value="category.id"
-                />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-radio-group v-model="form.status">
-                <el-radio label="0">发布</el-radio>
-                <el-radio label="1">草稿</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-          <!--<el-col :span="12">-->
-          <!--  <el-form-item label="作者ID" prop="userId">-->
-          <!--    <el-input v-model="form.userId" placeholder="请输入作者ID" :disabled="form.id" />-->
-          <!--  </el-form-item>-->
-          <!--</el-col>-->
-        </el-row>
-      </el-form>
-      <div slot="footer" class="dialog-footer">
-        <el-button type="primary" @click="submitForm">确 定</el-button>
-        <el-button @click="cancel">取 消</el-button>
-      </div>
-    </el-dialog>
   </div>
 </template>
 
 <script>
-import { listArticle, getArticle, delArticle, addArticle, updateArticle } from "@/api/blog_article/article"
-import { listAllTag } from "@/api/blog_article/tag"
+import { listManageArticle, delArticle } from "@/api/blog_article/article"
 import { listCategory } from "@/api/blog_article/category"
 import {parseTime} from "../../../utils/ruoyi";
-import MdEditor from "@/components/MdEditor"
-import {deleteArticle} from "@/views/blog/api/article";
 
 export default {
   name: "Article",
-  components: { MdEditor },
+  // 文章管理传 '0'（默认，行为不变）；草稿箱薄包装 draft.vue 传 '1'；'' 表示全部
+  props: {
+    status: { type: String, default: '0' }
+  },
   data() {
     return {
       loading: true,
@@ -289,8 +211,6 @@ export default {
       showSearch: true,
       total: 0,
       articleList: [],
-      title: "",
-      open: false,
       // 查询参数
       queryParams: {
         pageNum: 1,
@@ -298,67 +218,36 @@ export default {
         title: null,
         category: null,
         userId: null,
+        status: '0'
       },
-      // 标签列表
-      tagList: [],
-      // 分类列表
-      categoryList: [],
-      form: {},
-      editorOpen: false,
-      editingTitle: '',
-      editingContent: '',
-      editingArticle: null,
-      contentSaving: false,
-      rules: {
-        title: [
-          { required: true, message: "文章标题不能为空", trigger: "blur" }
-        ],
-        userId: [
-          { required: true, message: "作者ID不能为空", trigger: "blur" }
-        ],
-      }
+      // 分类列表（筛选与表格回显共用）
+      categoryList: []
     }
   },
   created() {
+    // 由 props 决定看哪个状态的文章（文章管理='0'，草稿箱='1'）
+    this.queryParams.status = this.status
     this.getList()
-    this.getTagList()
     this.getCategoryList()
+  },
+  mounted() {
+    // 独立编辑窗口保存后会 postMessage 通知本页，避免列表停留在旧数据
+    window.addEventListener('message', this.onChildMessage)
+  },
+  beforeDestroy() {
+    window.removeEventListener('message', this.onChildMessage)
   },
   methods: {
     parseTime,
 
-    // 获取文章列表
+    // 获取文章列表（按 queryParams.status 过滤，走鉴权接口）
     getList() {
       this.loading = true
-      listArticle(this.queryParams).then(response => {
+      listManageArticle(this.queryParams).then(response => {
         this.articleList = response.rows
         this.total = response.total
         this.loading = false
       })
-    },
-    cancel() {
-      this.open = false
-      this.reset()
-    },
-    reset() {
-      this.form = {
-        id: null,
-        title: null,
-        summary: null,
-        content: null,
-        cover: null,
-        tagIds: [],
-        categoryId: null,
-        category: null,
-        categoryName: null,
-        viewCount: 0,
-        likeCount: 0,
-        commentCount: 0,
-        userId: null,
-        status: '0',
-        delFlag: '0'
-      }
-      this.resetForm("form")
     },
     handleQuery() {
       this.queryParams.pageNum = 1
@@ -373,77 +262,22 @@ export default {
       this.single = selection.length !== 1
       this.multiple = !selection.length
     },
-    handleAdd() {
-      this.reset()
-      // 自动填充当前登录用户ID
-      this.form.userId = this.$store.state.user.id || this.$store.state.user.userId
-      this.open = true
-      this.title = "添加博客文章"
-    },
-    handleUpdate(row) {
-      this.reset()
-      const id = row.id || this.ids[0]
-      getArticle(id).then(response => {
-        this.form = response.data
-        this.form.tagIds = (response.data.tags || []).map(t => t.id)
-        this.open = true
-        this.title = "修改博客文章"
-      })
+    // 打开独立编辑窗口（无 id 即新增）；statusIntent 让「新增」默认落到当前列表的状态（草稿箱里新增即草稿）
+    openEditorWindow(id, statusIntent) {
+      const url = id
+        ? '/blog_manage/article-edit/' + id
+        : '/blog_manage/article-edit' + (statusIntent === '1' ? '?status=1' : '')
+      window.open(url, '_blank')
     },
 
-    // 编辑文章
-    handleEditFull(row) {
-      console.log('编辑文章', row)
-      this.editingArticle = row
-      this.editingContent = row.content || ''
-      this.editingTitle = row.title
-      this.contentSaving = false
-      this.editorOpen = true
-    },
-
-    // 保存文章
-    saveContent() {
-      if (!this.editingContent || this.editingContent.trim().length < 10) {
-        this.$message.warning('文章内容不能少于10个字符')
-        return
+    // 独立编辑窗口保存后的刷新通知（只接受本域消息）
+    onChildMessage(e) {
+      if (e.origin !== window.location.origin) return
+      if (e.data && e.data.type === 'blog-article-saved') {
+        this.getList()
       }
-      this.contentSaving = true
-      updateArticle({ ...this.editingArticle, content: this.editingContent }).then(response => {
-        if (response.code === 200) {
-          this.$modal.msgSuccess('内容保存成功')
-          this.editorOpen = false
-          this.getList()
-        } else {
-          this.$message.error(response.msg || '保存失败')
-        }
-      }).catch(() => {
-        this.$message.error('保存失败')
-      }).finally(() => {
-        this.contentSaving = false
-      })
     },
 
-    // 提交表单
-    submitForm() {
-      this.$refs["form"].validate(valid => {
-        if (valid) {
-          const formData = { ...this.form }
-          if (this.form.id != null) {
-            updateArticle(formData).then(response => {
-              this.$modal.msgSuccess("修改成功")
-              this.open = false
-              this.getList()
-            })
-          } else {
-            addArticle(formData).then(response => {
-              this.$modal.msgSuccess("新增成功")
-              this.open = false
-              this.getList()
-            })
-          }
-        }
-      })
-    },
     // 删除文章
     handleDelete(row) {
       const ids = row.id || this.ids.join(',')
@@ -454,14 +288,7 @@ export default {
         this.$modal.msgSuccess("删除成功")
       }).catch(() => {})
     },
-    // 获取标签列表
-    getTagList() {
-      listAllTag().then(response => {
-        this.tagList = response.data || []
-      })
-    },
-
-    // 标签名字回显
+    // 分类名字回显
     getCategoryName(id) {
       const c = this.categoryList.find(c => c.id === id)
       return c ? c.name : '-'

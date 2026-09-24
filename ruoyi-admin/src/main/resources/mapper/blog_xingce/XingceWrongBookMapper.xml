@@ -12,6 +12,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="wrongCount"    column="wrong_count"     />
         <result property="lastWrongTime" column="last_wrong_time" />
         <result property="createTime"    column="create_time"     />
+        <!-- 以下为联表带出，不入库 -->
+        <result property="stem"          column="stem"            />
+        <result property="options"       column="options"         />
+        <result property="answer"        column="answer"          />
+        <result property="analysis"      column="analysis"        />
+        <result property="moduleId"      column="module_id"       />
+        <result property="moduleName"    column="module_name"     />
+        <result property="materialId"    column="material_id"     />
+        <result property="hasCard"       column="has_card"        />
+        <result property="cardId"        column="card_id"         />
     </resultMap>
 
     <sql id="selectXingceWrongBookVo">
@@ -26,6 +36,39 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null and status != ''"> and status = #{status}</if>
         </where>
         order by last_wrong_time desc
+    </select>
+
+    <!-- 错题列表（联题目/模块/费曼卡）。
+         单表版拿不到题干，界面无法展示；错题本与「今日」都走本查询。
+         has_card 用（c.id is not null）判定：已建过卡的错题属于「在复习」，未建卡的才在「待讲清」里。 -->
+    <select id="selectWrongListWithQuestion" parameterType="XingceWrongBook" resultMap="XingceWrongBookResult">
+        select w.id, w.question_id, w.user_id, w.status, w.wrong_count, w.last_wrong_time, w.create_time,
+               q.stem, q.options, q.answer, q.analysis, q.module_id, q.material_id,
+               m.name        as module_name,
+               c.id          as card_id,
+               (c.id is not null) as has_card
+        from blog_xingce_wrong_book w
+        join blog_xingce_question q  on q.id = w.question_id
+        join blog_xingce_module   m  on m.id = q.module_id
+        left join blog_xingce_feynman_card c
+               on c.source_question_id = w.question_id and c.user_id = w.user_id
+        <where>
+            <if test="userId != null"> and w.user_id = #{userId}</if>
+            <if test="questionId != null"> and w.question_id = #{questionId}</if>
+            <if test="status != null and status != ''"> and w.status = #{status}</if>
+            <if test="moduleId != null"> and q.module_id = #{moduleId}</if>
+        </where>
+        order by w.last_wrong_time desc
+    </select>
+
+    <select id="countWrongWithoutCard" resultType="int">
+        select count(*)
+        from blog_xingce_wrong_book w
+        left join blog_xingce_feynman_card c
+               on c.source_question_id = w.question_id and c.user_id = w.user_id
+        where w.user_id = #{userId}
+          and w.status = '0'
+          and c.id is null
     </select>
 
     <select id="selectXingceWrongBookById" parameterType="Long" resultMap="XingceWrongBookResult">

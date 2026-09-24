@@ -16,11 +16,18 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.blog_shenlun.domain.ShenlunMaterial;
 import com.ruoyi.blog_shenlun.service.IShenlunMaterialService;
 
 /**
  * 申论素材 前台接口（工作台私密，需登录）
+ *
+ * 工作台「素材卡」的存储。类别用 tags 承载；「抽卡复习」只累加 reviewCount 与最近复习时间，
+ * 不做间隔调度 —— 素材卡的目的是「还能不能想起来」，不需要费曼卡那套掌握度排期。
+ *
+ * 用户隔离：工作台是私人空间，所有读写都按当前登录用户过滤。
  *
  * @author ruoyi
  * @date 2026-09-08
@@ -33,14 +40,17 @@ public class ShenlunMaterialController extends BaseController
     private IShenlunMaterialService shenlunMaterialService;
 
     /**
-     * 申论素材列表（分页，可按标题/标签/来源检索）
+     * 申论素材列表（分页，可按标题/内容/标签/来源/试卷检索）
+     *
+     * 列表默认拉得比较全（卡片墙一次显示一屏），前端按类别 chip 再筛。
      */
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/list")
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
-                           @RequestParam(defaultValue = "10") Integer pageSize,
+                           @RequestParam(defaultValue = "200") Integer pageSize,
                            ShenlunMaterial query)
     {
+        query.setUserId(SecurityUtils.getUserId());
         PageHelper.startPage(pageNum, pageSize);
         List<ShenlunMaterial> list = shenlunMaterialService.selectShenlunMaterialList(query);
         PageInfo<ShenlunMaterial> page = new PageInfo<>(list);
@@ -56,17 +66,22 @@ public class ShenlunMaterialController extends BaseController
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable Long id)
     {
-        return success(shenlunMaterialService.selectShenlunMaterialById(id));
+        return success(assertOwned(id));
     }
 
     /**
-     * 新增申论素材
+     * 新增申论素材（素材卡）
+     *
+     * 返回创建后的实体（含自增 id），便于调用方接着做后续操作（如「抽卡复习」）。
+     * 请求体里的 userId 会被服务端覆写为当前登录用户。
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping
     public AjaxResult add(@RequestBody ShenlunMaterial shenlunMaterial)
     {
-        return toAjax(shenlunMaterialService.insertShenlunMaterial(shenlunMaterial));
+        shenlunMaterial.setUserId(SecurityUtils.getUserId());
+        shenlunMaterialService.insertShenlunMaterial(shenlunMaterial);
+        return success(shenlunMaterial);
     }
 
     /**
@@ -76,6 +91,11 @@ public class ShenlunMaterialController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody ShenlunMaterial shenlunMaterial)
     {
+        if (shenlunMaterial.getId() == null)
+        {
+            throw new ServiceException("缺少素材ID");
+        }
+        assertOwned(shenlunMaterial.getId());
         return toAjax(shenlunMaterialService.updateShenlunMaterial(shenlunMaterial));
     }
 
@@ -86,6 +106,42 @@ public class ShenlunMaterialController extends BaseController
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
+        for (Long id : ids)
+        {
+            assertOwned(id);
+        }
         return toAjax(shenlunMaterialService.deleteShenlunMaterialByIds(ids));
+    }
+
+    /**
+     * 抽卡复习一次：复习次数 +1、刷新最近复习时间
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/{id}/review")
+    public AjaxResult review(@PathVariable Long id)
+    {
+        assertOwned(id);
+        return success(shenlunMaterialService.reviewShenlunMaterial(id));
+    }
+
+    /**
+     * 校验素材存在且属于当前用户
+     *
+     * @param id 素材ID
+     * @return 素材
+     */
+    private ShenlunMaterial assertOwned(Long id)
+    {
+        ShenlunMaterial material = shenlunMaterialService.selectShenlunMaterialById(id);
+        if (material == null)
+        {
+            throw new ServiceException("素材不存在或已被删除");
+        }
+        Long userId = SecurityUtils.getUserId();
+        if (material.getUserId() != null && !material.getUserId().equals(userId))
+        {
+            throw new ServiceException("无权操作他人的素材");
+        }
+        return material;
     }
 }

@@ -57,6 +57,13 @@
           </div>
           <div v-if="result.analysis" class="analysis-text" v-html="result.analysis"></div>
           <div v-else class="analysis-empty">本题暂无解析</div>
+
+          <!-- 答错后去讲台。错题的价值不在「再做一遍」，而在于你能不能说清为什么错 ——
+               这是费曼闭环的入口，也是刷题页唯一的出口 -->
+          <div v-if="result.isCorrect !== '1'" class="analysis-cta">
+            <button class="btn coral" @click="gotoFeynman">去讲台讲清这题 →</button>
+            <span>先说说这题考的是什么、你为什么会选错</span>
+          </div>
         </div>
 
         <div class="q-footer">
@@ -73,18 +80,17 @@
 </template>
 
 <script>
-import { listQuestion, getMaterial, submitAnswer } from '@/api/blog_workbench/xingce'
+import { listModules, listQuestion, getMaterial, submitAnswer } from '@/api/blog_workbench/xingce'
 import { parseOptions } from '../utils/xingce'
 
 export default {
   name: 'PracticePanel',
-  props: {
-    // 模块字典列表（[{id, name, sort}]），由 Workbench.vue 加载后透传，避免本面板重复请求
-    modules: { type: Array, default: () => [] },
-    modulesLoading: { type: Boolean, default: false }
-  },
   data() {
     return {
+      // 模块字典（[{id, name, sort}]）。原先由 Workbench.vue 加载后用 props 透传，
+      // 工作台改成子路由后本组件自己取 —— keep-alive 下同时只挂载一个页面，不存在重复请求
+      modules: [],
+      modulesLoading: false,
       activeModuleId: null,
       activeModuleName: '',
       // 滑动窗口：内存里最多保留「已翻过的页」，单模块最大 165 题 → 最多 9 次请求
@@ -140,7 +146,25 @@ export default {
       immediate: true
     }
   },
+  created() {
+    this.loadModules()
+  },
   methods: {
+    // 模块字典：模块 chips 的数据源，不硬编码模块名单（新增模块只改库）
+    loadModules() {
+      this.modulesLoading = true
+      listModules()
+        .then(res => {
+          if (res.code === 0 || res.code === 200) {
+            this.modules = res.data || []
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.modulesLoading = false
+        })
+    },
+
     // 选模块开刷；重复点当前模块不重置（避免误触丢进度）
     selectModule(m) {
       if (this.activeModuleId === m.id) {
@@ -274,9 +298,22 @@ export default {
         })
     },
 
-    // 资料分析题：按 materialId 缓存，一拖五的连续 5 题只发 1 次请求
-    ensureMaterial() {
+    // 答错后带着题号跳到讲台。用路由 query 而不是父级 emit：
+    // 子路由下刷题页没有「父组件」，而且 query 可刷新保持、可分享
+    gotoFeynman() {
       const q = this.currentQuestion
+      if (!q) {
+        return
+      }
+      this.$router.push({
+        name: 'WbFeynman',
+        // 带上我做错的选项，讲台可以直接显示「我的答案 A ✗」
+        query: { questionId: String(q.id), ua: (this.result && this.result.userAnswer) || '' }
+      }).catch(() => {})
+    },
+
+    // 资料分析题：按 materialId 缓存，一拖五的连续 5 题只发 1 次请求
+    ensureMaterial() {      const q = this.currentQuestion
       if (!q || q.materialId === null || q.materialId === undefined) {
         return
       }
@@ -305,7 +342,8 @@ export default {
 
 <style lang="scss" scoped>
 // 青瓷墨色 token（$gk-*）由 vue.config.js additionalData 全局注入
-// 面板外壳（.pane 的毛玻璃底）由 Workbench.vue 提供，本组件只负责内容
+// 工作台改成子路由后，本组件自己拥有外壳（@mixin wb-pane，见 blog-theme.scss）
+.pp-panel { @include wb-pane; }
 
 .pane-title { font-size: 19px; font-weight: 700; color: $gk-text-main; margin-bottom: 6px; }
 .pane-sub { font-size: 13px; color: $gk-text-soft; margin-bottom: 20px; line-height: 1.7; }
@@ -389,6 +427,18 @@ export default {
   .analysis-empty { font-size: 13px; color: $gk-text-soft; }
   .analysis-text ::v-deep p { margin: 0 0 8px; }
   .analysis-text ::v-deep img { max-width: 100%; border-radius: 8px; }
+
+  // 答错后的去讲台入口，与解析内容之间加一道分隔
+  .analysis-cta {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(74, 124, 116, 0.22);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    span { font-size: 12.5px; color: $gk-text-soft; }
+  }
 }
 
 // ==================== 刷完 ====================

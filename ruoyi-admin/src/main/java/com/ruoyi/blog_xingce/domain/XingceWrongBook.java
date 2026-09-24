@@ -41,4 +41,33 @@ public class XingceWrongBook extends BaseEntity
     /** 最近错误时间 */
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date lastWrongTime;
+
+    // ==================== 以下为联表查询时带出的信息，不落库 ====================
+
+    /** 题干（联题目表） */
+    private String stem;
+
+    /** 选项 JSON 数组（联题目表） */
+    private String options;
+
+    /** 答案（联题目表） */
+    private String answer;
+
+    /** 解析（联题目表） */
+    private String analysis;
+
+    /** 模块ID（联题目表） */
+    private Long moduleId;
+
+    /** 模块名称（联模块字典表） */
+    private String moduleName;
+
+    /** 所属材料ID（资料分析题） */
+    private Long materialId;
+
+    /** 是否已就该题建过费曼卡（今日页用来区分「待讲清」与「在复习」） */
+    private Boolean hasCard;
+
+    /** 已建卡时的卡片ID */
+    private Long cardId;
 }

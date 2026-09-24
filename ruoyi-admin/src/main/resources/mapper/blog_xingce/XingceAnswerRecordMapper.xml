@@ -13,7 +13,57 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="mode"       column="mode"        />
         <result property="paperId"    column="paper_id"    />
         <result property="createTime" column="create_time" />
+        <!-- 以下为联表带出，不入库 -->
+        <result property="moduleId"   column="module_id"   />
+        <result property="moduleName" column="module_name" />
     </resultMap>
+
+    <resultMap type="XingceStatItem" id="XingceStatItemResult">
+        <result property="statDate"   column="stat_date"   />
+        <result property="moduleId"   column="module_id"   />
+        <result property="moduleName" column="module_name" />
+        <result property="total"      column="total"       />
+        <result property="correct"    column="correct"     />
+    </resultMap>
+
+    <!-- 最近一次作答：联题目与模块拿模块名。order by id desc 而不是 create_time ——
+         id 是自增主键，同一秒内的多次作答也有稳定顺序（create_time 精度只到秒） -->
+    <select id="selectLastAnswered" parameterType="Long" resultMap="XingceAnswerRecordResult">
+        select r.id, r.question_id, r.user_id, r.user_answer, r.is_correct, r.mode, r.paper_id, r.create_time,
+               q.module_id, m.name as module_name
+        from blog_xingce_answer_record r
+        join blog_xingce_question q on q.id = r.question_id
+        join blog_xingce_module   m on m.id = q.module_id
+        where r.user_id = #{userId}
+        order by r.id desc
+        limit 1
+    </select>
+
+    <!-- 按天聚合。sum(case when ...) 而不是 sum(is_correct='1')：
+         后者依赖 MySQL 把布尔转 1/0，可读性差且严格模式下易踩坑。
+         MySQL 5.7 没有窗口函数，连续天数的断点判断放在 Java 里做。 -->
+    <select id="selectDailyStats" resultMap="XingceStatItemResult">
+        select date_format(create_time, '%Y-%m-%d') as stat_date,
+               count(*)                             as total,
+               sum(case when is_correct = '1' then 1 else 0 end) as correct
+        from blog_xingce_answer_record
+        where user_id = #{userId} and create_time &gt;= #{fromDate}
+        group by date_format(create_time, '%Y-%m-%d')
+        order by stat_date desc
+    </select>
+
+    <select id="selectModuleStats" resultMap="XingceStatItemResult">
+        select q.module_id as module_id,
+               m.name      as module_name,
+               count(*)    as total,
+               sum(case when r.is_correct = '1' then 1 else 0 end) as correct
+        from blog_xingce_answer_record r
+        join blog_xingce_question q on q.id = r.question_id
+        join blog_xingce_module   m on m.id = q.module_id
+        where r.user_id = #{userId} and r.create_time &gt;= #{fromDate}
+        group by q.module_id, m.name
+        order by m.sort
+    </select>
 
     <sql id="selectXingceAnswerRecordVo">
         select id, question_id, user_id, user_answer, is_correct, mode, paper_id, create_time from blog_xingce_answer_record

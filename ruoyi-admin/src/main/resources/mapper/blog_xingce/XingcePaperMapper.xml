@@ -14,6 +14,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="province"    column="province"    />
         <result property="createTime"  column="create_time" />
         <result property="updateTime"  column="update_time" />
+        <!-- 列表查询的相关子查询带出，不入库 -->
+        <result property="questionCount" column="question_count" />
     </resultMap>
 
     <sql id="selectXingcePaperVo">
@@ -21,13 +23,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </sql>
 
     <select id="selectXingcePaperList" parameterType="XingcePaper" resultMap="XingcePaperResult">
-        <include refid="selectXingcePaperVo"/>
+        select p.id, p.title, p.year, p.source, p.description, p.duration, p.province, p.create_time, p.update_time,
+               (select count(*) from blog_xingce_paper_question pq where pq.paper_id = p.id) as question_count
+        from blog_xingce_paper p
         <where>
-            <if test="title != null and title != ''"> and title like concat('%', #{title}, '%')</if>
-            <if test="year != null and year != ''"> and year = #{year}</if>
-            <if test="province != null and province != ''"> and province = #{province}</if>
+            <if test="title != null and title != ''"> and p.title like concat('%', #{title}, '%')</if>
+            <if test="year != null and year != ''"> and p.year = #{year}</if>
+            <if test="province != null and province != ''"> and p.province = #{province}</if>
         </where>
-        order by year desc, id desc
+        order by p.year desc, p.id desc
     </select>
 
     <select id="selectXingcePaperById" parameterType="Long" resultMap="XingcePaperResult">

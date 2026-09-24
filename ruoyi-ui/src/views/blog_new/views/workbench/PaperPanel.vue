@@ -1,0 +1,856 @@
+<template>
+  <div class="paper-page" :class="{ 'is-card': view !== 'exam' }">
+    <!-- ==================== ① 卷列表 ==================== -->
+    <template v-if="view === 'list'">
+      <div class="view-title">套卷模拟</div>
+      <div class="view-sub">
+        整卷限时作答 · 交卷后统一判分。作答时接口不返回答案，交卷才判分。
+      </div>
+
+      <div v-if="papersError" class="side-err">
+        没取到卷列表 —— 请求失败了。<span class="retry" @click="loadPapers()">重试</span>
+      </div>
+      <div v-else v-loading="papersLoading">
+        <div v-if="!papers.length && !papersLoading" class="empty-line">
+          题库里还没有真题卷 · 去「数据 → 真题爬取」同步
+        </div>
+        <table v-else class="tbl">
+          <thead>
+            <tr><th>真题卷</th><th>题量</th><th>建议时限</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in papers" :key="p.id">
+              <td class="p-title">{{ p.title }}</td>
+              <td>{{ p.questionCount || 0 }} 题</td>
+              <td>
+                <span v-if="p.duration">{{ p.duration }} 分钟</span>
+                <span v-else class="soft">未设置</span>
+              </td>
+              <td>
+                <button class="btn mini" :disabled="!(p.questionCount > 0)" @click="startExam(p)">开始作答</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-if="papers.length" class="notice">
+          <b>关于时限：</b>库里 62 套卷的 `duration` 全部为 0（爬虫没回填），所以时限显示「未设置」。
+          作答不计时到点自动交卷，只统计已用时间 —— 想严格计时请自己看着表。
+        </div>
+      </div>
+    </template>
+
+    <!-- ==================== ② 作答 ==================== -->
+    <template v-else-if="view === 'exam'">
+      <div class="exam-bar">
+        <span class="ttl">{{ paper && paper.title }}</span>
+        <span class="tag">共 {{ questions.length }} 题</span>
+        <span class="tag lav">已答 {{ answeredCount }}</span>
+        <span class="timer">⏱ {{ formatTime(elapsed) }}</span>
+        <button class="btn mini ghost" @click="confirmLeave">退出</button>
+        <button class="btn mini" :disabled="submitting" @click="confirmSubmit">
+          {{ submitting ? '交卷中…' : '交卷判分' }}
+        </button>
+      </div>
+
+      <div class="exam-cols">
+        <!-- 左：答题卡 -->
+        <aside class="exam-side">
+          <div class="col-body sheet">
+            <template v-for="g in grouped">
+              <div class="as-group">{{ g.moduleName }} · {{ g.items.length }}</div>
+              <div class="as-grid">
+                <b
+                  v-for="q in g.items"
+                  :key="q.id"
+                  :class="{
+                    done: !!answers[q.id],
+                    cur: q.id === currentQ.id,
+                    flag: !!flags[q.id]
+                  }"
+                  @click="goTo(q.id)">{{ indexOf(q.id) + 1 }}</b>
+              </div>
+            </template>
+            <div class="legend">
+              <span><i class="sw done"></i>已答</span>
+              <span><i class="sw"></i>未答</span>
+              <span><i class="sw cur"></i>当前</span>
+              <span><i class="sw flag"></i>标记</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- 中：一次一题 -->
+        <main class="exam-main">
+          <div class="col-body pad">
+            <div class="q-head">
+              <span class="q-no">第 {{ index + 1 }} / {{ questions.length }} 题</span>
+              <span class="tag lav">{{ currentQ.moduleName }}</span>
+              <span v-if="answers[currentQ.id]" class="tag ok">已答 {{ answers[currentQ.id] }}</span>
+            </div>
+
+            <!-- 资料分析：一拖五，连续 5 题共用同一份材料 -->
+            <div v-if="currentQ.materialContent" class="material">
+              <div class="material-h">{{ currentQ.materialTitle || '材料' }}</div>
+              <div class="material-body" v-html="currentQ.materialContent"></div>
+            </div>
+
+            <div class="stem" v-html="currentQ.stem"></div>
+
+            <div
+              v-for="opt in optionList"
+              :key="opt.letter"
+              class="opt"
+              :class="{ sel: answers[currentQ.id] === opt.letter }"
+              @click="pick(opt.letter)">
+              <span class="k">{{ opt.letter }}</span>
+              <span class="opt-text" v-html="opt.text"></span>
+            </div>
+
+            <div class="q-foot">
+              <button class="btn ghost mini" :disabled="index === 0" @click="goRel(-1)">‹ 上一题</button>
+              <button class="btn ghost mini" @click="toggleFlag">
+                {{ flags[currentQ.id] ? '🚩 取消标记' : '🚩 标记' }}
+              </button>
+              <span class="right"></span>
+              <button class="btn mini" :disabled="index >= questions.length - 1" @click="goRel(1)">下一题 ›</button>
+            </div>
+          </div>
+        </main>
+
+        <!-- 右：进度 -->
+        <aside class="exam-side right">
+          <div class="col-body pad">
+            <div class="side-label">作答进度</div>
+            <div class="prog-row">
+              <span>已答</span><b>{{ answeredCount }}</b>
+            </div>
+            <div class="prog-track">
+              <span class="prog-fill" :style="{ width: progressPct + '%' }"></span>
+            </div>
+            <div class="stat-row"><span>未答</span><b>{{ questions.length - answeredCount }}</b></div>
+            <div class="stat-row"><span>已标记</span><b>{{ flagCount }}</b></div>
+            <div class="stat-row"><span>已用时间</span><b>{{ formatTime(elapsed) }}</b></div>
+            <div class="save-hint">
+              作答状态实时保存在本地；交卷前可随时退出，下次进来自动恢复。
+            </div>
+          </div>
+        </aside>
+      </div>
+    </template>
+
+    <!-- ==================== ③ 判分结果 ==================== -->
+    <template v-else>
+      <div class="view-title">交卷结果</div>
+      <div class="view-sub">{{ paper && paper.title }}</div>
+
+      <div class="score-card">
+        <div class="score-num">{{ result.score }}</div>
+        <div class="score-label">百分制参考分</div>
+        <div class="score-note">
+          行测真实计分有模块权重差异，这里只是「答对比例」的直观换算，不冒充官方分数
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="rbox"><div class="rn">{{ result.total }}</div><div class="rl">总题量</div></div>
+        <div class="rbox"><div class="rn ok">{{ result.rightCount }}</div><div class="rl">答对</div></div>
+        <div class="rbox"><div class="rn bad">{{ result.wrongCount }}</div><div class="rl">答错（已进错题本）</div></div>
+        <div class="rbox"><div class="rn soft">{{ result.blankCount }}</div><div class="rl">未作答</div></div>
+      </div>
+
+      <div class="notice">
+        <b>空题已按「没做」处理：</b>不写做题记录、不计入正确率、不进错题本。
+        这次 {{ result.blankCount }} 道没作答，所以只落了 {{ result.answered }} 条记录。
+      </div>
+
+      <div class="actions">
+        <button class="btn" @click="backToList">返回卷列表</button>
+        <button class="btn ghost" @click="gotoFeynman">去讲台讲清错题 →</button>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script>
+import { listPaper, getPaperQuestions } from '@/api/blog_xingce/paper'
+import { submitPaper, listPaperRecords, listModules } from '@/api/blog_workbench/xingce'
+import { parseOptions } from '../../utils/xingce'
+
+/** 本地保存草稿的 key 前缀（仅用于恢复答题卡，最终判分以服务端记录为准） */
+const DRAFT_KEY = 'wb-paper-draft-'
+
+/**
+ * 工作台 · 套卷模拟
+ *
+ * 三个视图：卷列表 / 作答（三栏：答题卡 · 一次一题 · 进度）/ 判分结果。
+ * 与「往年真题」阅卷页的根本区别是**一次一题 + 作答交互**，所以它的中栏不能复用。
+ *
+ * 两个刻意的取舍：
+ *   1. 取题时传 withAnswer=false —— 这个接口免登录，带答案等于答案就在浏览器里
+ *   2. 空题不落记录 —— 没做不等于做错，否则跳过 60 题会把正确率压到失真
+ */
+export default {
+  name: 'PaperPanel',
+  data() {
+    return {
+      view: 'list',
+      // 列表
+      papers: [],
+      papersLoading: false,
+      papersError: false,
+      // 作答
+      paper: null,
+      questions: [],
+      index: 0,
+      answers: {},
+      flags: {},
+      elapsed: 0,
+      timerId: null,
+      submitting: false,
+      // 结果
+      result: null
+    }
+  },
+  computed: {
+    currentQ() {
+      return this.questions[this.index] || {}
+    },
+    optionList() {
+      return parseOptions(this.currentQ.options)
+    },
+    answeredCount() {
+      return Object.keys(this.answers).filter(k => this.answers[k]).length
+    },
+    flagCount() {
+      return Object.keys(this.flags).filter(k => this.flags[k]).length
+    },
+    progressPct() {
+      return this.questions.length
+        ? Math.round(this.answeredCount * 100 / this.questions.length)
+        : 0
+    },
+    // 按模块分组做答题卡。整卷题序本来就是按模块连续排的，这里只是切段
+    grouped() {
+      const groups = []
+      let cur = null
+      this.questions.forEach(q => {
+        const key = q.moduleId || 0
+        if (!cur || cur.moduleId !== key) {
+          cur = { moduleId: key, moduleName: q.moduleName || '未分类', items: [] }
+          groups.push(cur)
+        }
+        cur.items.push(q)
+      })
+      return groups
+    }
+  },
+  created() {
+    this.loadPapers()
+  },
+  beforeDestroy() {
+    this.stopTimer()
+  },
+  methods: {
+    // ---------- 卷列表 ----------
+    loadPapers() {
+      this.papersLoading = true
+      this.papersError = false
+      listPaper({})
+        .then(res => {
+          if (res.code === 0 || res.code === 200) {
+            // 题量由列表接口的相关子查询一并带出（questionCount），不再逐卷请求整卷题目
+            this.papers = res.data || []
+          } else {
+            this.papersError = true
+          }
+        })
+        .catch(() => {
+          this.papersError = true
+        })
+        .finally(() => {
+          this.papersLoading = false
+        })
+    },
+
+    // ---------- 开始作答 ----------
+    startExam(paper) {
+      this.paper = paper
+      this.papersLoading = true
+      getPaperQuestions(paper.id, false)
+        .then(res => {
+          if (res.code !== 0 && res.code !== 200) {
+            this.$message.error('取卷失败')
+            return
+          }
+          this.questions = res.questions || []
+          this.index = 0
+          this.answers = {}
+          this.flags = {}
+          this.elapsed = 0
+          this.result = null
+          this.view = 'exam'
+          this.restoreDraft(paper.id)
+          this.startTimer()
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.papersLoading = false
+        })
+    },
+
+    // 恢复：优先本地草稿（含标记），否则用服务端已完成记录回显（断点续考）
+    restoreDraft(paperId) {
+      const raw = window.localStorage.getItem(DRAFT_KEY + paperId)
+      if (raw) {
+        try {
+          const draft = JSON.parse(raw)
+          const answered = Object.keys(draft.answers || {}).filter(k => draft.answers[k]).length
+          if (answered > 0) {
+            this.$confirm(`发现上次未交卷的作答（已答 ${answered} 题），继续作答吗？`, '继续作答', {
+              confirmButtonText: '继续',
+              cancelButtonText: '重新开始',
+              type: 'info'
+            })
+              .then(() => {
+                this.answers = draft.answers || {}
+                this.flags = draft.flags || {}
+                this.elapsed = draft.elapsed || 0
+              })
+              .catch(() => {
+                this.clearDraft(paperId)
+              })
+          }
+          return
+        } catch (e) {
+          this.clearDraft(paperId)
+        }
+      }
+      // 没有本地草稿时，用服务端已交卷的记录回显（只回显，不当作草稿）
+      listPaperRecords({ mode: 'paper', paperId: paperId })
+        .then(res => {
+          const rows = (res.code === 0 || res.code === 200) ? (res.data || []) : []
+          if (rows.length) {
+            const restored = {}
+            rows.forEach(r => {
+              restored[r.questionId] = r.userAnswer
+            })
+            this.answers = restored
+            this.$message.info(`已回显上次交卷的 ${rows.length} 道作答（本次判分以新交卷为准）`)
+          }
+        })
+        .catch(() => {})
+    },
+
+    saveDraft() {
+      if (!this.paper) {
+        return
+      }
+      try {
+        window.localStorage.setItem(
+          DRAFT_KEY + this.paper.id,
+          JSON.stringify({ answers: this.answers, flags: this.flags, elapsed: this.elapsed })
+        )
+      } catch (e) {
+        // 隐私模式或配额满：草稿存不上不影响作答
+      }
+    },
+
+    clearDraft(paperId) {
+      window.localStorage.removeItem(DRAFT_KEY + (paperId || (this.paper && this.paper.id)))
+    },
+
+    // ---------- 计时 ----------
+    startTimer() {
+      this.stopTimer()
+      this.timerId = setInterval(() => {
+        this.elapsed++
+        if (this.elapsed % 10 === 0) {
+          this.saveDraft()
+        }
+      }, 1000)
+    },
+
+    stopTimer() {
+      if (this.timerId) {
+        clearInterval(this.timerId)
+        this.timerId = null
+      }
+    },
+
+    formatTime(sec) {
+      const s = sec || 0
+      const m = Math.floor(s / 60)
+      const r = s % 60
+      return (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r)
+    },
+
+    // ---------- 作答 ----------
+    indexOf(qid) {
+      return this.questions.findIndex(q => q.id === qid)
+    },
+
+    goTo(qid) {
+      const i = this.indexOf(qid)
+      if (i >= 0) {
+        this.index = i
+      }
+    },
+
+    goRel(delta) {
+      const next = this.index + delta
+      if (next >= 0 && next < this.questions.length) {
+        this.index = next
+      }
+    },
+
+    pick(letter) {
+      this.$set(this.answers, this.currentQ.id, letter)
+      this.saveDraft()
+    },
+
+    toggleFlag() {
+      this.$set(this.flags, this.currentQ.id, !this.flags[this.currentQ.id])
+      this.saveDraft()
+    },
+
+    // ---------- 交卷 ----------
+    confirmSubmit() {
+      const blank = this.questions.length - this.answeredCount
+      const msg = blank > 0
+        ? `还有 ${blank} 道题没作答。未作答按「没做」处理（不记录、不计入正确率、不进错题本）。确定交卷？`
+        : '确定交卷判分？'
+      this.$confirm(msg, '交卷', { confirmButtonText: '交卷', cancelButtonText: '再检查一下', type: 'warning' })
+        .then(() => this.doSubmit())
+        .catch(() => {})
+    },
+
+    doSubmit() {
+      this.submitting = true
+      const answers = this.questions.map(q => ({
+        questionId: q.id,
+        userAnswer: this.answers[q.id] || ''
+      }))
+      submitPaper({ paperId: this.paper.id, answers: answers })
+        .then(res => {
+          if (res.code === 0 || res.code === 200) {
+            this.result = res.data || {}
+            this.view = 'result'
+            this.stopTimer()
+            this.clearDraft()
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.submitting = false
+        })
+    },
+
+    confirmLeave() {
+      const blank = this.questions.length - this.answeredCount
+      this.$confirm(
+        `退出后作答会保留在本地，下次进来可继续（已答 ${this.answeredCount} 题，未答 ${blank} 题）。`,
+        '退出作答',
+        { confirmButtonText: '退出', cancelButtonText: '继续作答', type: 'info' }
+      )
+        .then(() => {
+          this.saveDraft()
+          this.stopTimer()
+          this.view = 'list'
+        })
+        .catch(() => {})
+    },
+
+    backToList() {
+      this.view = 'list'
+      this.questions = []
+      this.paper = null
+      this.result = null
+    },
+
+    gotoFeynman() {
+      this.$router.push({ name: 'WbFeynman' }).catch(() => {})
+    }
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.paper-page {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  // 列表 / 结果态：一张铺满的宣纸玻璃卡
+  &.is-card {
+    flex: 1 0 auto;
+    padding: 26px 28px;
+    background: $gk-glass-bg;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: $blog-radius-lg;
+    box-shadow: $gk-soft-shadow;
+    border: 1px solid $gk-glass-border;
+    overflow-y: auto;
+  }
+}
+
+.view-title {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: $blog-font-kaiti;
+  color: $gk-text-main;
+  letter-spacing: 3px;
+}
+.view-sub {
+  font-size: 13.5px;
+  color: $gk-text-soft;
+  margin: 6px 0 22px;
+  letter-spacing: 1px;
+}
+
+// ---------- 列表 ----------
+.tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  th {
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: $gk-text-soft;
+    padding: 10px 12px;
+    border-bottom: 1px solid $gk-glass-border;
+  }
+  td {
+    padding: 12px;
+    border-bottom: 1px solid rgba(74, 124, 116, 0.1);
+    color: $gk-text-main;
+  }
+  tr:hover td { background: rgba(74, 124, 116, 0.05); }
+  .p-title { font-family: $blog-font-kaiti; }
+  .soft { color: $gk-text-soft; }
+}
+
+// ---------- 作答顶栏 ----------
+.exam-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 22px;
+  flex-shrink: 0;
+  border-bottom: 1px solid $gk-glass-border;
+  background: rgba(246, 244, 236, 0.72);
+  backdrop-filter: blur(18px);
+  .ttl {
+    font-size: 15px;
+    font-weight: 700;
+    color: $gk-text-main;
+    font-family: $blog-font-kaiti;
+    max-width: 42%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .timer {
+    margin-left: auto;
+    font-size: 17px;
+    font-weight: 700;
+    color: $gk-accent-blue;
+    font-family: $blog-font-mono;
+  }
+}
+
+// ---------- 三栏 ----------
+.exam-cols {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.exam-side {
+  width: 250px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: rgba(246, 244, 236, 0.5);
+  backdrop-filter: blur(18px);
+  border-right: 1px solid $gk-glass-border;
+  &.right {
+    width: 240px;
+    border-right: none;
+    border-left: 1px solid $gk-glass-border;
+  }
+}
+.exam-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.col-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  &.pad { padding: 20px 22px 26px; }
+  &.sheet { padding: 14px; }
+}
+
+// ---------- 答题卡 ----------
+.as-group {
+  font-size: 11.5px;
+  color: #5A6560;
+  letter-spacing: 1.5px;
+  margin: 12px 0 7px;
+}
+.as-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  b {
+    height: 30px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid $gk-glass-border;
+    cursor: pointer;
+    transition: all 0.18s;
+    &:hover { border-color: $gk-accent-blue; }
+    &.done { background: rgba(74, 124, 116, 0.85); color: #fff; border-color: transparent; }
+    &.cur { background: $gk-accent-coral; color: #fff; border-color: transparent; }
+    &.flag { box-shadow: inset 0 -3px 0 #B8860B; }
+  }
+}
+.legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: $gk-text-soft;
+  padding: 16px 0 4px;
+  .sw {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: -1px;
+    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid $gk-glass-border;
+    &.done { background: rgba(74, 124, 116, 0.85); border-color: transparent; }
+    &.cur { background: $gk-accent-coral; border-color: transparent; }
+    &.flag { background: #B8860B; border-color: transparent; }
+  }
+}
+
+// ---------- 题目 ----------
+.q-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  .q-no { font-size: 14px; font-weight: 700; color: $gk-text-main; }
+}
+.material {
+  background: rgba(74, 124, 116, 0.12);
+  border-left: 4px solid $gk-accent-blue;
+  border-radius: $blog-radius;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  .material-h { font-size: 12.5px; font-weight: 700; color: $gk-accent-blue; margin-bottom: 8px; }
+  .material-body {
+    font-size: 13.5px;
+    line-height: 1.9;
+    color: $gk-text-main;
+    ::v-deep img { max-width: 100%; border-radius: 8px; }
+    ::v-deep table { border-collapse: collapse; max-width: 100%; }
+    ::v-deep td, ::v-deep th { border: 1px solid rgba(74, 124, 116, 0.25); padding: 4px 8px; font-size: 13px; }
+  }
+}
+.stem {
+  font-size: 15px;
+  line-height: 1.8;
+  color: $gk-text-main;
+  margin-bottom: 16px;
+  ::v-deep p { margin: 0 0 8px; }
+  ::v-deep img { max-width: 100%; border-radius: 8px; }
+}
+.opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 11px;
+  margin-bottom: 9px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.65;
+  color: $gk-text-main;
+  transition: all 0.18s;
+  &:hover { background: $gk-accent-soft; }
+  &.sel { border-color: $gk-accent-blue; background: rgba(74, 124, 116, 0.2); }
+  .k {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: rgba(122, 140, 160, 0.3);
+    color: #5E7186;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .opt-text { padding-top: 1px; ::v-deep img { max-width: 100%; } }
+}
+.q-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  .right { margin-left: auto; }
+}
+
+// ---------- 右侧进度 ----------
+.side-label { font-size: 12.5px; color: $gk-text-soft; letter-spacing: 1px; margin-bottom: 12px; }
+.prog-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: $gk-text-main;
+  margin-bottom: 6px;
+  b { font-size: 17px; color: $gk-accent-blue; }
+}
+.prog-track {
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(74, 124, 116, 0.14);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.prog-fill {
+  display: block;
+  height: 100%;
+  background: $gk-accent-blue;
+  transition: width 0.3s;
+}
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  color: $gk-text-main;
+  padding: 9px 0;
+  border-bottom: 1px dashed rgba(74, 124, 116, 0.16);
+  b { font-size: 16px; }
+}
+.save-hint {
+  margin-top: 18px;
+  font-size: 12px;
+  color: $gk-text-soft;
+  line-height: 1.8;
+  background: rgba(122, 140, 160, 0.12);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+// ---------- 结果 ----------
+.score-card {
+  text-align: center;
+  padding: 26px;
+  background: rgba(255, 255, 255, 0.5);
+  border: 1px solid $gk-glass-border;
+  border-radius: $blog-radius-lg;
+  margin-bottom: 18px;
+}
+.score-num {
+  font-size: 54px;
+  font-weight: 700;
+  color: $gk-accent-blue;
+  line-height: 1.1;
+}
+.score-label { font-size: 13px; color: $gk-text-soft; margin-top: 6px; }
+.score-note { font-size: 12px; color: $gk-text-soft; margin-top: 10px; }
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.rbox {
+  text-align: center;
+  padding: 16px 8px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid $gk-glass-border;
+  border-radius: $blog-radius;
+}
+.rn {
+  font-size: 24px;
+  font-weight: 700;
+  color: $gk-text-main;
+  &.ok { color: #5B9B6B; }
+  &.bad { color: $gk-accent-coral; }
+  &.soft { color: $gk-text-soft; }
+}
+.rl { font-size: 12px; color: $gk-text-soft; margin-top: 5px; }
+.actions { display: flex; gap: 12px; }
+
+// ---------- 通用 ----------
+.tag {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: $gk-accent-soft;
+  color: $gk-accent-blue;
+  white-space: nowrap;
+  &.lav { background: rgba(122, 140, 160, 0.18); color: #5E7186; }
+  &.ok { background: rgba(91, 155, 107, 0.16); color: #5B9B6B; }
+}
+.notice {
+  margin-top: 16px;
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: $gk-text-soft;
+  background: rgba(255, 255, 255, 0.5);
+  border-left: 3px solid $gk-accent-lavender;
+  border-radius: 8px;
+  padding: 11px 14px;
+  b { color: $gk-text-main; }
+}
+.empty-line { font-size: 13px; color: $gk-text-soft; padding: 10px 4px; line-height: 1.8; }
+.side-err {
+  margin: 8px 0;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: $gk-accent-coral;
+  background: rgba(200, 121, 75, 0.1);
+  border: 1px solid rgba(200, 121, 75, 0.32);
+  border-radius: 10px;
+  .retry { color: $gk-accent-blue; cursor: pointer; font-weight: 600; margin-left: 4px; text-decoration: underline; }
+}
+.btn {
+  padding: 9px 18px;
+  border-radius: $blog-radius-sm;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  background: $gk-accent-blue;
+  color: #fff;
+  transition: all 0.2s;
+  &:hover:not(:disabled) { filter: brightness(1.06); }
+  &:disabled { opacity: 0.45; cursor: default; }
+  &.ghost { background: transparent; color: $gk-accent-blue; border: 1px solid $gk-accent-blue; }
+  &.mini { padding: 6px 13px; font-size: 13px; border-radius: 8px; }
+}
+</style>

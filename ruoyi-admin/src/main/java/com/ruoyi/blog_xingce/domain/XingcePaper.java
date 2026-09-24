@@ -38,4 +38,8 @@ public class XingcePaper extends BaseEntity
 
     /** 地区（国考/江西） */
     private String province;
+
+    /** 卷内题目数（列表查询时相关子查询带出，不入库）。
+     *  没有它，前端要显示每卷题量就得逐卷请求整卷题目 —— 62 套卷就是 62 个请求。 */
+    private Integer questionCount;
 }

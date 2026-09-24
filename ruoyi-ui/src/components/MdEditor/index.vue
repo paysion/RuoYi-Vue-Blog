@@ -1,5 +1,5 @@
 <template>
-  <div class="md-editor" :style="{ minHeight: minHeight + 'px' }">
+  <div class="md-editor" :class="{ 'md-editor-fill': height }" :style="rootStyle">
     <!-- 工具栏 -->
     <div class="md-toolbar">
       <el-button-group>
@@ -62,6 +62,8 @@ export default {
   props: {
     value: { type: String, default: '' },
     minHeight: { type: Number, default: 560 },
+    // 传了 height（如 '100%'）则铺满父级 flex 容器，忽略 minHeight；用于整页编辑器
+    height: { type: String, default: '' },
     rows: { type: Number, default: 12 },
     placeholder: { type: String, default: '在此编写 Markdown 内容...' },
     readonly: { type: Boolean, default: false }
@@ -73,8 +75,13 @@ export default {
     }
   },
   computed: {
+    rootStyle() {
+      // minHeight 是 Number（会被拼成 px），无法表达 100%/calc，故铺满模式改走 height
+      return this.height ? { height: this.height } : { minHeight: this.minHeight + 'px' }
+    },
     renderedHtml() {
-      return this.content ? md.render(this.content) : ''
+      // 仅预览打开时才渲染，避免每次按键都跑一遍 markdown（长文明显卡顿）
+      return this.showPreview && this.content ? md.render(this.content) : ''
     }
   },
   watch: {
@@ -157,6 +164,12 @@ export default {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+// 铺满模式（整页编辑器）：去掉自带边框与圆角，交给页面自己的框架
+.md-editor-fill {
+  border: none;
+  border-radius: 0;
 }
 
 .md-toolbar {

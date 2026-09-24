@@ -9,11 +9,16 @@ export function listPaper(query) {
   })
 }
 
-// 查询行测真题卷详情（卷信息 + 按题号排序的整卷题目，含答案/解析与资料分析材料）
-export function getPaperQuestions(id) {
+// 查询行测真题卷详情（卷信息 + 按题号排序的整卷题目，含资料分析材料）
+//
+// withAnswer 不传时后端默认为 true（「往年真题」阅卷浏览页需要答案）；
+// **套卷模拟作答必须显式传 false** —— 这个接口是免登录的，带答案意味着答案就在浏览器里，
+// 作答就成了走形式。
+export function getPaperQuestions(id, withAnswer) {
   return request({
     url: '/blog/xingce/paper/' + id + '/questions',
-    method: 'get'
+    method: 'get',
+    params: withAnswer === undefined ? {} : { withAnswer: withAnswer }
   })
 }
 

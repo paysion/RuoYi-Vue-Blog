@@ -1,6 +1,8 @@
 package com.ruoyi.blog_shenlun.service.impl;
 
+import java.util.Date;
 import java.util.List;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -80,5 +82,29 @@ public class ShenlunMaterialServiceImpl implements IShenlunMaterialService
     public int deleteShenlunMaterialByIds(Long[] ids)
     {
         return shenlunMaterialMapper.deleteShenlunMaterialByIds(ids);
+    }
+
+    /**
+     * 抽卡复习一次：复习次数 +1、刷新最近复习时间
+     *
+     * @param id 素材主键
+     * @return 更新后的素材
+     */
+    @Override
+    public ShenlunMaterial reviewShenlunMaterial(Long id)
+    {
+        ShenlunMaterial material = shenlunMaterialMapper.selectShenlunMaterialById(id);
+        if (material == null)
+        {
+            throw new ServiceException("素材不存在或已被删除");
+        }
+        Date now = DateUtils.getNowDate();
+        ShenlunMaterial update = new ShenlunMaterial();
+        update.setId(id);
+        update.setReviewCount((material.getReviewCount() == null ? 0 : material.getReviewCount()) + 1);
+        update.setLastReviewTime(now);
+        update.setUpdateTime(now);
+        shenlunMaterialMapper.updateShenlunMaterial(update);
+        return shenlunMaterialMapper.selectShenlunMaterialById(id);
     }
 }

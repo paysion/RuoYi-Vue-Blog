@@ -95,3 +95,32 @@ $gk-accent-soft:   rgba(74,124,116,0.12);
 // 代码块（墨绿底）
 $gk-pre-bg:   rgba(47,58,54,0.85);
 $gk-pre-text: #F6F4EC;
+
+// ============================================================
+// 工作台页面外壳（mixin，不是选择器 —— 见文件头的禁令）
+//
+// 工作台改成子路由后，右侧内容区不再统一套一层卡片：
+// 每个页面自己拥有外观，这样通栏页（讲台/套卷/知识点大纲）才能铺满整屏。
+// ============================================================
+
+// 普通页：一张铺满内容区的宣纸玻璃卡
+@mixin wb-pane {
+  flex: 1 0 auto;
+  padding: 26px 28px;
+  background: $gk-glass-bg;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: $blog-radius-lg;
+  box-shadow: $gk-soft-shadow;
+  border: 1px solid $gk-glass-border;
+}
+
+// 通栏页：不要留白、不要外壳，内部各栏自己滚。
+// flex:1 1 0 + min-height:0 是这套布局能工作的关键：
+// 父级是 flex 列容器且有兄弟元素时，height:100% 会多算一个兄弟高度并被 overflow 裁掉。
+@mixin wb-bleed {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

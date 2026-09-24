@@ -71,6 +71,18 @@ public class BlogArticleController extends BaseController {
         return AjaxResult.success(article);
     }
 
+    /**
+     * 后台编辑文章时读取单篇内容
+     * 与 /detail/{id} 的公开阅读语义区分开：不加浏览量、不过滤草稿，并附带标签
+     */
+    @GetMapping("/edit/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult getForEdit(@PathVariable Long id) {
+        BlogArticle article = blogArticleService.getArticleForEdit(id);
+        if (article == null) return AjaxResult.error("文章不存在");
+        return AjaxResult.success(article);
+    }
+
     @GetMapping("/my")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult getMyArticles(@RequestParam(defaultValue = "1") Integer pageNum,
@@ -78,6 +90,25 @@ public class BlogArticleController extends BaseController {
                                     @RequestParam(required = false) String status) {
         Long userId = SecurityUtils.getUserId();
         PageInfo<BlogArticle> page = blogArticleService.getUserArticles(userId, pageNum, pageSize, status);
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("rows", page.getList());
+        ajax.put("total", page.getTotal());
+        return ajax;
+    }
+
+    /**
+     * 后台文章列表（可按状态筛选，供「文章管理 / 草稿箱」使用）
+     * 与匿名可达的 /list 区分开：/list 固定只返回已发布；本接口要求登录，status 为空表示全部状态
+     */
+    @GetMapping("/manage/list")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult manageList(@RequestParam(defaultValue = "1") Integer pageNum,
+                                 @RequestParam(defaultValue = "10") Integer pageSize,
+                                 @RequestParam(required = false) Long categoryId,
+                                 @RequestParam(required = false) String status) {
+        // 空串不能透传：mapper 用 <if test="status != null">，空串会拼成 status = '' 从而匹配 0 行
+        String normalized = (status == null || status.isEmpty()) ? null : status;
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, normalized);
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
@@ -147,7 +178,8 @@ public class BlogArticleController extends BaseController {
     public AjaxResult save(@Validated @RequestBody BlogArticle article) {
         xssUtils.escape(article);
         boolean result = blogArticleService.saveArticle(article, SecurityUtils.getUserId());
-        return result ? AjaxResult.success("保存成功") : AjaxResult.error("保存失败");
+        // 一并返回新文章 id，便于编辑页保存后切换为「编辑该篇」而不会重复建文
+        return result ? AjaxResult.success("保存成功").put("id", article.getId()) : AjaxResult.error("保存失败");
     }
 
     /**
@@ -203,7 +235,8 @@ public class BlogArticleController extends BaseController {
         }
     }
 
-    @Anonymous
+    // 导出是后台功能：原先标 @Anonymous，而查询条件可带 status，导致匿名能 ?status=1 导出全部草稿
+    @PreAuthorize("isAuthenticated()")
     @Log(title = "博客文章", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, BlogArticle blogArticle) {

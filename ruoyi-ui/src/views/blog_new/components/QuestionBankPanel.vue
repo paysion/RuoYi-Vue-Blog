@@ -97,18 +97,17 @@
 </template>
 
 <script>
-import { listQuestion, listPaper } from '@/api/blog_workbench/xingce'
+import { listModules, listQuestion, listPaper } from '@/api/blog_workbench/xingce'
 import { stripHtml, parseOptions, moduleTagClass, questionTypeText } from '../utils/xingce'
 
 export default {
   name: 'QuestionBankPanel',
-  props: {
-    // 模块字典列表（[{id, name, sort}]），由 Workbench.vue 加载后透传，避免本面板重复请求
-    modules: { type: Array, default: () => [] },
-    modulesLoading: { type: Boolean, default: false }
-  },
   data() {
     return {
+      // 模块字典（[{id, name, sort}]）。原先由 Workbench.vue 加载后用 props 透传，
+      // 工作台改成子路由后本组件自己取
+      modules: [],
+      modulesLoading: false,
       papers: [],
       activeModuleId: null,
       activeSource: '',
@@ -145,10 +144,26 @@ export default {
     }
   },
   created() {
+    this.loadModules()
     this.loadPapers()
     this.loadList()
   },
   methods: {
+    // 模块字典：筛选 chips 的数据源
+    loadModules() {
+      this.modulesLoading = true
+      listModules()
+        .then(res => {
+          if (res.code === 0 || res.code === 200) {
+            this.modules = res.data || []
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.modulesLoading = false
+        })
+    },
+
     // 来源卷列表：用作筛选 chips（爬虫入库的真题卷，数量很少，一次取够）
     loadPapers() {
       listPaper({ pageNum: 1, pageSize: 50 })
@@ -220,7 +235,8 @@ export default {
 
 <style lang="scss" scoped>
 // 青瓷墨色 token（$gk-*）由 vue.config.js additionalData 全局注入
-// 面板外壳（.pane 的毛玻璃底）由 Workbench.vue 提供，本组件只负责内容
+// 工作台改成子路由后，本组件自己拥有外壳（@mixin wb-pane，见 blog-theme.scss）
+.qb-panel { @include wb-pane; }
 
 .pane-title { font-size: 19px; font-weight: 700; color: $gk-text-main; margin-bottom: 6px; }
 .pane-sub { font-size: 13px; color: $gk-text-soft; margin-bottom: 20px; line-height: 1.7; }

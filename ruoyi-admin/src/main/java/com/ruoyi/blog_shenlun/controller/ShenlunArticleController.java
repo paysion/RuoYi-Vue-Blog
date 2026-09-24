@@ -16,11 +16,19 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.exception.ServiceException;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.blog_shenlun.domain.ShenlunArticle;
 import com.ruoyi.blog_shenlun.service.IShenlunArticleService;
 
 /**
  * 申论文章 前台接口（工作台私密，需登录）
+ *
+ * 三类内容共用本表：fanwen 范文 / practice 练习稿 / review 复盘笔记。
+ * 「写作与复盘」页写稿存 practice、复盘存 review，靠 paper_id + question_no 关联到具体某套卷的某道题。
+ *
+ * 用户隔离：工作台是私人空间，所有读写都按当前登录用户过滤。
+ * user_id 为 NULL 的是早期无归属的数据，对本人仍然可见可改（本期单用户，不必追溯归属）。
  *
  * @author ruoyi
  * @date 2026-09-08
@@ -33,7 +41,7 @@ public class ShenlunArticleController extends BaseController
     private IShenlunArticleService shenlunArticleService;
 
     /**
-     * 申论文章列表（分页，可按类型/状态/标题/标签过滤）
+     * 申论文章列表（分页，可按类型/状态/标题/标签/试卷/题号过滤）
      */
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/list")
@@ -41,6 +49,7 @@ public class ShenlunArticleController extends BaseController
                            @RequestParam(defaultValue = "10") Integer pageSize,
                            ShenlunArticle query)
     {
+        query.setUserId(SecurityUtils.getUserId());
         PageHelper.startPage(pageNum, pageSize);
         List<ShenlunArticle> list = shenlunArticleService.selectShenlunArticleList(query);
         PageInfo<ShenlunArticle> page = new PageInfo<>(list);
@@ -56,17 +65,23 @@ public class ShenlunArticleController extends BaseController
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable Long id)
     {
-        return success(shenlunArticleService.selectShenlunArticleById(id));
+        return success(assertOwned(id));
     }
 
     /**
      * 新增申论文章
+     *
+     * 返回创建后的实体（含自增 id）而不是 toAjax 的 code/msg ——
+     * 「写作与复盘」存草稿后要把 id 记下来，否则第二次保存会再建一篇重复的稿。
+     * 请求体里的 userId 会被服务端覆写为当前登录用户，传了也不生效。
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping
     public AjaxResult add(@RequestBody ShenlunArticle shenlunArticle)
     {
-        return toAjax(shenlunArticleService.insertShenlunArticle(shenlunArticle));
+        shenlunArticle.setUserId(SecurityUtils.getUserId());
+        shenlunArticleService.insertShenlunArticle(shenlunArticle);
+        return success(shenlunArticle);
     }
 
     /**
@@ -76,6 +91,11 @@ public class ShenlunArticleController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody ShenlunArticle shenlunArticle)
     {
+        if (shenlunArticle.getId() == null)
+        {
+            throw new ServiceException("缺少文章ID");
+        }
+        assertOwned(shenlunArticle.getId());
         return toAjax(shenlunArticleService.updateShenlunArticle(shenlunArticle));
     }
 
@@ -86,6 +106,31 @@ public class ShenlunArticleController extends BaseController
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
+        for (Long id : ids)
+        {
+            assertOwned(id);
+        }
         return toAjax(shenlunArticleService.deleteShenlunArticleByIds(ids));
+    }
+
+    /**
+     * 校验文章存在且属于当前用户
+     *
+     * @param id 文章ID
+     * @return 文章
+     */
+    private ShenlunArticle assertOwned(Long id)
+    {
+        ShenlunArticle article = shenlunArticleService.selectShenlunArticleById(id);
+        if (article == null)
+        {
+            throw new ServiceException("文章不存在或已被删除");
+        }
+        Long userId = SecurityUtils.getUserId();
+        if (article.getUserId() != null && !article.getUserId().equals(userId))
+        {
+            throw new ServiceException("无权操作他人的文章");
+        }
+        return article;
     }
 }

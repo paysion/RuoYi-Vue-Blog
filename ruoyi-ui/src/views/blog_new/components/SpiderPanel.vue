@@ -73,7 +73,8 @@ export default {
 
 <style lang="scss" scoped>
 // 青瓷墨色 token（$gk-*）由 vue.config.js additionalData 全局注入
-// 面板外壳（.pane 的毛玻璃底）由 Workbench.vue 提供，本组件只负责内容
+// 工作台改成子路由后，本组件自己拥有外壳（@mixin wb-pane，见 blog-theme.scss）
+.spider-panel { @include wb-pane; }
 
 .pane-title { font-size: 19px; font-weight: 700; color: $gk-text-main; margin-bottom: 6px; }
 .pane-sub { font-size: 13px; color: $gk-text-soft; margin-bottom: 20px; line-height: 1.7; }

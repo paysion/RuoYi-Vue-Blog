@@ -12,6 +12,15 @@ public interface IBlogArticleService {
 
     // ==================== 后台管理 ====================
     BlogArticle selectBlogArticleById(Long id);
+
+    /**
+     * 后台编辑文章时读取单篇：不增加浏览量、不过滤草稿，并附带标签
+     *
+     * @param id 文章id
+     * @return 文章（含 tags / tagIds），不存在返回 null
+     */
+    BlogArticle getArticleForEdit(Long id);
+
     List<BlogArticle> selectBlogArticleList(BlogArticle blogArticle);
     int insertBlogArticle(BlogArticle blogArticle);
     int updateBlogArticle(BlogArticle blogArticle);

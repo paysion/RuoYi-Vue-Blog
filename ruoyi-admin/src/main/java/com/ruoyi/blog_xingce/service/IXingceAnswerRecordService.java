@@ -3,6 +3,7 @@ package com.ruoyi.blog_xingce.service;
 import java.util.List;
 import java.util.Map;
 import com.ruoyi.blog_xingce.domain.XingceAnswerRecord;
+import com.ruoyi.blog_xingce.domain.XingcePaperSubmit;
 
 /**
  * 行测做题记录 服务层
@@ -48,4 +49,17 @@ public interface IXingceAnswerRecordService
      * @return 判分结果（isCorrect / answer / analysis）
      */
     public Map<String, Object> submitAnswer(Long questionId, String userAnswer, String mode, Long paperId, Long userId);
+
+    /**
+     * 套卷批量交卷：一次事务内判分全部作答、批量落库、答错（且非空题）收录错题本
+     *
+     * 与单题提交的区别除了批量化，还有一条关键规则：
+     * **未作答的题（userAnswer 为空）不进错题本** —— 它是「没做」而不是「答错了」，
+     * 一次交卷会有几十道跳过的题，收进错题本会让它瞬间膨胀并失去意义。
+     *
+     * @param submit 交卷入参（paperId + 逐题作答）
+     * @param userId 当前登录用户ID
+     * @return 判分汇总：total / answered / rightCount / wrongCount / score（百分制参考分）+ 逐题 list
+     */
+    public Map<String, Object> submitPaper(XingcePaperSubmit submit, Long userId);
 }

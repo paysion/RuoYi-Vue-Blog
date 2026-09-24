@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceKnowledgePointMapper">
+
+    <resultMap type="XingceKnowledgePoint" id="XingceKnowledgePointResult">
+        <result property="id"             column="id"              />
+        <result property="parentId"       column="parent_id"       />
+        <result property="ancestors"      column="ancestors"       />
+        <result property="name"           column="name"            />
+        <result property="module"         column="module"          />
+        <result property="questionType"   column="question_type"   />
+        <result property="description"    column="description"     />
+        <result property="sort"           column="sort"            />
+        <result property="status"         column="status"          />
+        <result property="userId"         column="user_id"         />
+        <result property="createTime"     column="create_time"     />
+        <result property="updateTime"     column="update_time"     />
+        <!-- 以下为联表带出的状态，不入库 -->
+        <result property="cardId"         column="card_id"         />
+        <result property="cardStatus"     column="card_status"     />
+        <result property="masteryLevel"   column="mastery_level"   />
+        <result property="nextReviewTime" column="next_review_time"/>
+        <result property="questionCount"  column="question_count"  />
+    </resultMap>
+
+    <!-- 知识点查询公共列。
+         c 联本人卡片 → 树上的状态点；qk 预聚合 → 每个知识点已挂多少题（避免逐行子查询）。
+         用户范围：公共大纲（user_id is null）+ 本人扩展节点。 -->
+    <sql id="selectXingceKnowledgePointVo">
+        select k.id, k.parent_id, k.ancestors, k.name, k.module, k.question_type, k.description,
+               k.sort, k.status, k.user_id, k.create_time, k.update_time,
+               c.id            as card_id,
+               c.status        as card_status,
+               c.mastery_level as mastery_level,
+               c.next_review_time,
+               ifnull(qk.cnt, 0) as question_count
+        from blog_xingce_knowledge_point k
+        left join blog_xingce_feynman_card c
+               on c.knowledge_point_id = k.id and c.user_id = #{userId}
+        left join (select knowledge_point_id, count(*) cnt
+                     from blog_xingce_question_kp
+                    group by knowledge_point_id) qk
+               on qk.knowledge_point_id = k.id
+    </sql>
+
+    <select id="selectXingceKnowledgePointList" parameterType="XingceKnowledgePoint" resultMap="XingceKnowledgePointResult">
+        <include refid="selectXingceKnowledgePointVo"/>
+        where k.status = '0'
+          and (k.user_id is null or k.user_id = #{userId})
+        <if test="module != null and module != ''"> and k.module = #{module}</if>
+        <if test="name != null and name != ''"> and k.name like concat('%', #{name}, '%')</if>
+        order by k.parent_id, k.sort, k.id
+    </select>
+
+    <select id="selectXingceKnowledgePointById" parameterType="Long" resultMap="XingceKnowledgePointResult">
+        select k.id, k.parent_id, k.ancestors, k.name, k.module, k.question_type, k.description,
+               k.sort, k.status, k.user_id, k.create_time, k.update_time,
+               null as card_id, null as card_status, null as mastery_level,
+               null as next_review_time, 0 as question_count
+        from blog_xingce_knowledge_point k
+        where k.id = #{id}
+    </select>
+
+    <select id="countChildrenByParentId" parameterType="Long" resultType="int">
+        select count(*) from blog_xingce_knowledge_point where parent_id = #{parentId}
+    </select>
+
+    <insert id="insertXingceKnowledgePoint" parameterType="XingceKnowledgePoint" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_xingce_knowledge_point
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="parentId != null">parent_id,</if>
+            <if test="ancestors != null">ancestors,</if>
+            <if test="name != null and name != ''">name,</if>
+            <if test="module != null">module,</if>
+            <if test="questionType != null">question_type,</if>
+            <if test="description != null">description,</if>
+            <if test="sort != null">sort,</if>
+            <if test="status != null">status,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="parentId != null">#{parentId},</if>
+            <if test="ancestors != null">#{ancestors},</if>
+            <if test="name != null and name != ''">#{name},</if>
+            <if test="module != null">#{module},</if>
+            <if test="questionType != null">#{questionType},</if>
+            <if test="description != null">#{description},</if>
+            <if test="sort != null">#{sort},</if>
+            <if test="status != null">#{status},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateXingceKnowledgePoint" parameterType="XingceKnowledgePoint">
+        update blog_xingce_knowledge_point
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="ancestors != null">ancestors = #{ancestors},</if>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="module != null">module = #{module},</if>
+            <if test="questionType != null">question_type = #{questionType},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="sort != null">sort = #{sort},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteXingceKnowledgePointByIds" parameterType="String">
+        delete from blog_xingce_knowledge_point where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

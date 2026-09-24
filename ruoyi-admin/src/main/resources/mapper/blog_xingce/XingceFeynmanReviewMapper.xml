@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceFeynmanReviewMapper">
+
+    <resultMap type="XingceFeynmanReview" id="XingceFeynmanReviewResult">
+        <result property="id"              column="id"              />
+        <result property="cardId"          column="card_id"         />
+        <result property="userId"          column="user_id"         />
+        <result property="explanationHtml" column="explanation_html"/>
+        <result property="stuckPoints"     column="stuck_points"    />
+        <result property="masteryLevel"    column="mastery_level"   />
+        <result property="status"          column="status"          />
+        <result property="reviewTime"      column="review_time"     />
+    </resultMap>
+
+    <!-- 复习时间线倒序：最近一次在最上面，便于「上次怎么讲的」对照 -->
+    <select id="selectReviewListByCardId" parameterType="Long" resultMap="XingceFeynmanReviewResult">
+        select id, card_id, user_id, explanation_html, stuck_points, mastery_level, status, review_time
+        from blog_xingce_feynman_review
+        where card_id = #{cardId}
+        order by review_time desc, id desc
+    </select>
+
+    <insert id="insertXingceFeynmanReview" parameterType="XingceFeynmanReview" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_xingce_feynman_review
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="cardId != null">card_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="explanationHtml != null">explanation_html,</if>
+            <if test="stuckPoints != null">stuck_points,</if>
+            <if test="masteryLevel != null">mastery_level,</if>
+            <if test="status != null">status,</if>
+            <if test="reviewTime != null">review_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="cardId != null">#{cardId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="explanationHtml != null">#{explanationHtml},</if>
+            <if test="stuckPoints != null">#{stuckPoints},</if>
+            <if test="masteryLevel != null">#{masteryLevel},</if>
+            <if test="status != null">#{status},</if>
+            <if test="reviewTime != null">#{reviewTime},</if>
+         </trim>
+    </insert>
+
+    <delete id="deleteByCardIds" parameterType="String">
+        delete from blog_xingce_feynman_review where card_id in
+        <foreach item="cardId" collection="cardIds" open="(" separator="," close=")">
+            #{cardId}
+        </foreach>
+    </delete>
+
+</mapper>

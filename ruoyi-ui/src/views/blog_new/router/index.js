@@ -20,6 +20,14 @@ const blogNewRouter = [
     component: () => import('@/views/tool/migrate/index'),
     hidden: true
   },
+  // 后台「编辑文章」独立页：不挂 Layout → 无侧边栏/导航栏，全屏专注写作，由列表页 window.open 打开
+  {
+    path: '/blog_manage/article-edit/:id?',
+    name: 'BlogArticleEdit',
+    hidden: true,
+    component: () => import('@/views/blog_article/article/edit.vue'),
+    meta: { title: '编辑文章' }
+  },
   {
     path: '/blog',
     component: () => import('@/views/blog_new/index.vue'),
@@ -56,6 +64,14 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/GongKao.vue'),
         meta: { title: '公考', roles: ['common'] }
       },
+      // 模块学习 · 文章详情（纯阅读页，隐藏顶栏）
+      {
+        path: 'gongkao/:type/:id',
+        name: 'GongKaoDetail',
+        hidden: true,
+        component: () => import('@/views/blog_new/views/GongKaoDetail.vue'),
+        meta: { title: '公考文章', roles: ['common'] }
+      },
       // 工作台首页（三卡片：博客文章 / 行测申论 / 小说创作）
       {
         path: 'workbench',
@@ -63,12 +79,90 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/WorkbenchHome.vue'),
         meta: { title: '工作台', roles: ['common'] }
       },
-      // 公考工作台（题库 / 刷题 / 判分），与旧版 /blog/gongkao/:type 并存互不影响
+      // 公考工作台（左侧菜单 + 右侧内容区）。父级只做布局，实际内容全在子路由。
+      // 子路由全部 hidden：菜单由工作台自己的侧栏渲染，不混进若依后台的侧边栏。
+      // 与旧版 /blog/gongkao/:type 并存互不影响。
       {
         path: 'workbench/gongkao',
         name: 'BlogWorkbench',
         component: () => import('@/views/blog_new/views/Workbench.vue'),
-        meta: { title: '公考工作台', roles: ['common'] }
+        meta: { title: '公考工作台', roles: ['common'] },
+        redirect: '/blog/workbench/gongkao/today',
+        children: [
+          {
+            path: 'today',
+            name: 'WbToday',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/TodayPanel.vue'),
+            meta: { title: '今日', roles: ['common'] }
+          },
+          // ---- 行测 ----
+          {
+            path: 'xingce/practice',
+            name: 'WbPractice',
+            hidden: true,
+            component: () => import('@/views/blog_new/components/PracticePanel.vue'),
+            meta: { title: '刷题', roles: ['common'] }
+          },
+          {
+            path: 'xingce/feynman',
+            name: 'WbFeynman',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/FeynmanPanel.vue'),
+            meta: { title: '讲台', roles: ['common'], bleed: true }
+          },
+          {
+            path: 'xingce/paper',
+            name: 'WbPaper',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/PaperPanel.vue'),
+            meta: { title: '套卷模拟', roles: ['common'], bleed: true }
+          },
+          // ---- 申论 ----
+          {
+            path: 'shenlun/read',
+            name: 'WbRead',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/ShenlunJingduPanel.vue'),
+            meta: { title: '真题精读', roles: ['common'], bleed: true }
+          },
+          {
+            path: 'shenlun/write',
+            name: 'WbWrite',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/ShenlunWritePanel.vue'),
+            meta: { title: '写作与复盘', roles: ['common'] }
+          },
+          {
+            path: 'shenlun/cards',
+            name: 'WbCards',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/ShenlunCardsPanel.vue'),
+            meta: { title: '素材卡', roles: ['common'] }
+          },
+          // ---- 数据 ----
+          {
+            path: 'data/bank',
+            name: 'WbBank',
+            hidden: true,
+            component: () => import('@/views/blog_new/components/QuestionBankPanel.vue'),
+            meta: { title: '题库管理', roles: ['common'], underFold: true }
+          },
+          {
+            path: 'data/spider',
+            name: 'WbSpider',
+            hidden: true,
+            component: () => import('@/views/blog_new/components/SpiderPanel.vue'),
+            meta: { title: '真题爬取', roles: ['common'], underFold: true }
+          },
+          {
+            path: 'data/kp',
+            name: 'WbKp',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/KpAdminPanel.vue'),
+            meta: { title: '知识点大纲', roles: ['common'], bleed: true, underFold: true }
+          }
+        ]
       },
       {
         path: 'article/:id',

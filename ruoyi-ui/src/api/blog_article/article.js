@@ -18,10 +18,27 @@ export function listArticle(query) {
   })
 }
 
+// 后台文章列表（可按 status 筛选：'' 全部 / '0' 已发布 / '1' 草稿）；前台用的是上面的 listArticle
+export function listManageArticle(query) {
+  return request({
+    url: '/blog/article/manage/list',
+    method: 'get',
+    params: query
+  })
+}
+
 // 查询博客文章详细
 export function getArticle(id) {
   return request({
     url: '/blog/article/detail/' + id,
+    method: 'get'
+  })
+}
+
+// 后台编辑用：读取单篇文章（不增加浏览量，且能看到草稿）
+export function getArticleForEdit(id) {
+  return request({
+    url: '/blog/article/edit/' + id,
     method: 'get'
   })
 }

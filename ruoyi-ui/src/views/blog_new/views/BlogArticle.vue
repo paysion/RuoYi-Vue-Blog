@@ -155,6 +155,7 @@ import prevArticleBg from '@/assets/images/bg-1.png'
 import nextArticleBg from '@/assets/images/bg-3.png'
 import { getArticleDetail } from '@/views/blog/api/article'
 import { marked } from '@/utils/markdown'
+import DOMPurify from 'dompurify'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
@@ -191,7 +192,8 @@ export default {
     },
     renderedContent() {
       if (!this.article.content) return ''
-      return marked(this.article.content)
+      // markdown 渲染后再净化一层，防注入（与 GongKaoDetail / RenMinArticle 同一写法）
+      return DOMPurify.sanitize(marked(this.article.content))
     },
     authorAvatar() {
       if (!this.article.authorAvatar) return ''

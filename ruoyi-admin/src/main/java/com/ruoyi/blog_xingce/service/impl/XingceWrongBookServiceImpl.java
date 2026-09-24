@@ -45,6 +45,30 @@ public class XingceWrongBookServiceImpl implements IXingceWrongBookService
     }
 
     /**
+     * 查询错题列表（联题目/模块/费曼卡）
+     *
+     * @param xingceWrongBook 错题本
+     * @return 错题集合
+     */
+    @Override
+    public List<XingceWrongBook> selectWrongListWithQuestion(XingceWrongBook xingceWrongBook)
+    {
+        return xingceWrongBookMapper.selectWrongListWithQuestion(xingceWrongBook);
+    }
+
+    /**
+     * 统计「还没讲清」的错题数
+     *
+     * @param userId 用户ID
+     * @return 错题数
+     */
+    @Override
+    public int countWrongWithoutCard(Long userId)
+    {
+        return xingceWrongBookMapper.countWrongWithoutCard(userId);
+    }
+
+    /**
      * 根据题目与用户查询错题本记录
      *
      * @param questionId 题目ID

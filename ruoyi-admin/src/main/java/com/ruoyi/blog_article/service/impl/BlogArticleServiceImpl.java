@@ -41,6 +41,22 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     }
 
     @Override
+    public BlogArticle getArticleForEdit(Long id) {
+        BlogArticle article = selectBlogArticleById(id);
+        if (article == null) {
+            return null;
+        }
+        // 挂上标签供编辑页回填（与 getArticlePage 的标签查询方式保持一致）
+        List<BlogTagVO> tags = articleTagRelationMapper.selectTagsByArticleIds(List.of(id));
+        if (tags == null) {
+            tags = List.of();
+        }
+        article.setTags(tags);
+        article.setTagIds(tags.stream().map(BlogTagVO::getId).toList());
+        return article;
+    }
+
+    @Override
     public List<BlogArticle> selectBlogArticleList(BlogArticle blogArticle) {
         List<BlogArticle> list = blogArticleMapper.selectBlogArticleList(blogArticle);
         list.forEach(blogUrlUtils::processUrls);

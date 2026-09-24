@@ -50,4 +50,12 @@ public interface IShenlunMaterialService
      * @return 结果
      */
     public int deleteShenlunMaterialByIds(Long[] ids);
+
+    /**
+     * 抽卡复习一次：复习次数 +1、刷新最近复习时间
+     *
+     * @param id 素材主键
+     * @return 更新后的素材
+     */
+    public ShenlunMaterial reviewShenlunMaterial(Long id);
 }

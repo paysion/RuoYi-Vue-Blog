@@ -38,4 +38,12 @@ public class XingceAnswerRecord extends BaseEntity
 
     /** 套卷ID（套卷模式时） */
     private Long paperId;
+
+    // ==================== 以下为联表查询时带出的信息，不落库 ====================
+
+    /** 模块ID（联题目表）。answer_record 本身不存模块，统计必须 join 题目表 */
+    private Long moduleId;
+
+    /** 模块名称（联模块字典表） */
+    private String moduleName;
 }

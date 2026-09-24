@@ -32,6 +32,28 @@ public interface XingceWrongBookMapper
     public List<XingceWrongBook> selectXingceWrongBookList(XingceWrongBook xingceWrongBook);
 
     /**
+     * 查询错题列表（联题目/模块/费曼卡）
+     *
+     * 上面那个 selectXingceWrongBookList 只查单表，界面拿到的只有 questionId，题干一片空白，
+     * 所以错题本与「今日」的待讲清错题必须走这个方法。
+     * 注意：LEFT JOIN 费曼卡依赖 blog_xingce_feynman_card.idx_source_question 索引。
+     *
+     * @param xingceWrongBook 查询条件（userId 必传；moduleId / status 可选）
+     * @return 错题集合（带题干、模块名、是否已建卡）
+     */
+    public List<XingceWrongBook> selectWrongListWithQuestion(XingceWrongBook xingceWrongBook);
+
+    /**
+     * 统计「还没讲清」的错题数（错题中且未建过费曼卡）
+     *
+     * 「今日」页第②块只列未讲清的 —— 已建卡的错题已经进入复习队列，不该在待办里重复出现。
+     *
+     * @param userId 用户ID
+     * @return 错题数
+     */
+    public int countWrongWithoutCard(@Param("userId") Long userId);
+
+    /**
      * 根据题目与用户查询错题本记录
      *
      * @param questionId 题目ID

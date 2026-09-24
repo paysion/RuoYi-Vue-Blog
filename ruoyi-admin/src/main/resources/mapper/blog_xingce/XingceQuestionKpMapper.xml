@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceQuestionKpMapper">
+
+    <resultMap type="XingceQuestionKp" id="XingceQuestionKpResult">
+        <result property="id"               column="id"                />
+        <result property="questionId"       column="question_id"       />
+        <result property="knowledgePointId" column="knowledge_point_id"/>
+    </resultMap>
+
+    <select id="selectQuestionIdsByKpId" parameterType="Long" resultType="java.lang.Long">
+        select question_id from blog_xingce_question_kp where knowledge_point_id = #{knowledgePointId} order by question_id
+    </select>
+
+    <select id="selectKpIdsByQuestionId" parameterType="Long" resultType="java.lang.Long">
+        select knowledge_point_id from blog_xingce_question_kp where question_id = #{questionId} order by knowledge_point_id
+    </select>
+
+    <select id="countByKpId" parameterType="Long" resultType="int">
+        select count(*) from blog_xingce_question_kp where knowledge_point_id = #{knowledgePointId}
+    </select>
+
+    <!-- 批量挂载：insert ignore 靠唯一键 uk_question_kp 幂等，重复挂同一道题不报错也不重复插 -->
+    <insert id="batchInsertQuestionKp">
+        insert ignore into blog_xingce_question_kp (question_id, knowledge_point_id) values
+        <foreach item="questionId" collection="questionIds" separator=",">
+            (#{questionId}, #{knowledgePointId})
+        </foreach>
+    </insert>
+
+    <delete id="deleteQuestionKp">
+        delete from blog_xingce_question_kp
+        where knowledge_point_id = #{knowledgePointId}
+          and question_id in
+        <foreach item="questionId" collection="questionIds" open="(" separator="," close=")">
+            #{questionId}
+        </foreach>
+    </delete>
+
+    <insert id="insertXingceQuestionKp" parameterType="XingceQuestionKp" useGeneratedKeys="true" keyProperty="id">
+        insert ignore into blog_xingce_question_kp (question_id, knowledge_point_id)
+        values (#{questionId}, #{knowledgePointId})
+    </insert>
+
+</mapper>

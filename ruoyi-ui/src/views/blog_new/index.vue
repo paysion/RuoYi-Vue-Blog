@@ -66,6 +66,7 @@
             </div>
             <el-dropdown-menu slot="dropdown">
               <el-dropdown-item command="profile"><i class="el-icon-user"></i> 个人主页</el-dropdown-item>
+              <el-dropdown-item command="admin"><i class="el-icon-s-tools"></i> 进入管理后台</el-dropdown-item>
               <el-dropdown-item command="logout" divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
@@ -113,12 +114,16 @@ export default {
     onHero() {
       return this.$route.name === 'BlogHome'
     },
-    // 人民时评详情页 / 真题阅读页 / 公考工作台 / 登录页：整条顶栏（含 logo）隐藏
+    // 人民时评详情页 / 真题阅读页 / 公考工作台 / 登录页 / 模块学习文章详情：整条顶栏（含 logo）隐藏
     hideNavbar() {
-      return this.$route.name === 'RenMinArticle'
+      // 工作台按**路径前缀**判断而不是逐个子路由列 name：
+      // 工作台有 10 个子路由（today / xingce/* / shenlun/* / data/*），按 name 列白名单
+      // 每加一个页面都要回来改这里，漏一个就会在整屏工作台里冒出一条顶栏。
+      return this.$route.path.startsWith('/blog/workbench')
+        || this.$route.name === 'RenMinArticle'
         || this.$route.name === 'ShenlunZhentiDetail'
         || this.$route.name === 'XingceZhentiDetail'
-        || this.$route.name === 'BlogWorkbench'
+        || this.$route.name === 'GongKaoDetail'
         || this.$route.name === 'BlogLogin'
     },
     // 是否已登录（token 由 store 维护，登出/登录后同步更新）
@@ -195,13 +200,30 @@ export default {
       }).catch(() => {})
     },
 
-    // 用户下拉菜单：个人主页 / 退出登录
+    // 用户下拉菜单：个人主页 / 进入管理后台 / 退出登录
     handleUserCommand(command) {
       if (command === 'profile') {
         this.$router.push('/blog/profile')
+      } else if (command === 'admin') {
+        this.switchToAdmin()
       } else if (command === 'logout') {
         this.logout()
       }
+    },
+
+    // 切换到管理后台：前后台共用同一个 Admin-Token cookie，必须先清掉博客身份，
+    // 否则 permission.js 会把带 token 的访问者从 /login 弹回 /blog。
+    // 用整页跳转（而非 router.push）重建 SPA，顺带清掉上一身份的 roles 与已注册的动态路由。
+    switchToAdmin() {
+      this.$confirm('将退出当前账号并前往后台登录页，确定继续吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        this.$store.dispatch('LogOut').then(() => {
+          location.href = '/login'
+        })
+      }).catch(() => {})
     },
 
     // 退出登录：后端删 Redis 登录态，本地清 token；停在当前页不动

@@ -33,10 +33,31 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="materialId != null"> and q.material_id = #{materialId}</if>
             <if test="answer != null and answer != ''"> and q.answer = #{answer}</if>
             <if test="source != null and source != ''"> and q.source like concat('%', #{source}, '%')</if>
+            <if test="keyword != null and keyword != ''"> and q.stem like concat('%', #{keyword}, '%')</if>
         </where>
         <!-- 必须显式排序：PageHelper 物理分页下无 order by 时行序不保证稳定，
              同一题可能既出现在第 1 页又出现在第 2 页（按模块刷题的跨页取题依赖此顺序） -->
         order by id asc
+    </select>
+
+    <select id="selectQuestionsByKpId" resultMap="XingceQuestionResult">
+        <include refid="selectXingceQuestionVo"/>
+        join blog_xingce_question_kp qk on qk.question_id = q.id
+        where qk.knowledge_point_id = #{kpId}
+        <!-- 触发题置顶：(q.id = ?) 是布尔表达式，MySQL 下为 1/0，降序即把触发题排到最前 -->
+        order by
+        <if test="preferQuestionId != null">(q.id = #{preferQuestionId}) desc,</if>
+        q.id asc
+        <if test="limit != null">limit #{limit}</if>
+    </select>
+
+    <!-- 按ID批量查（套卷交卷判分）。调用方保证 ids 非空 -->
+    <select id="selectXingceQuestionByIds" resultMap="XingceQuestionResult">
+        <include refid="selectXingceQuestionVo"/>
+        where q.id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
     </select>
 
     <select id="selectXingceQuestionById" parameterType="Long" resultMap="XingceQuestionResult">

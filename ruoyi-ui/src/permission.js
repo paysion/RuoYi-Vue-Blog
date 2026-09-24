@@ -24,7 +24,13 @@ router.beforeEach((to, from, next) => {
 
     /* has token*/
     if (to.path === '/login') {
-      next({ path: '/' })
+      // 持 token 时仍放行后台登录页，便于从博客身份切换到 admin（提交后 token 被覆盖）
+      // 锁屏状态优先回锁屏页，避免绕过锁屏直接换号
+      if (isLock) {
+        next({ path: '/lock' })
+      } else {
+        next()
+      }
       NProgress.done()
     } else if (isWhiteList(to.path)) {
       next()
