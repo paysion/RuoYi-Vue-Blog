@@ -116,7 +116,7 @@ import { listRenmin, fetchRenmin, archiveRenmin, unarchiveRenmin } from '@/api/b
 import { archiveConfirmText, unarchiveConfirm } from '@/utils/renminArchive'
 
 export default {
-  name: 'RenMinList',
+  name: 'RenminReviewList',
   data() {
     return {
       articleList: [],

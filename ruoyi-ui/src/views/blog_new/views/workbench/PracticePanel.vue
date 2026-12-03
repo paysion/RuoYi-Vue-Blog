@@ -81,13 +81,13 @@
 
 <script>
 import { listModules, listQuestion, getMaterial, submitAnswer } from '@/api/blog_workbench/xingce'
-import { parseOptions } from '../utils/xingce'
+import { parseOptions } from '../../utils/xingce'
 
 export default {
   name: 'PracticePanel',
   data() {
     return {
-      // 模块字典（[{id, name, sort}]）。原先由 Workbench.vue 加载后用 props 透传，
+      // 模块字典（[{id, name, sort}]）。原先由 GongkaoWorkbench.vue 加载后用 props 透传，
       // 工作台改成子路由后本组件自己取 —— keep-alive 下同时只挂载一个页面，不存在重复请求
       modules: [],
       modulesLoading: false,
@@ -306,7 +306,7 @@ export default {
         return
       }
       this.$router.push({
-        name: 'WbFeynman',
+        name: 'GongkaoWorkbenchFeynman',
         // 带上我做错的选项，讲台可以直接显示「我的答案 A ✗」
         query: { questionId: String(q.id), ua: (this.result && this.result.userAnswer) || '' }
       }).catch(() => {})

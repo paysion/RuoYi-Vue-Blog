@@ -67,7 +67,7 @@ $blog-font-mono: 'JetBrains Mono', 'Consolas', monospace;
 $blog-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 
 // ============================================================
-// 青瓷墨色（仅公考栏 GongKao 使用）
+// 青瓷墨色（行测申论模块知识、工作台等页面共用）
 //
 // 取自原型 gongkao-proto.css 的 [data-theme="b"] 配色，独立成组，
 // 避免影响首页 / 导航 / 个人卡片等其余博客前台的水彩治愈风（$blog-*）。

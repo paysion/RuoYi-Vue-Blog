@@ -1,5 +1,5 @@
 <template>
-  <div class="gongkao-page">
+  <div class="module-article-list-page">
     <div class="page">
       <h1 class="hero-title">{{ pageTitle }}</h1>
       <div class="hero-sub">{{ pageDesc }}</div>
@@ -52,7 +52,13 @@ import { getCategoryTreeByCode } from '@/api/blog_article/category'
 import { listArticle } from '@/api/blog_article/article'
 
 export default {
-  name: 'GongKao',
+  name: 'ModuleArticleList',
+  props: {
+    subject: {
+      type: String,
+      required: true
+    }
+  },
   data() {
     return {
       pageTitle: '模块学习',
@@ -66,13 +72,12 @@ export default {
     }
   },
   created() {
-    const type = this.$route.params.type
-    if (type) this.getCategoryTree(type)
+    if (this.subject) this.getCategoryTree(this.subject)
   },
   watch: {
-    // 行测 ↔ 申论 切换（同一组件复用于两个入口）
-    '$route.params.type': {
-      handler(type) { if (type) this.getCategoryTree(type) }
+    // 行测 ↔ 申论切换（同一组件复用于两个科目）
+    subject: {
+      handler(subject) { if (subject) this.getCategoryTree(subject) }
     }
   },
   computed: {
@@ -91,7 +96,7 @@ export default {
     }
   },
   methods: {
-    // 根据路由 type 拉取分类树，构建模块下拉选项
+    // 根据科目编码拉取分类树，构建模块下拉选项
     async getCategoryTree(code) {
       try {
         const res = await getCategoryTreeByCode(code)
@@ -150,7 +155,10 @@ export default {
 
     // 跳转独立详情页
     goDetail(a) {
-      this.$router.push('/blog/gongkao/' + this.$route.params.type + '/' + a.id)
+      this.$router.push({
+        name: this.subject === 'shenlun' ? 'ShenlunModuleArticleDetail' : 'XingceModuleArticleDetail',
+        params: { articleId: a.id }
+      })
     },
 
     // 分页跳转到指定页
@@ -171,7 +179,7 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.gongkao-page {
+.module-article-list-page {
   min-height: 100vh;
   background: #F5F5F7;
   padding-top: 88px; // 顶部导航 64px + 留白

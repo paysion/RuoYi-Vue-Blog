@@ -131,8 +131,8 @@ import 'lxgw-wenkai-webfont/lxgwwenkai-bold.css'
 /**
  * 申论真题三栏阅读器（作答要求 / 材料 / 标记与批注）
  *
- * 从 ShenlunZhentiDetail.vue 抽出来的复用组件，两个入口：
- *   - 独立页 /blog/shenlun/zhenti/:id（外层薄壳传入 paperId，外观与抽取前完全一致）
+ * 从 ShenlunPaperDetail.vue 抽出来的复用组件，两个入口：
+ *   - 独立页 /blog/shenlun/papers/:paperId（外层薄壳传入 paperId，外观与抽取前完全一致）
  *   - 工作台「真题精读」内嵌（embedded=true，配色由蓝切青瓷绿，高度由 100vh 改 100%）
  *
  * 抽取时必须改掉两处隐患：

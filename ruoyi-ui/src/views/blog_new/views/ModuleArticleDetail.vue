@@ -1,5 +1,5 @@
 <template>
-  <div class="gk-detail-page">
+  <div class="module-article-detail-page">
     <div v-loading="loading" class="detail-inner">
       <span class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
 
@@ -30,7 +30,17 @@ import { marked } from '@/utils/markdown'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
-  name: 'GongKaoDetail',
+  name: 'ModuleArticleDetail',
+  props: {
+    subject: {
+      type: String,
+      required: true
+    },
+    articleId: {
+      type: [String, Number],
+      required: true
+    }
+  },
   data() {
     return {
       article: null,
@@ -38,6 +48,9 @@ export default {
     }
   },
   computed: {
+    detailKey() {
+      return `${this.subject}:${this.articleId}`
+    },
     // markdown 渲染后再净化一层，防注入
     renderedContent() {
       if (!this.article || !this.article.content) return ''
@@ -45,19 +58,18 @@ export default {
     }
   },
   watch: {
-    $route() { this.load() }
+    detailKey() { this.load() }
   },
   created() {
     this.load()
   },
   methods: {
     async load() {
-      const id = this.$route.params.id
-      if (!id) return
+      if (!this.articleId) return
       this.loading = true
       this.article = null
       try {
-        const res = await getArticle(id)
+        const res = await getArticle(this.articleId)
         this.article = res.data || null
       } catch (e) {
         console.error('加载文章详情失败:', e)
@@ -66,16 +78,18 @@ export default {
         this.loading = false
       }
     },
-    // 返回对应分类（行测 / 申论）的模块学习列表
+    // 返回对应科目的模块知识列表
     goBack() {
-      this.$router.push('/blog/gongkao/' + this.$route.params.type)
+      this.$router.push({
+        name: this.subject === 'shenlun' ? 'ShenlunModuleList' : 'XingceModuleList'
+      })
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-.gk-detail-page {
+.module-article-detail-page {
   min-height: 100vh;
   background: #F5F5F7;
   padding: 24px 24px 80px; // 顶栏已隐藏，无需为固定导航让位
@@ -182,7 +196,7 @@ export default {
 }
 
 @media (max-width: 760px) {
-  .gk-detail-page { padding: 16px 12px 60px; }
+  .module-article-detail-page { padding: 16px 12px 60px; }
   .reader-card { padding: 22px 18px 26px; }
   .reader-title { font-size: 21px; }
 }

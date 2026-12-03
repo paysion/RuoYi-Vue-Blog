@@ -66,7 +66,7 @@ const MARK_META = {
 }
 
 export default {
-  name: 'RenMinNotes',
+  name: 'RenminReviewNotes',
   data() {
     return {
       loading: false,

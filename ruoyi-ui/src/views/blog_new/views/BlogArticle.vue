@@ -192,7 +192,7 @@ export default {
     },
     renderedContent() {
       if (!this.article.content) return ''
-      // markdown 渲染后再净化一层，防注入（与 GongKaoDetail / RenMinArticle 同一写法）
+      // markdown 渲染后再净化一层，防注入（与 ModuleArticleDetail / RenminReviewDetail 同一写法）
       return DOMPurify.sanitize(marked(this.article.content))
     },
     authorAvatar() {

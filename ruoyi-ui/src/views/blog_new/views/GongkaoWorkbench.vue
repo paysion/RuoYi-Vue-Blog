@@ -41,7 +41,7 @@
 
 <script>
 export default {
-  name: 'BlogWorkbench',
+  name: 'GongkaoWorkbench',
   data() {
     return {
       // 数据区默认折叠：题库管理/真题爬取/知识点大纲是「建设期」动作，不是每天要做的
@@ -51,19 +51,19 @@ export default {
       // 菜单的唯一事实来源。route 即路由 name，与 router/index.js 一一对应。
       // group: true 表示分组标题（不是可点的菜单项），标题文案统一走 name
       menu: [
-        { key: 'today', route: 'WbToday', name: '今日', icon: '📌' },
+        { key: 'today', route: 'GongkaoWorkbenchToday', name: '今日', icon: '📌' },
         { key: 'g-xingce', group: true, name: '行测' },
-        { key: 'practice', route: 'WbPractice', name: '刷题', icon: '✏️' },
-        { key: 'feynman', route: 'WbFeynman', name: '讲台', icon: '🎯', star: true },
-        { key: 'paper', route: 'WbPaper', name: '套卷模拟', icon: '📄' },
+        { key: 'practice', route: 'GongkaoWorkbenchPractice', name: '刷题', icon: '✏️' },
+        { key: 'feynman', route: 'GongkaoWorkbenchFeynman', name: '讲台', icon: '🎯', star: true },
+        { key: 'paper', route: 'GongkaoWorkbenchPaper', name: '套卷模拟', icon: '📄' },
         { key: 'g-shenlun', group: true, name: '申论' },
-        { key: 'read', route: 'WbRead', name: '真题精读', icon: '📚' },
-        { key: 'write', route: 'WbWrite', name: '写作与复盘', icon: '🖊️', star: true },
-        { key: 'cards', route: 'WbCards', name: '素材卡', icon: '🧩' },
+        { key: 'read', route: 'GongkaoWorkbenchRead', name: '真题精读', icon: '📚' },
+        { key: 'write', route: 'GongkaoWorkbenchWrite', name: '写作与复盘', icon: '🖊️', star: true },
+        { key: 'cards', route: 'GongkaoWorkbenchCards', name: '素材卡', icon: '🧩' },
         { key: 'g-data', group: true, name: '数据', fold: true },
-        { key: 'bank', route: 'WbBank', name: '题库管理', icon: '🗂', underFold: true },
-        { key: 'spider', route: 'WbSpider', name: '真题爬取', icon: '🕸️', underFold: true },
-        { key: 'kp', route: 'WbKp', name: '知识点大纲', icon: '🌳', underFold: true }
+        { key: 'bank', route: 'GongkaoWorkbenchBank', name: '题库管理', icon: '🗂', underFold: true },
+        { key: 'spider', route: 'GongkaoWorkbenchSpider', name: '真题爬取', icon: '🕸️', underFold: true },
+        { key: 'kp', route: 'GongkaoWorkbenchKp', name: '知识点大纲', icon: '🌳', underFold: true }
       ]
     }
   },

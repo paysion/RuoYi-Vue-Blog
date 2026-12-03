@@ -153,7 +153,7 @@
         <button class="btn mini" :disabled="savingMat || !mat.title.trim()" @click="saveMaterial">
           {{ savingMat ? '保存中…' : '存为素材卡' }}
         </button>
-        <button class="btn mini ghost" @click="goName('WbCards')">去素材卡看看 →</button>
+        <button class="btn mini ghost" @click="goName('GongkaoWorkbenchCards')">去素材卡看看 →</button>
       </div>
     </div>
   </div>

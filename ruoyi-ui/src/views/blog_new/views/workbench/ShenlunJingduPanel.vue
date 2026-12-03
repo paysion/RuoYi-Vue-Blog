@@ -64,7 +64,7 @@ import ShenlunReader from '../../components/ShenlunReader'
 /**
  * 工作台 · 真题精读
  *
- * 列表 + 内嵌 ShenlunReader。阅读器是抽出来的共用组件，独立页 /blog/shenlun/zhenti/:id
+ * 列表 + 内嵌 ShenlunReader。阅读器是抽出来的共用组件，独立页 /blog/shenlun/papers/:paperId
  * 用的是同一个实现 —— 避免「重写一份」和「硬塞现有页」两种两头不是人的做法。
  *
  * 列表筛选是前端过滤：一次拉全量，量级小（59 套）。

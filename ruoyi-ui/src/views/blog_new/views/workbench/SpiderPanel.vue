@@ -37,6 +37,7 @@ import { triggerCrawl } from '@/api/blog_workbench/xingce'
 import { triggerShenlunCrawl } from '@/api/blog_workbench/shenlun'
 
 export default {
+  // 工作台「真题爬取」路由页面
   name: 'SpiderPanel',
   props: {
     // 默认爬取类型：行测区/申论区共用本组件，仅初始值不同

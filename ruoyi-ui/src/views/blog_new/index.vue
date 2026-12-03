@@ -14,10 +14,10 @@
               <i class="el-icon-footprint"></i> 行测 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
-              <div class="dropdown-item" @click="handleGongkaoClick('xingce')">
-                <i class="el-icon-document"></i> 行测
+              <div class="dropdown-item" @click="goModuleKnowledge('xingce')">
+                <i class="el-icon-document"></i> 模块知识
               </div>
-              <div class="dropdown-item" @click="handleXingceZhentiClick">
+              <div class="dropdown-item" @click="goXingcePaperList">
                 <i class="el-icon-collection"></i> 往年真题
               </div>
             </div>
@@ -30,8 +30,8 @@
               <i class="el-icon-edit-outline"></i> 申论 <i class="el-icon-arrow-down arrow-down"></i>
             </div>
             <div class="dropdown-panel">
-              <div class="dropdown-item" @click="handleGongkaoClick('shenlun')">
-                <i class="el-icon-edit-outline"></i> 申论
+              <div class="dropdown-item" @click="goModuleKnowledge('shenlun')">
+                <i class="el-icon-edit-outline"></i> 模块知识
               </div>
               <div class="dropdown-item" @click="handleRenminClick">
                 <i class="el-icon-document"></i> 人民时评
@@ -39,7 +39,7 @@
               <div class="dropdown-item" @click="handleNotesClick">
                 <i class="el-icon-notebook-2"></i> 时评笔记
               </div>
-              <div class="dropdown-item" @click="handleZhentiClick">
+              <div class="dropdown-item" @click="goShenlunPaperList">
                 <i class="el-icon-collection"></i> 往年真题
               </div>
             </div>
@@ -114,17 +114,9 @@ export default {
     onHero() {
       return this.$route.name === 'BlogHome'
     },
-    // 人民时评详情页 / 真题阅读页 / 公考工作台 / 登录页 / 模块学习文章详情：整条顶栏（含 logo）隐藏
+    // 整屏页面通过路由 meta 控制顶栏显隐
     hideNavbar() {
-      // 工作台按**路径前缀**判断而不是逐个子路由列 name：
-      // 工作台有 10 个子路由（today / xingce/* / shenlun/* / data/*），按 name 列白名单
-      // 每加一个页面都要回来改这里，漏一个就会在整屏工作台里冒出一条顶栏。
-      return this.$route.path.startsWith('/blog/workbench')
-        || this.$route.name === 'RenMinArticle'
-        || this.$route.name === 'ShenlunZhentiDetail'
-        || this.$route.name === 'XingceZhentiDetail'
-        || this.$route.name === 'GongKaoDetail'
-        || this.$route.name === 'BlogLogin'
+      return !!(this.$route.meta && this.$route.meta.hideNavbar)
     },
     // 是否已登录（token 由 store 维护，登出/登录后同步更新）
     loggedIn() {
@@ -142,21 +134,9 @@ export default {
     userInitial() {
       return this.userName.charAt(0).toUpperCase()
     },
-    // 当前激活的导航菜单：公考 / 申论；技术·生活·归档暂无路由，为 ''
+    // 当前激活的导航菜单由各业务路由的 meta.section 决定
     menuActive() {
-      const p = this.$route.path
-      // 申论「模块学习」页（原挂在公考下，已迁至申论下拉）归入「申论」高亮
-      if (p.startsWith('/blog/gongkao/shenlun')) return 'shenlun'
-      if (p.startsWith('/blog/gongkao')) return 'xingce'
-      // 行测「往年真题」阅卷归入「行测」高亮
-      if (p.startsWith('/blog/xingce')) return 'xingce'
-      // 工作台（首页 + 公考工作台）归入顶层「工作台」高亮
-      if (p.startsWith('/blog/workbench')) return 'workbench'
-      if (p.startsWith('/blog/renmin')) return 'shenlun'
-      // 申论往年真题归入「申论」高亮
-      if (p.startsWith('/blog/shenlun')) return 'shenlun'
-      if (p.startsWith('/blog/profile')) return 'profile'
-      return ''
+      return (this.$route.meta && this.$route.meta.section) || ''
     }
   },
   // 站内从登录页登录时布局组件不会重建（同一父路由 /blog），
@@ -246,34 +226,35 @@ export default {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
 
-    // 跳转行测、申论页面
-    handleGongkaoClick(type) {
-      this.$router.push(`/blog/gongkao/${type}`)
+    // 跳转行测、申论的模块知识列表
+    goModuleKnowledge(subject) {
+      const name = subject === 'shenlun' ? 'ShenlunModuleList' : 'XingceModuleList'
+      this.$router.push({ name })
     },
 
     // 跳转人民时评页面
     handleRenminClick() {
-      this.$router.push('/blog/renmin')
+      this.$router.push({ name: 'RenminReviewList' })
     },
 
     // 跳转人民时评「时评笔记」
     handleNotesClick() {
-      this.$router.push('/blog/renmin/notes')
+      this.$router.push({ name: 'RenminReviewNotes' })
     },
 
     // 跳转申论「往年真题」
-    handleZhentiClick() {
-      this.$router.push('/blog/shenlun/zhenti')
+    goShenlunPaperList() {
+      this.$router.push({ name: 'ShenlunPaperList' })
     },
 
     // 跳转行测「往年真题」
-    handleXingceZhentiClick() {
-      this.$router.push('/blog/xingce/zhenti')
+    goXingcePaperList() {
+      this.$router.push({ name: 'XingcePaperList' })
     },
 
     // 跳转工作台首页
     handleWorkbenchClick() {
-      this.$router.push('/blog/workbench')
+      this.$router.push({ name: 'BlogWorkbenchHome' })
     },
 
     // 打开登录弹窗（留在当前页；登录成功后导航栏经 watch: loggedIn 自动切换为已登录态）

@@ -468,7 +468,7 @@ export default {
     },
 
     gotoFeynman() {
-      this.$router.push({ name: 'WbFeynman' }).catch(() => {})
+      this.$router.push({ name: 'GongkaoWorkbenchFeynman' }).catch(() => {})
     }
   }
 }

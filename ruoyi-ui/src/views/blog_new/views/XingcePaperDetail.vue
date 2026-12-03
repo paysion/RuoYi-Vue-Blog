@@ -186,7 +186,7 @@ function parseOptions(optionsStr) {
 }
 
 export default {
-  name: 'XingceZhentiDetail',
+  name: 'XingcePaperDetail',
   data() {
     return {
       paper: {},
@@ -255,18 +255,18 @@ export default {
     }
   },
   watch: {
-    $route() { this.load() }
+    '$route.params.paperId'() { this.load() }
   },
   created() {
     this.load()
   },
   methods: {
     async load() {
-      const id = this.$route.params.id
-      if (!id) return
+      const paperId = this.$route.params.paperId
+      if (!paperId) return
       this.loading = true
       try {
-        const res = await getPaperQuestions(id)
+        const res = await getPaperQuestions(paperId)
         if (res.code === 200 || res.code === 0) {
           this.paper = res.paper || {}
           this.questions = res.questions || []
@@ -277,7 +277,7 @@ export default {
         this.activeModule = this.moduleNav.length ? this.moduleNav[0].name : ''
         this.loadAnnotations()
       } catch (e) {
-        console.error('加载行测真题详情失败:', e)
+        console.error('加载行测试卷详情失败:', e)
         this.paper = {}
         this.questions = []
       } finally {
@@ -285,7 +285,7 @@ export default {
       }
     },
     goBack() {
-      this.$router.push('/blog/xingce/zhenti')
+      this.$router.push({ name: 'XingcePaperList' })
     },
     // 展开/收起某题的答案与解析（默认隐藏）
     toggleAnswer(id) {

@@ -1,5 +1,5 @@
 <template>
-  <div class="zhenti-page">
+  <div class="paper-list-page">
     <div class="page">
       <h1 class="hero-title">往年真题</h1>
 
@@ -63,7 +63,7 @@
 import { listPaper } from '@/api/blog_shenlun/paper'
 
 export default {
-  name: 'ShenlunZhenti',
+  name: 'ShenlunPaperList',
   data() {
     return {
       loading: false,
@@ -125,14 +125,17 @@ export default {
       this.currentPage = page
     },
     goDetail(p) {
-      this.$router.push('/blog/shenlun/zhenti/' + p.id)
+      this.$router.push({
+        name: 'ShenlunPaperDetail',
+        params: { paperId: p.id }
+      })
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-.zhenti-page {
+.paper-list-page {
   min-height: 100vh;
   background: #F5F5F7;
   padding-top: 88px; // 顶部导航 64px + 留白

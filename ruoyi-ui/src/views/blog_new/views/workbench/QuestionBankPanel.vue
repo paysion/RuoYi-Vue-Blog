@@ -98,13 +98,13 @@
 
 <script>
 import { listModules, listQuestion, listPaper } from '@/api/blog_workbench/xingce'
-import { stripHtml, parseOptions, moduleTagClass, questionTypeText } from '../utils/xingce'
+import { stripHtml, parseOptions, moduleTagClass, questionTypeText } from '../../utils/xingce'
 
 export default {
   name: 'QuestionBankPanel',
   data() {
     return {
-      // 模块字典（[{id, name, sort}]）。原先由 Workbench.vue 加载后用 props 透传，
+      // 模块字典（[{id, name, sort}]）。原先由 GongkaoWorkbench.vue 加载后用 props 透传，
       // 工作台改成子路由后本组件自己取
       modules: [],
       modulesLoading: false,

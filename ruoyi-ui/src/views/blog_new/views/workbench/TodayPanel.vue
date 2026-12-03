@@ -28,7 +28,7 @@
           刷题答错后点「讲清它」，系统会让你先说出<b>这题考的是什么</b>，<br>
           再用自己的话讲一遍 —— 讲不顺的地方就是你要补的。
         </div>
-        <button class="btn" @click="goName('WbPractice')">开始第一次刷题 →</button>
+        <button class="btn" @click="goName('GongkaoWorkbenchPractice')">开始第一次刷题 →</button>
       </div>
 
       <template v-else-if="!loading">
@@ -51,7 +51,7 @@
             </li>
           </ul>
           <div v-else class="empty-line">今天没有到期的卡 · 去「讲台」的知识树里挑一个</div>
-          <div v-if="queue.dueTotal > dueTop.length" class="more" @click="goName('WbFeynman')">
+          <div v-if="queue.dueTotal > dueTop.length" class="more" @click="goName('GongkaoWorkbenchFeynman')">
             还有 {{ queue.dueTotal - dueTop.length }} 张 →
           </div>
         </div>
@@ -70,7 +70,7 @@
             </li>
           </ul>
           <div v-else class="empty-line">没有未讲清的错题（还没刷过题的模块不会出现在这里）</div>
-          <div v-if="queue.pendingWrongTotal > wrongTop.length" class="more" @click="goName('WbFeynman')">
+          <div v-if="queue.pendingWrongTotal > wrongTop.length" class="more" @click="goName('GongkaoWorkbenchFeynman')">
             还有 {{ queue.pendingWrongTotal - wrongTop.length }} 道 →
           </div>
         </div>
@@ -89,11 +89,11 @@
               <template v-if="resume.hasRecord">
                 <span class="kp" style="min-width:auto">继续刷「{{ resume.moduleName }}」</span>
                 <span class="ov soft">上次 {{ (resume.lastTime || '').slice(0, 16) }}</span>
-                <button class="btn mini ghost" @click="goName('WbPractice')">继续</button>
+                <button class="btn mini ghost" @click="goName('GongkaoWorkbenchPractice')">继续</button>
               </template>
               <template v-else>
                 <span class="kp" style="min-width:auto">还没刷过题</span>
-                <button class="btn mini ghost" @click="goName('WbPractice')">去刷题</button>
+                <button class="btn mini ghost" @click="goName('GongkaoWorkbenchPractice')">去刷题</button>
               </template>
             </li>
             <li>
@@ -267,14 +267,14 @@ export default {
     // 这样链接可分享、刷新不丢，讲台组件只需 watch $route.query
     openKp(card) {
       this.$router.push({
-        name: 'WbFeynman',
+        name: 'GongkaoWorkbenchFeynman',
         query: { kpId: card.knowledgePointId }
       }).catch(() => {})
     },
 
     openWrong(wrong) {
       this.$router.push({
-        name: 'WbFeynman',
+        name: 'GongkaoWorkbenchFeynman',
         query: { questionId: wrong.questionId }
       }).catch(() => {})
     },
