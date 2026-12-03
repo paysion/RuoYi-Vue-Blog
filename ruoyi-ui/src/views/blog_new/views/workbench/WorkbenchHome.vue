@@ -48,7 +48,7 @@
 
 <script>
 export default {
-  name: 'BlogWorkbenchHome',
+  name: 'WorkbenchHome',
   computed: {
     loggedIn() {
       return !!this.$store.state.user.token

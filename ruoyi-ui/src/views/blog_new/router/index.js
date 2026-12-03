@@ -71,7 +71,7 @@ const blogNewRouter = [
       {
         path: 'xingce/modules',
         name: 'XingceModuleList',
-        component: () => import('@/views/blog_new/views/ModuleArticleList.vue'),
+        component: () => import('@/views/blog_new/views/module/ModuleArticleList.vue'),
         props: { subject: 'xingce' },
         meta: { title: '行测模块知识', roles: ['common'], section: 'xingce' }
       },
@@ -79,14 +79,14 @@ const blogNewRouter = [
         path: 'xingce/modules/:articleId',
         name: 'XingceModuleArticleDetail',
         hidden: true,
-        component: () => import('@/views/blog_new/views/ModuleArticleDetail.vue'),
+        component: () => import('@/views/blog_new/views/module/ModuleArticleDetail.vue'),
         props: route => ({ subject: 'xingce', articleId: route.params.articleId }),
         meta: { title: '行测模块知识文章', roles: ['common'], section: 'xingce', hideNavbar: true }
       },
       {
         path: 'shenlun/modules',
         name: 'ShenlunModuleList',
-        component: () => import('@/views/blog_new/views/ModuleArticleList.vue'),
+        component: () => import('@/views/blog_new/views/module/ModuleArticleList.vue'),
         props: { subject: 'shenlun' },
         meta: { title: '申论模块知识', roles: ['common'], section: 'shenlun' }
       },
@@ -94,15 +94,15 @@ const blogNewRouter = [
         path: 'shenlun/modules/:articleId',
         name: 'ShenlunModuleArticleDetail',
         hidden: true,
-        component: () => import('@/views/blog_new/views/ModuleArticleDetail.vue'),
+        component: () => import('@/views/blog_new/views/module/ModuleArticleDetail.vue'),
         props: route => ({ subject: 'shenlun', articleId: route.params.articleId }),
         meta: { title: '申论模块知识文章', roles: ['common'], section: 'shenlun', hideNavbar: true }
       },
       // 工作台首页（三卡片：博客文章 / 行测申论 / 小说创作）
       {
         path: 'workbench',
-        name: 'BlogWorkbenchHome',
-        component: () => import('@/views/blog_new/views/WorkbenchHome.vue'),
+        name: 'WorkbenchHome',
+        component: () => import('@/views/blog_new/views/workbench/WorkbenchHome.vue'),
         meta: { title: '工作台', roles: ['common'], section: 'workbench', hideNavbar: true }
       },
       // 公考工作台（左侧菜单 + 右侧内容区）。父级只做布局，实际内容全在子路由。
@@ -110,7 +110,7 @@ const blogNewRouter = [
       {
         path: 'workbench/gongkao',
         name: 'GongkaoWorkbench',
-        component: () => import('@/views/blog_new/views/GongkaoWorkbench.vue'),
+        component: () => import('@/views/blog_new/views/workbench/GongkaoWorkbench.vue'),
         meta: { title: '公考工作台', roles: ['common'], section: 'workbench', hideNavbar: true },
         redirect: '/blog/workbench/gongkao/today',
         children: [
@@ -191,55 +191,55 @@ const blogNewRouter = [
       },
       {
         path: 'article/:id',
-        name: 'BlogArticle',
-        component: () => import('@/views/blog_new/views/BlogArticle.vue'),
+        name: 'BlogArticleDetail',
+        component: () => import('@/views/blog_new/views/BlogArticleDetail.vue'),
         meta: { title: '文章详情', roles: ['common'] },
         hidden: true
       },
       {
         path: 'renmin',
         name: 'RenminReviewList',
-        component: () => import('@/views/blog_new/views/RenminReviewList.vue'),
+        component: () => import('@/views/blog_new/views/renmin/RenminReviewList.vue'),
         meta: { title: '人民时评', roles: ['common'], section: 'shenlun' }
       },
       {
         path: 'renmin/notes',
         name: 'RenminReviewNotes',
-        component: () => import('@/views/blog_new/views/RenminReviewNotes.vue'),
+        component: () => import('@/views/blog_new/views/renmin/RenminReviewNotes.vue'),
         meta: { title: '时评笔记', roles: ['common'], section: 'shenlun' }
       },
       {
         path: 'renmin/:id',
         name: 'RenminReviewDetail',
         hidden: true,
-        component: () => import('@/views/blog_new/views/RenminReviewDetail.vue'),
+        component: () => import('@/views/blog_new/views/renmin/RenminReviewDetail.vue'),
         meta: { title: '人民时评', roles: ['common'], section: 'shenlun', hideNavbar: true }
       },
       // 行测、申论 · 往年真题
       {
         path: 'xingce/papers',
         name: 'XingcePaperList',
-        component: () => import('@/views/blog_new/views/XingcePaperList.vue'),
+        component: () => import('@/views/blog_new/views/xingce/XingcePaperList.vue'),
         meta: { title: '行测往年真题', roles: ['common'], section: 'xingce' }
       },
       {
         path: 'xingce/papers/:paperId',
         name: 'XingcePaperDetail',
         hidden: true,
-        component: () => import('@/views/blog_new/views/XingcePaperDetail.vue'),
+        component: () => import('@/views/blog_new/views/xingce/XingcePaperDetail.vue'),
         meta: { title: '行测真题阅卷', roles: ['common'], section: 'xingce', hideNavbar: true }
       },
       {
         path: 'shenlun/papers',
         name: 'ShenlunPaperList',
-        component: () => import('@/views/blog_new/views/ShenlunPaperList.vue'),
+        component: () => import('@/views/blog_new/views/shenlun/ShenlunPaperList.vue'),
         meta: { title: '申论往年真题', roles: ['common'], section: 'shenlun' }
       },
       {
         path: 'shenlun/papers/:paperId',
         name: 'ShenlunPaperDetail',
         hidden: true,
-        component: () => import('@/views/blog_new/views/ShenlunPaperDetail.vue'),
+        component: () => import('@/views/blog_new/views/shenlun/ShenlunPaperDetail.vue'),
         meta: { title: '申论真题阅读', roles: ['common'], section: 'shenlun', hideNavbar: true }
       },
 

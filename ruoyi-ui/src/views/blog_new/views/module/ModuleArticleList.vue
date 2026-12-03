@@ -2,7 +2,6 @@
   <div class="module-article-list-page">
     <div class="page">
       <h1 class="hero-title">{{ pageTitle }}</h1>
-      <div class="hero-sub">{{ pageDesc }}</div>
 
       <!-- 筛选栏：模块（分类树子节点） -->
       <div class="filter-bar">
@@ -62,7 +61,6 @@ export default {
   data() {
     return {
       pageTitle: '模块学习',
-      pageDesc: '模块学习 · 精选文章',
       treeData: [],
       activeId: null,
       articleList: [],
@@ -103,7 +101,6 @@ export default {
         if (!res.data) return
         const root = res.data
         this.pageTitle = root.name || '模块学习'
-        this.pageDesc = root.description || '模块学习 · 精选文章'
         this.treeData = (root.children || []).map(m => ({
           id: m.id,
           code: m.code,
@@ -192,17 +189,11 @@ export default {
 }
 
 .hero-title {
-  margin: 0 0 8px;
+  margin: 0 0 24px;
   font-size: 34px;
   font-weight: 600;
   color: #2b2b2f;
   font-family: 'LXGW WenKai', 'STKaiti', 'KaiTi', serif;
-}
-
-.hero-sub {
-  margin-bottom: 28px;
-  color: #86868b;
-  font-size: 15px;
 }
 
 .filter-bar {

@@ -7,7 +7,7 @@
 </template>
 
 <script>
-import ShenlunReader from '../components/ShenlunReader'
+import ShenlunReader from '../../components/ShenlunReader'
 
 /**
  * 申论真题阅读（独立页）

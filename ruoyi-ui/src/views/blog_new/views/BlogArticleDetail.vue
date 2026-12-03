@@ -159,7 +159,7 @@ import DOMPurify from 'dompurify'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
-  name: 'BlogArticle',
+  name: 'BlogArticleDetail',
   data() {
     return {
       article: {},
@@ -240,11 +240,11 @@ export default {
     },
     goPrev() {
       if (!this.prevArticle.id) return
-      this.$router.push({ name: 'BlogArticle', params: { id: this.prevArticle.id }, query: { cover: this.prevArticle.cover } })
+      this.$router.push({ name: 'BlogArticleDetail', params: { id: this.prevArticle.id }, query: { cover: this.prevArticle.cover } })
     },
     goNext() {
       if (!this.nextArticle.id) return
-      this.$router.push({ name: 'BlogArticle', params: { id: this.nextArticle.id }, query: { cover: this.nextArticle.cover } })
+      this.$router.push({ name: 'BlogArticleDetail', params: { id: this.nextArticle.id }, query: { cover: this.nextArticle.cover } })
     },
     submitComment() {
       if (!this.commentForm.nickName.trim()) { this.$message.warning('请输入昵称'); return }

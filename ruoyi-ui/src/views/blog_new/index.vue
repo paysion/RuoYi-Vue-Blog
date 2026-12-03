@@ -108,7 +108,7 @@ export default {
   },
   computed: {
     isArticlePage() {
-      return this.$route.name === 'BlogArticle'
+      return this.$route.name === 'BlogArticleDetail'
     },
     // 当前是否位于首页 Hero 上：导航透明 + 白色文字（可读性靠阴影）
     onHero() {
@@ -254,7 +254,7 @@ export default {
 
     // 跳转工作台首页
     handleWorkbenchClick() {
-      this.$router.push({ name: 'BlogWorkbenchHome' })
+      this.$router.push({ name: 'WorkbenchHome' })
     },
 
     // 打开登录弹窗（留在当前页；登录成功后导航栏经 watch: loggedIn 自动切换为已登录态）
