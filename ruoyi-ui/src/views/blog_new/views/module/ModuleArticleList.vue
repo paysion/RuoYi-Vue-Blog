@@ -11,7 +11,17 @@
             <el-option v-for="m in treeData" :key="m.id" :label="m.name" :value="m.id" />
           </el-select>
         </div>
-        <div class="filter-count">共 <b>{{ articleTotal }}</b> 篇</div>
+        <div class="filter-right">
+          <el-button
+            v-if="canAddArticle"
+            size="small"
+            type="primary"
+            icon="el-icon-plus"
+            @click="openCreateArticle">
+            新增文章
+          </el-button>
+          <span class="filter-count">共 <b>{{ articleTotal }}</b> 篇</span>
+        </div>
       </div>
 
       <!-- 文章卡片网格 -->
@@ -49,6 +59,7 @@
 <script>
 import { getCategoryTreeByCode } from '@/api/blog_article/category'
 import { listArticle } from '@/api/blog_article/article'
+import { checkPermi } from '@/utils/permission'
 
 export default {
   name: 'ModuleArticleList',
@@ -72,6 +83,12 @@ export default {
   created() {
     if (this.subject) this.getCategoryTree(this.subject)
   },
+  mounted() {
+    window.addEventListener('message', this.onChildMessage)
+  },
+  beforeDestroy() {
+    window.removeEventListener('message', this.onChildMessage)
+  },
   watch: {
     // 行测 ↔ 申论切换（同一组件复用于两个科目）
     subject: {
@@ -84,6 +101,10 @@ export default {
     },
     moduleName() {
       return this.currentModule ? this.currentModule.name : ''
+    },
+    canAddArticle() {
+      return !!this.$store.state.user.token &&
+        checkPermi(['blog_article:article:add'])
     },
     // 分页总页数 / 页码数组
     pageCount() {
@@ -158,6 +179,19 @@ export default {
       })
     },
 
+    // 作者/编辑从当前模块直接进入独立写作页，带上分类便于预填
+    openCreateArticle() {
+      if (!this.activeId) return
+      const url = '/blog_manage/article-edit?categoryId=' + encodeURIComponent(this.activeId)
+      window.open(url, '_blank')
+    },
+    onChildMessage(e) {
+      if (e.origin !== window.location.origin) return
+      if (e.data && e.data.type === 'blog-article-saved') {
+        this.getArticleList()
+      }
+    },
+
     // 分页跳转到指定页
     goPage(p) {
       this.queryParams.pageNum = p
@@ -219,10 +253,16 @@ export default {
 }
 
 .filter-count {
-  margin-left: auto;
   font-size: 14px;
   color: #86868b;
   b { color: #4f6ef2; }
+}
+
+.filter-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
 }
 
 .card-grid {

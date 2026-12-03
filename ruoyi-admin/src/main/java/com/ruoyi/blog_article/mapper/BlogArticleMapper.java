@@ -72,9 +72,12 @@ public interface BlogArticleMapper {
      *
      * @param status     状态
      * @param categoryId 分类ID
+     * @param userId     作者ID（为空时不限制）
      * @return 文章集合
      */
-    List<BlogArticle> selectArticlePage(@Param("status") String status, @Param("categoryId") Long categoryId);
+    List<BlogArticle> selectArticlePage(@Param("status") String status,
+                                        @Param("categoryId") Long categoryId,
+                                        @Param("userId") Long userId);
 
     /**
      * 查询用户文章列表（含作者信息）
@@ -118,7 +121,7 @@ public interface BlogArticleMapper {
     int incrementLikeCount(@Param("id") Long id);
 
     /**
-     * 按用户批量删除文章
+     * 批量删除文章。userId 为空时表示管理员/编辑全量删除。
      *
      * @param ids    文章ID数组
      * @param userId 用户ID

@@ -30,7 +30,7 @@ public class XingceSpiderController extends BaseController
      * /blog/** 在 SecurityConfig 中是 permitAll，方法级注解是唯一门禁；
      * application.yml 的 admin.allowed-ips 只作用于登录流程，不是全局拦截器。
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PostMapping("/crawl")
     public AjaxResult crawl(@RequestParam(defaultValue = "江西") String province)
     {

@@ -80,13 +80,14 @@ export default {
   },
   created() {
     // 本页是静态路由，路由层不做权限校验，需页面自查
-    if (!checkPermi(['blog_article:article:edit'])) {
-      this.$modal.msgError('没有编辑文章的权限')
+    const id = this.$route.params.id
+    const requiredPermission = id ? 'blog_article:article:edit' : 'blog_article:article:add'
+    if (!checkPermi([requiredPermission])) {
+      this.$modal.msgError(id ? '没有编辑文章的权限' : '没有新增文章的权限')
       this.goBack()
       return
     }
     this.loadLists()
-    const id = this.$route.params.id
     if (id) {
       this.loadArticle(id)
     } else {
@@ -134,6 +135,8 @@ export default {
       this.form = this.emptyForm()
       this.form.userId = this.$store.state.user.id || this.$store.state.user.userId
       this.form.status = this.$route.query.status === '1' ? '1' : '0'
+      const categoryId = Number(this.$route.query.categoryId)
+      this.form.categoryId = Number.isFinite(categoryId) && categoryId > 0 ? categoryId : null
     },
 
     // 编辑：读取单篇（该接口不加浏览量，且能看到草稿）
@@ -180,7 +183,10 @@ export default {
             // 切到「编辑该篇」状态，避免再次保存时又新建一篇
             if (res.id) {
               this.form.id = res.id
-              this.$router.replace('/blog_manage/article-edit/' + res.id)
+              this.$router.replace({
+                path: '/blog_manage/article-edit/' + res.id,
+                query: this.form.categoryId ? { categoryId: this.form.categoryId } : {}
+              })
             }
             this.$modal.msgSuccess('已新增，可继续编辑')
             this.notifyOpener()

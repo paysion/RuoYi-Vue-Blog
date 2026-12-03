@@ -94,9 +94,9 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
      * @return PageInfo<BlogArticle>
      */
     @Override
-    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status) {
+    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status, Long userId) {
         PageHelper.startPage(pageNum, pageSize);
-        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, categoryId);
+        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, categoryId, userId);
         // 查询标签 根据文章ids查询博客标签
         Map<Long, List<BlogTagVO>> tagMap = new HashMap<>();
         List<Long> ids = list.stream().map(BlogArticle::getId).toList();
@@ -205,8 +205,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
 
     @Override
     @Transactional
-    public boolean deleteArticles(Long[] ids, Long userId) {
-        return blogArticleMapper.softDeleteByIds(ids, userId) > 0;
+    public boolean deleteArticles(Long[] ids, Long userId, boolean manageAll) {
+        return blogArticleMapper.softDeleteByIds(ids, manageAll ? null : userId) > 0;
     }
 
     @Override

@@ -35,9 +35,10 @@ public interface IBlogArticleService {
      * @param pageSize 页面size
      * @param categoryId 分类id
      * @param status 状态
+     * @param userId 作者id（为空时不限制作者）
      * @return PageInfo<BlogArticle>
      */
-    PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status);
+    PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status, Long userId);
     BlogArticle getArticleWithAuthor(Long id);
 
     /**
@@ -70,7 +71,7 @@ public interface IBlogArticleService {
      * @return boolean
      */
     boolean updateArticle(BlogArticle article);
-    boolean deleteArticles(Long[] ids, Long userId);
+    boolean deleteArticles(Long[] ids, Long userId, boolean manageAll);
     void incrementViewCount(Long id);
     boolean toggleLike(Long id);
     String uploadImage(MultipartFile file);

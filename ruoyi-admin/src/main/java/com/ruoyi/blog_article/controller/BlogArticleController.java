@@ -55,7 +55,7 @@ public class BlogArticleController extends BaseController {
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "5") Integer pageSize,
                            @RequestParam(required = false) Long categoryId) {
-        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, "0");
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, "0", null);
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
@@ -76,10 +76,11 @@ public class BlogArticleController extends BaseController {
      * 与 /detail/{id} 的公开阅读语义区分开：不加浏览量、不过滤草稿，并附带标签
      */
     @GetMapping("/edit/{id}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:edit')")
     public AjaxResult getForEdit(@PathVariable Long id) {
         BlogArticle article = blogArticleService.getArticleForEdit(id);
         if (article == null) return AjaxResult.error("文章不存在");
+        if (!canManageArticle(article)) return AjaxResult.error("无权编辑他人文章");
         return AjaxResult.success(article);
     }
 
@@ -101,14 +102,15 @@ public class BlogArticleController extends BaseController {
      * 与匿名可达的 /list 区分开：/list 固定只返回已发布；本接口要求登录，status 为空表示全部状态
      */
     @GetMapping("/manage/list")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:query')")
     public AjaxResult manageList(@RequestParam(defaultValue = "1") Integer pageNum,
                                  @RequestParam(defaultValue = "10") Integer pageSize,
                                  @RequestParam(required = false) Long categoryId,
                                  @RequestParam(required = false) String status) {
         // 空串不能透传：mapper 用 <if test="status != null">，空串会拼成 status = '' 从而匹配 0 行
         String normalized = (status == null || status.isEmpty()) ? null : status;
-        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, normalized);
+        Long ownerId = SecurityUtils.hasRole("editor") ? null : SecurityUtils.getUserId();
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, normalized, ownerId);
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
@@ -161,7 +163,7 @@ public class BlogArticleController extends BaseController {
      * @return AjaxResult
      */
     @PostMapping("/migrate")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:add')")
     public AjaxResult migrate(@RequestBody List<MigrateArticleDTO> articles) {
         Long userId = SecurityUtils.getUserId();
         int count = blogArticleService.migrateArticles(articles, userId);
@@ -174,7 +176,7 @@ public class BlogArticleController extends BaseController {
      * @return AjaxResult
      */
     @PostMapping("/save")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:add')")
     public AjaxResult save(@Validated @RequestBody BlogArticle article) {
         xssUtils.escape(article);
         boolean result = blogArticleService.saveArticle(article, SecurityUtils.getUserId());
@@ -188,13 +190,19 @@ public class BlogArticleController extends BaseController {
      * @return AjaxResult
      */
     @PutMapping("/update")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:edit')")
     public AjaxResult update(@Validated @RequestBody BlogArticle article) {
         Long userId = SecurityUtils.getUserId();
         xssUtils.escape(article);
         BlogArticle exist = blogArticleService.selectBlogArticleById(article.getId());
         if (exist == null) return AjaxResult.error("文章不存在");
-        if (!exist.getUserId().equals(userId)) return AjaxResult.error("无权修改他人文章");
+        if (!canManageArticle(exist)) return AjaxResult.error("无权修改他人文章");
+        // 作者、浏览/点赞/评论数由系统维护，编辑请求不能改写
+        article.setUserId(null);
+        article.setViewCount(null);
+        article.setLikeCount(null);
+        article.setCommentCount(null);
+        article.setCreateTime(null);
         article.setCover(blogUrlUtils.extractRelativePath(article.getCover()));
         boolean result = blogArticleService.updateArticle(article);
         return result ? AjaxResult.success("更新成功") : AjaxResult.error("更新失败");
@@ -206,9 +214,10 @@ public class BlogArticleController extends BaseController {
      * @return AjaxResult
      */
     @DeleteMapping("/delete/{ids}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:remove')")
     public AjaxResult delete(@PathVariable Long[] ids) {
-        boolean result = blogArticleService.deleteArticles(ids, SecurityUtils.getUserId());
+        boolean result = blogArticleService.deleteArticles(
+                ids, SecurityUtils.getUserId(), SecurityUtils.hasRole("editor"));
         return result ? AjaxResult.success("删除成功") : AjaxResult.error("删除失败");
     }
 
@@ -225,7 +234,7 @@ public class BlogArticleController extends BaseController {
     }
 
     @PostMapping("/upload")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasAnyPermi('blog_article:article:add,blog_article:article:edit')")
     public AjaxResult uploadImage(@RequestParam("file") MultipartFile file) {
         try {
             String relativePath = blogArticleService.uploadImage(file);
@@ -236,12 +245,23 @@ public class BlogArticleController extends BaseController {
     }
 
     // 导出是后台功能：原先标 @Anonymous，而查询条件可带 status，导致匿名能 ?status=1 导出全部草稿
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasPermi('blog_article:article:export')")
     @Log(title = "博客文章", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, BlogArticle blogArticle) {
+        if (!SecurityUtils.hasRole("editor")) {
+            blogArticle.setUserId(SecurityUtils.getUserId());
+        }
         List<BlogArticle> list = blogArticleService.selectBlogArticleList(blogArticle);
         ExcelUtil<BlogArticle> util = new ExcelUtil<>(BlogArticle.class);
         util.exportExcel(response, list, "博客文章数据");
+    }
+
+    private boolean canManageArticle(BlogArticle article) {
+        if (SecurityUtils.hasRole("editor")) {
+            return true;
+        }
+        Long userId = SecurityUtils.getUserId();
+        return article.getUserId() != null && article.getUserId().equals(userId);
     }
 }

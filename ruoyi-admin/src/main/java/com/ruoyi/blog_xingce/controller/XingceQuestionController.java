@@ -77,7 +77,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 新增行测题目
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PostMapping
     public AjaxResult add(@RequestBody XingceQuestion xingceQuestion)
     {
@@ -87,7 +87,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 修改行测题目
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PutMapping
     public AjaxResult edit(@RequestBody XingceQuestion xingceQuestion)
     {
@@ -97,7 +97,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 删除行测题目
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {

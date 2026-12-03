@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.blog_xingce.domain.XingceKnowledgePoint;
 import com.ruoyi.blog_xingce.domain.XingceQuestion;
@@ -67,7 +68,7 @@ public class XingceKnowledgePointController extends BaseController
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable Long id)
     {
-        return success(xingceKnowledgePointService.selectById(id));
+        return success(requireVisible(id));
     }
 
     /**
@@ -79,7 +80,9 @@ public class XingceKnowledgePointController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody XingceKnowledgePoint knowledgePoint)
     {
-        knowledgePoint.setUserId(SecurityUtils.getUserId());
+        validateParent(knowledgePoint.getParentId());
+        // 编辑/管理员在维护页新增的是公共大纲；普通用户新增的是个人扩展节点
+        knowledgePoint.setUserId(SecurityUtils.hasRole("editor") ? null : SecurityUtils.getUserId());
         return toAjax(xingceKnowledgePointService.insert(knowledgePoint));
     }
 
@@ -90,6 +93,12 @@ public class XingceKnowledgePointController extends BaseController
     @PutMapping
     public AjaxResult edit(@RequestBody XingceKnowledgePoint knowledgePoint)
     {
+        if (knowledgePoint.getId() == null)
+        {
+            throw new ServiceException("知识点ID不能为空");
+        }
+        requireManageable(knowledgePoint.getId());
+        validateParent(knowledgePoint.getParentId());
         return toAjax(xingceKnowledgePointService.update(knowledgePoint));
     }
 
@@ -102,6 +111,10 @@ public class XingceKnowledgePointController extends BaseController
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
+        for (Long id : ids)
+        {
+            requireManageable(id);
+        }
         return toAjax(xingceKnowledgePointService.deleteByIds(ids));
     }
 
@@ -112,6 +125,7 @@ public class XingceKnowledgePointController extends BaseController
     @GetMapping("/{kpId}/questions")
     public AjaxResult linkedQuestions(@PathVariable Long kpId)
     {
+        requireVisible(kpId);
         List<XingceQuestion> questions = xingceKnowledgePointService.selectLinkedQuestions(kpId);
         return success(questions);
     }
@@ -123,6 +137,7 @@ public class XingceKnowledgePointController extends BaseController
     @PostMapping("/{kpId}/link")
     public AjaxResult link(@PathVariable Long kpId, @RequestBody Long[] questionIds)
     {
+        requireManageable(kpId);
         return success(xingceKnowledgePointService.linkQuestions(kpId, questionIds));
     }
 
@@ -133,6 +148,50 @@ public class XingceKnowledgePointController extends BaseController
     @DeleteMapping("/{kpId}/link")
     public AjaxResult unlink(@PathVariable Long kpId, @RequestBody Long[] questionIds)
     {
+        requireManageable(kpId);
         return toAjax(xingceKnowledgePointService.unlinkQuestions(kpId, questionIds));
+    }
+
+    private XingceKnowledgePoint requireVisible(Long id)
+    {
+        XingceKnowledgePoint knowledgePoint = requireExisting(id);
+        if (SecurityUtils.hasRole("editor")
+                || knowledgePoint.getUserId() == null
+                || knowledgePoint.getUserId().equals(SecurityUtils.getUserId()))
+        {
+            return knowledgePoint;
+        }
+        throw new ServiceException("无权访问他人的个人知识点");
+    }
+
+    private XingceKnowledgePoint requireManageable(Long id)
+    {
+        XingceKnowledgePoint knowledgePoint = requireExisting(id);
+        // 公共节点只允许编辑维护；个人节点只允许本人维护
+        if (SecurityUtils.hasRole("editor")
+                || (knowledgePoint.getUserId() != null
+                && knowledgePoint.getUserId().equals(SecurityUtils.getUserId())))
+        {
+            return knowledgePoint;
+        }
+        throw new ServiceException("无权修改该知识点");
+    }
+
+    private XingceKnowledgePoint requireExisting(Long id)
+    {
+        XingceKnowledgePoint knowledgePoint = xingceKnowledgePointService.selectById(id);
+        if (knowledgePoint == null)
+        {
+            throw new ServiceException("知识点不存在");
+        }
+        return knowledgePoint;
+    }
+
+    private void validateParent(Long parentId)
+    {
+        if (parentId != null && parentId != 0L)
+        {
+            requireVisible(parentId);
+        }
     }
 }

@@ -30,7 +30,7 @@ public class ShenlunSpiderController extends BaseController
      * /blog/** 在 SecurityConfig 中是 permitAll，方法级注解是唯一门禁；
      * application.yml 的 admin.allowed-ips 只作用于登录流程，不是全局拦截器。
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PostMapping("/crawl")
     public AjaxResult crawl(@RequestParam(defaultValue = "国考") String province)
     {
@@ -41,7 +41,7 @@ public class ShenlunSpiderController extends BaseController
     /**
      * 对已入库的存量卷重跑清洗，回填材料/作答要求切分字段（同步执行，本地处理秒级完成）
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PostMapping("/reclean")
     public AjaxResult reclean()
     {

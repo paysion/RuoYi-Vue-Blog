@@ -101,6 +101,9 @@ export default {
         if (!valid) return
         this.loading = true
         this.$store.dispatch('Login', this.loginForm).then(() => {
+          // /blog/** 不经过后台动态路由分支，登录后主动补齐角色、权限和用户ID
+          return this.$store.dispatch('GetInfo')
+        }).then(() => {
           this.loading = false
           this.$emit('success')
         }).catch(() => {

@@ -1,7 +1,17 @@
 <template>
   <div class="module-article-detail-page">
     <div v-loading="loading" class="detail-inner">
-      <span class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
+      <div class="detail-toolbar">
+        <span class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
+        <el-button
+          v-if="canEditArticle"
+          size="small"
+          type="primary"
+          icon="el-icon-edit"
+          @click="openEditor">
+          编辑文章
+        </el-button>
+      </div>
 
       <div v-if="article" class="reader-card">
         <h1 class="reader-title">{{ article.title }}</h1>
@@ -27,6 +37,7 @@
 import DOMPurify from 'dompurify'
 import { getArticle } from '@/api/blog_article/article'
 import { marked } from '@/utils/markdown'
+import { checkPermi } from '@/utils/permission'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
@@ -55,6 +66,17 @@ export default {
     renderedContent() {
       if (!this.article || !this.article.content) return ''
       return DOMPurify.sanitize(marked(this.article.content))
+    },
+    canEditArticle() {
+      if (!this.article || !checkPermi(['blog_article:article:edit'])) {
+        return false
+      }
+      const roles = this.$store.getters.roles || []
+      if (roles.includes('admin') || roles.includes('editor')) {
+        return true
+      }
+      const userId = this.$store.state.user.id
+      return this.article.userId != null && String(this.article.userId) === String(userId)
     }
   },
   watch: {
@@ -62,6 +84,12 @@ export default {
   },
   created() {
     this.load()
+  },
+  mounted() {
+    window.addEventListener('message', this.onChildMessage)
+  },
+  beforeDestroy() {
+    window.removeEventListener('message', this.onChildMessage)
   },
   methods: {
     async load() {
@@ -83,6 +111,18 @@ export default {
       this.$router.push({
         name: this.subject === 'shenlun' ? 'ShenlunModuleList' : 'XingceModuleList'
       })
+    },
+    openEditor() {
+      const query = this.article.categoryId
+        ? '?categoryId=' + encodeURIComponent(this.article.categoryId)
+        : ''
+      window.open('/blog_manage/article-edit/' + this.article.id + query, '_blank')
+    },
+    onChildMessage(e) {
+      if (e.origin !== window.location.origin) return
+      if (e.data && e.data.type === 'blog-article-saved') {
+        this.load()
+      }
     }
   }
 }
@@ -101,11 +141,18 @@ export default {
   min-height: 200px;
 }
 
+.detail-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 16px;
   color: #86868b;
   font-size: 14px;
   cursor: pointer;

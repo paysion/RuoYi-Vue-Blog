@@ -4,7 +4,7 @@
     <aside class="wb-sidebar">
       <div class="sb-logo" @click="backToBlog">☁️ 阿胜の博客<span>行测申论工作台</span></div>
       <nav class="sb-scroll">
-        <template v-for="item in menu">
+        <template v-for="item in visibleMenu">
           <!-- 分组标题（可折叠的是「数据」区，默认收起） -->
           <div
             v-if="item.group"
@@ -60,16 +60,23 @@ export default {
         { key: 'read', route: 'GongkaoWorkbenchRead', name: '真题精读', icon: '📚' },
         { key: 'write', route: 'GongkaoWorkbenchWrite', name: '写作与复盘', icon: '🖊️', star: true },
         { key: 'cards', route: 'GongkaoWorkbenchCards', name: '素材卡', icon: '🧩' },
-        { key: 'g-data', group: true, name: '数据', fold: true },
-        { key: 'bank', route: 'GongkaoWorkbenchBank', name: '题库管理', icon: '🗂', underFold: true },
-        { key: 'spider', route: 'GongkaoWorkbenchSpider', name: '真题爬取', icon: '🕸️', underFold: true },
-        { key: 'kp', route: 'GongkaoWorkbenchKp', name: '知识点大纲', icon: '🌳', underFold: true }
+        { key: 'g-data', group: true, name: '数据', fold: true, contentAdmin: true },
+        { key: 'bank', route: 'GongkaoWorkbenchBank', name: '题库管理', icon: '🗂', underFold: true, contentAdmin: true },
+        { key: 'spider', route: 'GongkaoWorkbenchSpider', name: '真题爬取', icon: '🕸️', underFold: true, contentAdmin: true },
+        { key: 'kp', route: 'GongkaoWorkbenchKp', name: '知识点大纲', icon: '🌳', underFold: true, contentAdmin: true }
       ]
     }
   },
   computed: {
     loggedIn() {
       return !!this.$store.state.user.token
+    },
+    canManageContent() {
+      const roles = this.$store.getters.roles || []
+      return roles.includes('admin') || roles.includes('editor')
+    },
+    visibleMenu() {
+      return this.menu.filter(item => !item.contentAdmin || this.canManageContent)
     },
     // 通栏页：讲台/套卷/知识点大纲等需要铺满整屏的页面在路由 meta 里标 bleed
     isBleed() {
@@ -81,6 +88,10 @@ export default {
     $route: {
       immediate: true,
       handler(route) {
+        if (route.meta && route.meta.contentAdmin && !this.canManageContent) {
+          this.$router.replace({ name: 'GongkaoWorkbenchToday' }).catch(() => {})
+          return
+        }
         if (route.meta && route.meta.underFold) {
           this.dataOpen = true
         }

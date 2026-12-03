@@ -121,6 +121,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="categoryId != null">
                 AND a.category_id = #{categoryId}
             </if>
+            <if test="userId != null">
+                AND a.user_id = #{userId}
+            </if>
         </where>
         ORDER BY a.create_time DESC
     </select>
@@ -173,11 +176,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <!-- 按用户批量删除文章 -->
     <delete id="softDeleteByIds">
         DELETE FROM blog_article
-        WHERE user_id = #{userId}
-        AND id IN
+        WHERE id IN
         <foreach item="id" collection="ids" open="(" separator="," close=")">
             #{id}
         </foreach>
+        <if test="userId != null">
+            AND user_id = #{userId}
+        </if>
     </delete>
 
     <!-- 更新文章评论数 -->

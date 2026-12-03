@@ -171,21 +171,21 @@ const blogNewRouter = [
             name: 'GongkaoWorkbenchBank',
             hidden: true,
             component: () => import('@/views/blog_new/views/workbench/QuestionBankPanel.vue'),
-            meta: { title: '题库管理', roles: ['common'], underFold: true }
+            meta: { title: '题库管理', roles: ['common'], underFold: true, contentAdmin: true }
           },
           {
             path: 'data/spider',
             name: 'GongkaoWorkbenchSpider',
             hidden: true,
             component: () => import('@/views/blog_new/views/workbench/SpiderPanel.vue'),
-            meta: { title: '真题爬取', roles: ['common'], underFold: true }
+            meta: { title: '真题爬取', roles: ['common'], underFold: true, contentAdmin: true }
           },
           {
             path: 'data/kp',
             name: 'GongkaoWorkbenchKp',
             hidden: true,
             component: () => import('@/views/blog_new/views/workbench/KpAdminPanel.vue'),
-            meta: { title: '知识点大纲', roles: ['common'], bleed: true, underFold: true }
+            meta: { title: '知识点大纲', roles: ['common'], bleed: true, underFold: true, contentAdmin: true }
           }
         ]
       },

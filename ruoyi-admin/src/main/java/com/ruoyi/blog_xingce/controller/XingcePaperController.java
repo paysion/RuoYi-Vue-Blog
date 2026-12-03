@@ -62,7 +62,7 @@ public class XingcePaperController extends BaseController
     /**
      * 新增行测真题卷
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PostMapping
     public AjaxResult add(@RequestBody XingcePaper xingcePaper)
     {
@@ -72,7 +72,7 @@ public class XingcePaperController extends BaseController
     /**
      * 修改行测真题卷
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @PutMapping
     public AjaxResult edit(@RequestBody XingcePaper xingcePaper)
     {
@@ -82,7 +82,7 @@ public class XingcePaperController extends BaseController
     /**
      * 删除行测真题卷
      */
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@ss.hasRole('editor')")
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {

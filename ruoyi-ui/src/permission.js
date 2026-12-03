@@ -33,7 +33,23 @@ router.beforeEach((to, from, next) => {
       }
       NProgress.done()
     } else if (isWhiteList(to.path)) {
-      next()
+      // 博客前台同样是登录态，但不在白名单分支里请求身份会导致
+      // roles/permissions/user.id 为空，写作入口和作者校验均无法工作。
+      if (to.path.startsWith('/blog') && store.getters.roles.length === 0) {
+        isRelogin.show = true
+        store.dispatch('GetInfo').then(() => {
+          isRelogin.show = false
+          next()
+        }).catch(err => {
+          isRelogin.show = false
+          store.dispatch('LogOut').then(() => {
+            Message.error(err)
+            next({ path: '/blog/home' })
+          })
+        })
+      } else {
+        next()
+      }
     } else if (isLock && to.path !== '/lock') {
       next({ path: '/lock' })
       NProgress.done()
