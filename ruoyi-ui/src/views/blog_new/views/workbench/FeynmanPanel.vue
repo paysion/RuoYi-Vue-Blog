@@ -94,20 +94,120 @@
 
     <!-- ==================== 右栏：卡片工作区 ==================== -->
     <main class="fp-main">
+      <!-- 保存后的学习小结：让一次完整的讲清过程有结果、有回声 -->
+      <div v-if="saveSummary" class="completion-overlay">
+        <div class="completion-card">
+          <div class="completion-kicker">本次讲台小结</div>
+          <h2>{{ saveSummary.title }}</h2>
+          <div class="completion-result">
+            <span class="badge" :class="saveSummary.status">{{ statusText(saveSummary.status) }}</span>
+            <span>累计复习 {{ saveSummary.reviewCount }} 次</span>
+          </div>
+
+          <div class="completion-grid">
+            <div>
+              <span>掌握度变化</span>
+              <b>{{ saveSummary.masteryChange }}</b>
+            </div>
+            <div>
+              <span>下次复习</span>
+              <b>{{ formatDateTime(saveSummary.nextReviewTime) }}</b>
+            </div>
+            <div>
+              <span>今日完成</span>
+              <b>{{ saveSummary.todayText }}</b>
+            </div>
+            <div>
+              <span>当前知识点</span>
+              <b>{{ saveSummary.kpName || '未命名知识点' }}</b>
+            </div>
+          </div>
+
+          <div v-if="saveSummary.stuckPoints" class="completion-stuck">
+            <span>本次仍卡在这里</span>
+            {{ saveSummary.stuckPoints }}
+          </div>
+          <div class="completion-advice">{{ saveSummary.advice }}</div>
+
+          <div class="completion-actions">
+            <button class="btn" @click="closeSummary">查看这张卡</button>
+            <button v-if="saveSummary.nextKpId" class="btn ghost" @click="continueNext">
+              继续讲下一张
+            </button>
+            <button v-else class="btn ghost" @click="backToIdle">回到讲台</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 未选卡 -->
       <div v-if="mode === 'idle'" class="fp-idle">
-        <div class="idle-title">🎯 讲台</div>
-        <div class="idle-desc">
-          费曼法：假装对面是个没考过公务员的人，用你自己的话把一个知识点讲清楚。<br>
-          讲不顺的地方就是你要补的漏洞 —— 那才是这张卡真正的价值。
+        <div class="idle-stage">
+          <div class="idle-head">
+            <div>
+              <div class="idle-eyebrow">今日讲台</div>
+              <div class="idle-title">{{ idleTitle }}</div>
+              <div class="idle-desc">{{ idleDesc }}</div>
+            </div>
+            <div class="idle-today">
+              <b>{{ todayStudy.completed || 0 }}</b>
+              <span>
+                {{ todayStudy.actions ? '张卡 · ' + todayStudy.actions + ' 次复述' : '今天已完成复述' }}
+              </span>
+            </div>
+          </div>
+
+          <div v-if="queueError" class="idle-error">
+            待办没有取到，先确认登录状态或后端服务。
+            <span @click="loadQueue()">重新加载</span>
+          </div>
+          <div v-else class="idle-actions">
+            <button class="btn idle-primary" @click="startPrimary">{{ primaryAction.label }}</button>
+            <button class="btn ghost" @click="switchToTree">从知识树选一个</button>
+          </div>
+
+          <div class="idle-metrics">
+            <button
+              class="idle-metric due"
+              :disabled="!queue.dueTotal"
+              @click="openQueueCard(queue.due)">
+              <span class="metric-num">{{ queue.dueTotal || 0 }}</span>
+              <span class="metric-label">今日到期</span>
+              <small>{{ queue.dueTotal ? '先复习再往下练' : '今天没有到期卡' }}</small>
+            </button>
+            <button
+              class="idle-metric wrong"
+              :disabled="!queue.pendingWrongTotal"
+              @click="openQueueWrong(queue.pendingWrong)">
+              <span class="metric-num">{{ queue.pendingWrongTotal || 0 }}</span>
+              <span class="metric-label">待讲错题</span>
+              <small>{{ queue.pendingWrongTotal ? '错题不欠账' : '错题都讲过了' }}</small>
+            </button>
+            <button
+              class="idle-metric undone"
+              :disabled="!queue.undone.length"
+              @click="openQueueCard(queue.undone)">
+              <span class="metric-num">{{ queue.undone.length || 0 }}</span>
+              <span class="metric-label">未完成卡片</span>
+              <small>{{ queue.undone.length ? '补完这一步就闭环' : '没有半途而废的卡' }}</small>
+            </button>
+          </div>
+
+          <div v-if="lastStudy" class="idle-recent">
+            <div>
+              <span>上次讲到</span>
+              <b>{{ lastStudy.kpName }}</b>
+              <small>{{ formatDateTime(lastStudy.time) }} · {{ statusText(lastStudy.status) }}</small>
+            </div>
+            <button class="btn ghost mini" @click="continueLast">继续上次</button>
+          </div>
+
+          <div class="idle-flow">
+            <span>① 用自己的话复述</span><span>→</span>
+            <span>② 记下卡壳点</span><span>→</span>
+            <span>③ 补漏后再讲一遍</span><span>→</span>
+            <span>④ 保存并安排复习</span>
+          </div>
         </div>
-        <div class="idle-steps">
-          <span>① 用自己的话复述</span><span class="arw">→</span>
-          <span>② 记下卡壳点</span><span class="arw">→</span>
-          <span>③ 补漏后再讲一遍</span><span class="arw">→</span>
-          <span>④ 自评掌握度</span>
-        </div>
-        <div class="idle-hint">从左边挑一张待讲的卡，或点「知识树」选一个知识点开始</div>
       </div>
 
       <template v-else>
@@ -118,6 +218,7 @@
             <div class="crumb">{{ headCrumb }}</div>
           </div>
           <div class="hright">
+            <span v-if="draftSavedAt" class="draft-state">草稿已保存 {{ formatTime(draftSavedAt) }}</span>
             <span class="badge" :class="form.status">{{ statusText(form.status) }}</span>
             <span class="stars big" @click="setMastery($event)">
               <i v-for="n in 5" :key="n" :class="{ on: n <= form.masteryLevel, ok: form.masteryLevel >= 4 && n <= form.masteryLevel }">●</i>
@@ -245,10 +346,10 @@
             <div class="row">
               <div class="row-label">状态</div>
               <div class="stuck-chips">
-                <span :class="{ on: form.status === 'draft' }" @click="form.status = 'draft'">复述中</span>
-                <span :class="{ on: form.status === 'stuck' }" @click="form.status = 'stuck'">卡壳</span>
-                <span :class="{ on: form.status === 'review' }" @click="form.status = 'review'">需复习</span>
-                <span :class="{ on: form.status === 'mastered' }" @click="form.status = 'mastered'">已掌握</span>
+                <span :class="{ on: form.status === 'draft' }" @click="setStatus('draft')">复述中</span>
+                <span :class="{ on: form.status === 'stuck' }" @click="setStatus('stuck')">卡壳</span>
+                <span :class="{ on: form.status === 'review' }" @click="setStatus('review')">需复习</span>
+                <span :class="{ on: form.status === 'mastered' }" @click="setStatus('mastered')">已掌握</span>
               </div>
             </div>
             <div class="sched">
@@ -294,6 +395,7 @@
           <div class="right">
             <span v-if="mode === 'create'">新建卡片</span>
             <span v-else-if="mode === 'review'">复习模式 · 已复习 {{ (card && card.reviewCount) || 0 }} 次</span>
+            <span class="draft-hint">编辑内容会自动保存为草稿</span>
           </div>
         </div>
       </template>
@@ -344,6 +446,14 @@ export default {
       form: this.blankForm(),
       submitting: false,
       lastSaved: null,
+      saveSummary: null,
+      lastStudy: null,
+      todayStudy: {},
+      draftSavedAt: null,
+      draftTimer: null,
+      draftInitializing: false,
+      draftDirty: false,
+      hasUnsavedDraft: false,
       // 上一次处理过的 query，避免 replace 时重复触发
       handledQuery: '',
       stuckOptions: ['概念不清', '步骤断了', '术语糊弄', '算不出来', '记不住']
@@ -377,6 +487,57 @@ export default {
       }
       const leaf = this.findLeaf(id)
       return leaf ? leaf.path : ''
+    },
+    primaryAction() {
+      if (this.queueError) {
+        return { type: 'retry', label: '重新加载待办' }
+      }
+      if (this.queue.dueTotal) {
+        return { type: 'due', label: `开始复习 ${this.queue.dueTotal} 张到期卡` }
+      }
+      if (this.queue.pendingWrongTotal) {
+        return { type: 'wrong', label: `讲清 ${this.queue.pendingWrongTotal} 道待讲错题` }
+      }
+      if (this.queue.undone.length) {
+        return { type: 'undone', label: `继续 ${this.queue.undone.length} 张未完成卡` }
+      }
+      if (this.lastStudy) {
+        return { type: 'last', label: `继续上次：${this.lastStudy.kpName}` }
+      }
+      return { type: 'tree', label: '从知识树开始第一张卡' }
+    },
+    idleTitle() {
+      if (this.queueError) {
+        return '先把待办取回来'
+      }
+      if (this.queue.dueTotal) {
+        return '先把今天该复习的讲清'
+      }
+      if (this.queue.pendingWrongTotal) {
+        return '从一道错题开始讲清'
+      }
+      if (this.queue.undone.length) {
+        return '把没讲完的卡补完整'
+      }
+      if (this.lastStudy) {
+        return '接着上次继续讲'
+      }
+      return '从一张卡开始讲清'
+    },
+    idleDesc() {
+      if (this.queueError) {
+        return '待办数据暂时不可用。重新加载不会影响已经自动保存的草稿。'
+      }
+      if (this.queue.dueTotal) {
+        return `今天有 ${this.queue.dueTotal} 张卡到期。先复习，再处理错题和未完成卡片。`
+      }
+      if (this.queue.pendingWrongTotal) {
+        return `还有 ${this.queue.pendingWrongTotal} 道错题没有讲清。挑一道，用自己的话说出它真正考什么。`
+      }
+      if (this.queue.undone.length) {
+        return `有 ${this.queue.undone.length} 张卡停在复述中途。补上卡壳点和二次复述，就能形成一次完整闭环。`
+      }
+      return '假装对面是个没考过公务员的人，用自己的话讲清楚。讲不顺的地方，就是下一次要补的漏洞。'
     },
     // 待展示的题目：「这道题是这么问的」区。
     // 建卡模式下没有卡，但该知识点可能已经挂过题（在「知识点大纲 → 题目挂载」里挂的），
@@ -412,18 +573,196 @@ export default {
     }
   },
   created() {
+    this.loadLocalStudyState()
     this.loadQueue()
     this.loadTree().then(() => this.handleQuery(this.$route.query))
+  },
+  mounted() {
+    window.addEventListener('beforeunload', this.handleBeforeUnload)
+  },
+  beforeDestroy() {
+    window.removeEventListener('beforeunload', this.handleBeforeUnload)
+    if (this.draftTimer) {
+      clearTimeout(this.draftTimer)
+    }
   },
   watch: {
     // keep-alive 下组件常驻，从「今日」「刷题」跳进来时只会变 query，不会重新 created
     '$route.query': function (q) {
       this.handleQuery(q)
+    },
+    form: {
+      deep: true,
+      handler() {
+        if (this.draftInitializing || this.mode === 'idle' || this.mode === 'draft') {
+          return
+        }
+        this.draftDirty = true
+        this.scheduleDraftPersist()
+      }
     }
   },
   methods: {
     stripHtml,
 
+    // ---------- 本地学习状态 ----------
+    userStorageKey() {
+      const user = this.$store.state.user || {}
+      return String(user.name || user.id || 'anonymous').replace(/[^\w-]/g, '_')
+    },
+
+    storageKey(kind, suffix) {
+      return ['blog', 'feynman', kind, this.userStorageKey(), suffix].filter(Boolean).join(':')
+    },
+
+    localDateKey() {
+      const d = new Date()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      return d.getFullYear() + '-' + month + '-' + day
+    },
+
+    readStorage(key) {
+      try {
+        const raw = window.localStorage.getItem(key)
+        return raw ? JSON.parse(raw) : null
+      } catch (e) {
+        return null
+      }
+    },
+
+    writeStorage(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value))
+      } catch (e) {
+        // 私人浏览器或存储空间不足时不影响正常保存
+      }
+    },
+
+    removeStorage(key) {
+      try {
+        window.localStorage.removeItem(key)
+      } catch (e) {
+        // 忽略本地存储不可用
+      }
+    },
+
+    loadLocalStudyState() {
+      this.lastStudy = this.readStorage(this.storageKey('recent'))
+      this.todayStudy = this.readStorage(this.storageKey('today', this.localDateKey())) || {}
+    },
+
+    resetDraftTracking() {
+      this.draftSavedAt = null
+      this.hasUnsavedDraft = false
+      this.draftDirty = false
+      if (this.draftTimer) {
+        clearTimeout(this.draftTimer)
+        this.draftTimer = null
+      }
+    },
+
+    draftKey(kpId) {
+      return this.storageKey('draft', String(kpId || ''))
+    },
+
+    restoreDraft(kpId, mode) {
+      if (!kpId) {
+        return
+      }
+      const draft = this.readStorage(this.draftKey(kpId))
+      if (!draft || draft.mode !== mode) {
+        return
+      }
+      const hasContent = draft.myExplanation || draft.secondExplanation || draft.stuckPoints
+      if (!hasContent && !draft.masteryLevel && (!draft.status || draft.status === 'draft')) {
+        return
+      }
+      this.draftInitializing = true
+      if (mode === 'create') {
+        this.form.myExplanation = draft.myExplanation || ''
+      }
+      this.form.stuckPoints = draft.stuckPoints || ''
+      this.form.secondExplanation = draft.secondExplanation || ''
+      this.form.status = draft.status || this.form.status
+      this.form.masteryLevel = draft.masteryLevel || 0
+      this.draftSavedAt = draft.savedAt
+      this.draftDirty = true
+      this.hasUnsavedDraft = true
+      this.$nextTick(() => {
+        this.draftInitializing = false
+      })
+      this.$message.info('已恢复上次未保存的草稿')
+    },
+
+    scheduleDraftPersist() {
+      if (this.draftInitializing) {
+        return
+      }
+      if (this.draftTimer) {
+        clearTimeout(this.draftTimer)
+      }
+      this.draftTimer = setTimeout(() => {
+        this.persistDraft()
+      }, 500)
+    },
+
+    flushPendingDraft() {
+      if (!this.draftDirty) {
+        return
+      }
+      if (this.draftTimer) {
+        clearTimeout(this.draftTimer)
+        this.draftTimer = null
+      }
+      this.persistDraft()
+    },
+
+    persistDraft() {
+      if (!this.draftDirty) {
+        return
+      }
+      const kpId = this.form.knowledgePointId
+      if (!kpId || (this.mode !== 'create' && this.mode !== 'review')) {
+        return
+      }
+      const hasContent = this.form.myExplanation || this.form.secondExplanation || this.form.stuckPoints
+      if (!hasContent && !this.form.masteryLevel && this.form.status === 'draft') {
+        this.removeStorage(this.draftKey(kpId))
+        this.resetDraftTracking()
+        return
+      }
+      const savedAt = new Date().toISOString()
+      this.writeStorage(this.draftKey(kpId), {
+        mode: this.mode,
+        knowledgePointId: kpId,
+        myExplanation: this.form.myExplanation,
+        secondExplanation: this.form.secondExplanation,
+        stuckPoints: this.form.stuckPoints,
+        status: this.form.status,
+        masteryLevel: this.form.masteryLevel,
+        savedAt: savedAt
+      })
+      this.draftSavedAt = savedAt
+      this.hasUnsavedDraft = true
+    },
+
+    clearDraft(kpId) {
+      if (kpId) {
+        this.removeStorage(this.draftKey(kpId))
+      }
+      this.resetDraftTracking()
+    },
+
+    handleBeforeUnload(ev) {
+      if (!this.hasUnsavedDraft) {
+        return
+      }
+      ev.preventDefault()
+      ev.returnValue = ''
+    },
+
+    // ---------- 表单 ----------
     blankForm() {
       return {
         knowledgePointId: null,
@@ -433,6 +772,10 @@ export default {
         status: 'draft',
         masteryLevel: 0
       }
+    },
+
+    setStatus(status) {
+      this.form.status = status
     },
 
     // ---------- 数据加载 ----------
@@ -478,6 +821,52 @@ export default {
         })
     },
 
+    // ---------- 讲台首屏 ----------
+    startPrimary() {
+      const type = this.primaryAction.type
+      if (type === 'retry') {
+        this.loadQueue()
+      } else if (type === 'due') {
+        this.openQueueCard(this.queue.due)
+      } else if (type === 'wrong') {
+        this.openQueueWrong(this.queue.pendingWrong)
+      } else if (type === 'undone') {
+        this.openQueueCard(this.queue.undone)
+      } else if (type === 'last') {
+        this.continueLast()
+      } else {
+        this.switchToTree()
+      }
+    },
+
+    openQueueCard(cards) {
+      if (cards && cards.length) {
+        this.openFromKp(cards[0].knowledgePointId)
+      }
+    },
+
+    openQueueWrong(wrongList) {
+      if (wrongList && wrongList.length) {
+        this.openFromQuestion(wrongList[0].questionId)
+      }
+    },
+
+    continueLast() {
+      if (!this.lastStudy || !this.lastStudy.cardId) {
+        this.switchToTree()
+        return
+      }
+      getCard(this.lastStudy.cardId)
+        .then(res => {
+          if ((res.code === 0 || res.code === 200) && res.data) {
+            this.enterReview(res.data)
+          } else {
+            this.$message.warning('上次的卡片已不可用，请从待讲列表重新选择')
+          }
+        })
+        .catch(() => {})
+    },
+
     // ---------- 路由 query → 打开对应的卡 ----------
     handleQuery(q) {
       const key = (q.questionId || '') + '|' + (q.kpId || '')
@@ -498,6 +887,9 @@ export default {
 
     // 错题建卡：先把题取回来，再让用户选知识点
     openFromQuestion(questionId, userAnswer) {
+      this.flushPendingDraft()
+      this.resetDraftTracking()
+      this.saveSummary = null
       this.revealedAnswer = false
       this.showBaseline = false
       this.card = null
@@ -519,6 +911,9 @@ export default {
 
     // 选完知识点：已有卡进复习，无卡进建卡
     openFromKp(kpId) {
+      this.flushPendingDraft()
+      this.resetDraftTracking()
+      this.saveSummary = null
       this.revealedAnswer = false
       this.showBaseline = false
       this.lastSaved = null
@@ -536,6 +931,7 @@ export default {
     },
 
     enterCreate(kpId) {
+      this.draftInitializing = true
       const keepQuestion = this.question
       this.form = this.blankForm()
       this.form.knowledgePointId = kpId
@@ -545,6 +941,10 @@ export default {
       // 从错题进来的话保留题目，建卡时顺手把它挂到该知识点下
       this.question = keepQuestion
       this.loadLinkedQuestions(kpId)
+      this.restoreDraft(kpId, 'create')
+      this.$nextTick(() => {
+        this.draftInitializing = false
+      })
       // 内部选择同步到地址栏，刷新不丢
       this.syncQuery({ kpId: String(kpId) })
     },
@@ -562,6 +962,7 @@ export default {
     },
 
     enterReview(card) {
+      this.draftInitializing = true
       this.card = card
       this.cardId = card.id
       this.mode = 'review'
@@ -575,6 +976,10 @@ export default {
         status: card.status || 'review',
         masteryLevel: card.masteryLevel || 0
       }
+      this.restoreDraft(card.knowledgePointId, 'review')
+      this.$nextTick(() => {
+        this.draftInitializing = false
+      })
       this.syncQuery({ kpId: String(card.knowledgePointId) })
     },
 
@@ -664,6 +1069,12 @@ export default {
       if (this.submitting || this.mode === 'draft') {
         return
       }
+      const before = {
+        hasCard: !!this.card,
+        status: this.card ? this.card.status : '',
+        masteryLevel: this.card ? (this.card.masteryLevel || 0) : 0,
+        reviewCount: this.card ? (this.card.reviewCount || 0) : 0
+      }
       const payload = {
         knowledgePointId: this.form.knowledgePointId,
         myExplanation: this.form.myExplanation,
@@ -681,25 +1092,16 @@ export default {
         .then(res => {
           if (res.code === 0 || res.code === 200) {
             const saved = res.data
+            const next = andNext ? this.nextInQueue(saved) : null
+            this.clearDraft(this.form.knowledgePointId)
+            this.recordStudy(saved)
             this.lastSaved = saved
+            this.saveSummary = this.buildSaveSummary(saved, before, next)
+            this.enterReview(saved)
             this.$message.success('已保存')
             // 刷新队列：待讲少一张、状态点更新
             this.loadQueue()
             this.loadTree()
-            if (andNext) {
-              const next = this.nextInQueue(saved)
-              if (next) {
-                this.openFromKp(next.knowledgePointId)
-              } else {
-                this.$message.info('队列已清空')
-              }
-            } else if (this.mode === 'create') {
-              // 新建完切到复习模式，让用户看到刚算出来的排期与时间线
-              this.enterReview(saved)
-            } else {
-              this.card = saved
-              this.form.secondExplanation = ''
-            }
           }
         })
         .catch(() => {
@@ -708,6 +1110,88 @@ export default {
         .finally(() => {
           this.submitting = false
         })
+    },
+
+    buildSaveSummary(saved, before, next) {
+      const afterMastery = saved.masteryLevel || 0
+      const masteryChange = before.hasCard
+        ? before.masteryLevel + ' → ' + afterMastery
+        : '首张基线 · ' + afterMastery + ' 分'
+      let advice = '这张卡已经进入复习队列。到下次复习时，先尝试不看资料再讲一遍。'
+      if (saved.status === 'stuck') {
+        advice = '这次找到了卡壳点，它比“看起来会了”更有价值。下次复习先补这一段，再尝试完整复述。'
+      } else if (saved.status === 'mastered') {
+        advice = '这次已经能独立讲清。之后仍会安排间隔复习，用来确认不是短暂记住。'
+      } else if (saved.status === 'draft') {
+        advice = '这张卡还在复述中。下次可以从卡壳点和未讲顺的地方继续。'
+      }
+      const completed = this.todayStudy.completed || 0
+      const actions = this.todayStudy.actions || 0
+      return {
+        cardId: saved.id,
+        kpName: saved.kpName || this.kpName,
+        knowledgePointId: saved.knowledgePointId,
+        status: saved.status,
+        reviewCount: saved.reviewCount || 0,
+        nextReviewTime: saved.nextReviewTime,
+        stuckPoints: saved.stuckPoints,
+        masteryChange: masteryChange,
+        todayText: completed + ' 张 / ' + actions + ' 次',
+        title: saved.status === 'mastered' ? '这张卡，你讲清了' : '这次讲台有结果了',
+        advice: advice,
+        nextKpId: next ? next.knowledgePointId : null
+      }
+    },
+
+    recordStudy(saved) {
+      const now = new Date().toISOString()
+      const recent = {
+        cardId: saved.id,
+        knowledgePointId: saved.knowledgePointId,
+        kpName: saved.kpName || this.kpName,
+        status: saved.status,
+        masteryLevel: saved.masteryLevel,
+        time: now
+      }
+      this.lastStudy = recent
+      this.writeStorage(this.storageKey('recent'), recent)
+
+      const todayKey = this.storageKey('today', this.localDateKey())
+      const today = this.readStorage(todayKey) || { completed: 0, actions: 0, cardIds: [] }
+      const cardIds = Array.isArray(today.cardIds) ? today.cardIds.slice() : []
+      if (cardIds.indexOf(saved.id) < 0) {
+        cardIds.push(saved.id)
+      }
+      this.todayStudy = {
+        completed: cardIds.length,
+        actions: (today.actions || 0) + 1,
+        cardIds: cardIds,
+        updatedAt: now
+      }
+      this.writeStorage(todayKey, this.todayStudy)
+    },
+
+    closeSummary() {
+      this.saveSummary = null
+    },
+
+    continueNext() {
+      const kpId = this.saveSummary && this.saveSummary.nextKpId
+      this.saveSummary = null
+      if (kpId) {
+        this.openFromKp(kpId)
+      }
+    },
+
+    backToIdle() {
+      this.saveSummary = null
+      this.mode = 'idle'
+      this.card = null
+      this.cardId = null
+      this.question = null
+      this.linkedQuestions = []
+      this.resetDraftTracking()
+      this.$router.replace({ query: {} }).catch(() => {})
     },
 
     nextInQueue(saved) {
@@ -722,6 +1206,32 @@ export default {
 
     plainText(html) {
       return stripHtml(html || '').replace(/\s+/g, '')
+    },
+
+    formatDateTime(value) {
+      if (!value) {
+        return '暂不排期'
+      }
+      const date = new Date(value)
+      if (isNaN(date.getTime())) {
+        return String(value).replace('T', ' ').slice(0, 16)
+      }
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      const hour = String(date.getHours()).padStart(2, '0')
+      const minute = String(date.getMinutes()).padStart(2, '0')
+      return date.getFullYear() + '-' + month + '-' + day + ' ' + hour + ':' + minute
+    },
+
+    formatTime(value) {
+      if (!value) {
+        return ''
+      }
+      const d = new Date(value)
+      if (isNaN(d.getTime())) {
+        return ''
+      }
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
     },
 
     optionSummary(q) {
@@ -788,7 +1298,7 @@ export default {
 }
 
 .qgroup {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #5A6560;
   letter-spacing: 1.5px;
   padding: 15px 4px 7px;
@@ -802,7 +1312,7 @@ export default {
   padding: 10px 12px;
   border-radius: 10px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 13.5px;
   color: $gk-text-main;
   transition: all 0.18s;
   margin-bottom: 3px;
@@ -810,7 +1320,7 @@ export default {
   &.on { background: linear-gradient(135deg, rgba(74, 124, 116, 0.2), rgba(200, 121, 75, 0.12)); box-shadow: inset 2px 0 0 $gk-accent-blue; }
   .dot { font-size: 11px; width: 14px; text-align: center; flex-shrink: 0; }
   .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .meta { font-size: 11px; color: $gk-text-soft; flex-shrink: 0; }
+  .meta { font-size: 12px; color: $gk-text-soft; flex-shrink: 0; }
   .btn { flex-shrink: 0; }
 }
 
@@ -845,7 +1355,7 @@ export default {
 }
 
 .empty-line {
-  font-size: 12.5px;
+  font-size: 13px;
   color: $gk-text-soft;
   padding: 6px 12px;
   line-height: 1.8;
@@ -855,7 +1365,7 @@ export default {
 .side-err {
   margin: 8px 6px;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.8;
   color: $gk-accent-coral;
   background: rgba(200, 121, 75, 0.1);
@@ -877,29 +1387,311 @@ export default {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  position: relative;
 }
 
 .fp-idle {
   flex: 1;
   display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 36px;
+  overflow-y: auto;
+}
+
+.idle-stage {
+  width: min(850px, 100%);
+  margin: auto;
+  padding: 30px 32px 24px;
+  border: 1px solid $gk-glass-border;
+  border-radius: $blog-radius-lg;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(246, 244, 236, 0.46)),
+    radial-gradient(500px 240px at 100% 0%, rgba(200, 121, 75, 0.12), transparent 65%);
+  box-shadow: 0 18px 50px rgba(60, 80, 72, 0.09);
+}
+
+.idle-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.idle-eyebrow {
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: $gk-accent-blue;
+}
+
+.idle-title {
+  font-size: 27px;
+  line-height: 1.35;
+  font-weight: 700;
+  font-family: $blog-font-kaiti;
+  letter-spacing: 2px;
+  color: $gk-text-main;
+}
+
+.idle-desc {
+  max-width: 600px;
+  margin-top: 10px;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: $gk-text-soft;
+}
+
+.idle-today {
+  flex-shrink: 0;
+  min-width: 138px;
+  padding: 14px 16px;
+  text-align: center;
+  border-radius: 12px;
+  background: rgba(74, 124, 116, 0.1);
+  b {
+    display: block;
+    font-size: 30px;
+    line-height: 1;
+    color: $gk-accent-blue;
+  }
+  span {
+    display: block;
+    margin-top: 7px;
+    font-size: 12.5px;
+    color: $gk-text-soft;
+  }
+}
+
+.idle-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.idle-primary {
+  min-width: 230px;
+  padding: 12px 22px;
+  font-size: 15px;
+  box-shadow: 0 8px 22px rgba(74, 124, 116, 0.18);
+}
+
+.idle-error {
+  margin-top: 22px;
+  padding: 13px 16px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: $gk-accent-coral;
+  background: rgba(200, 121, 75, 0.1);
+  border: 1px solid rgba(200, 121, 75, 0.28);
+  border-radius: 10px;
+  span {
+    margin-left: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+}
+
+.idle-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.idle-metric {
+  position: relative;
+  display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px 16px 14px;
+  text-align: left;
+  border: 1px solid $gk-glass-border;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.48);
+  cursor: pointer;
+  transition: all 0.18s;
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: rgba(74, 124, 116, 0.38);
+    box-shadow: 0 8px 22px rgba(60, 80, 72, 0.08);
+  }
+  &:disabled {
+    cursor: default;
+    opacity: 0.62;
+  }
+  .metric-num {
+    font-size: 24px;
+    line-height: 1;
+    font-weight: 700;
+    color: $gk-text-main;
+  }
+  .metric-label {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: $gk-text-main;
+  }
+  small {
+    margin-top: 2px;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: $gk-text-soft;
+  }
+  &.due .metric-num { color: #B8860B; }
+  &.wrong .metric-num { color: $gk-accent-coral; }
+  &.undone .metric-num { color: #5E7186; }
+}
+
+.idle-recent {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(74, 124, 116, 0.08);
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  span {
+    font-size: 12.5px;
+    color: $gk-text-soft;
+  }
+  b {
+    font-size: 13.5px;
+    color: $gk-text-main;
+  }
+  small {
+    font-size: 12px;
+    color: $gk-text-soft;
+  }
+  .btn { margin-left: auto; flex-shrink: 0; }
+}
+
+.idle-flow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed rgba(74, 124, 116, 0.18);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: $gk-text-soft;
+  span:nth-child(even) {
+    color: $gk-accent-blue;
+    opacity: 0.55;
+  }
+}
+
+// ---------- 学习小结 ----------
+.completion-overlay {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  gap: 14px;
-  padding: 40px;
-  .idle-title { font-size: 26px; font-weight: 700; font-family: $blog-font-kaiti; letter-spacing: 4px; color: $gk-text-main; }
-  .idle-desc { font-size: 14px; line-height: 2; color: $gk-text-soft; }
-  .idle-steps {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: center;
-    font-size: 12.5px;
-    color: $gk-accent-blue;
-    .arw { opacity: 0.5; }
+  padding: 28px;
+  background: rgba(225, 232, 226, 0.78);
+  backdrop-filter: blur(7px);
+}
+
+.completion-card {
+  width: min(680px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 28px 30px 26px;
+  border: 1px solid rgba(74, 124, 116, 0.22);
+  border-radius: $blog-radius-lg;
+  background: rgba(250, 249, 244, 0.97);
+  box-shadow: 0 26px 70px rgba(48, 70, 61, 0.22);
+  h2 {
+    margin: 8px 0 12px;
+    font-size: 25px;
+    line-height: 1.4;
+    font-family: $blog-font-kaiti;
+    letter-spacing: 1px;
+    color: $gk-text-main;
   }
-  .idle-hint { font-size: 12.5px; color: $gk-text-soft; }
+}
+
+.completion-kicker {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: $gk-accent-blue;
+}
+
+.completion-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: $gk-text-soft;
+}
+
+.completion-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0 14px;
+  > div {
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid $gk-glass-border;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.54);
+  }
+  span {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12.5px;
+    color: $gk-text-soft;
+  }
+  b {
+    display: block;
+    overflow: hidden;
+    font-size: 14px;
+    color: $gk-text-main;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.completion-stuck {
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: rgba(200, 121, 75, 0.1);
+  font-size: 13px;
+  line-height: 1.75;
+  color: $gk-text-main;
+  span {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    color: $gk-accent-coral;
+  }
+}
+
+.completion-advice {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: $gk-text-soft;
+}
+
+.completion-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
 }
 
 .fp-head {
@@ -910,8 +1702,27 @@ export default {
   flex-shrink: 0;
   border-bottom: 1px solid $gk-glass-border;
   h2 { font-size: 19px; font-family: $blog-font-kaiti; letter-spacing: 1px; color: $gk-text-main; }
-  .crumb { font-size: 12px; color: $gk-text-soft; margin-top: 5px; }
+  .crumb { font-size: 13px; line-height: 1.6; color: $gk-text-soft; margin-top: 5px; }
   .hright { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+}
+
+.draft-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  color: $gk-accent-blue;
+  background: rgba(74, 124, 116, 0.1);
+  white-space: nowrap;
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $gk-accent-blue;
+  }
 }
 
 .fp-body {
@@ -922,11 +1733,11 @@ export default {
 }
 
 .badge {
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 3px 10px;
   border-radius: 20px;
   font-weight: 600;
-  &.small { font-size: 11px; padding: 1px 8px; }
+  &.small { font-size: 11.5px; padding: 2px 8px; }
   &.draft { background: rgba(122, 140, 160, 0.2); color: #5E7186; }
   &.stuck { background: rgba(200, 121, 75, 0.2); color: $gk-accent-coral; }
   &.review { background: rgba(184, 134, 11, 0.18); color: #B8860B; }
@@ -978,7 +1789,7 @@ export default {
     color: $gk-text-main;
     &:hover { background: rgba(255, 255, 255, 0.6); }
     input { accent-color: $gk-accent-blue; }
-    .p-path { font-size: 11.5px; color: $gk-text-soft; margin-left: auto; }
+    .p-path { font-size: 12px; color: $gk-text-soft; margin-left: auto; }
   }
 }
 
@@ -1000,8 +1811,8 @@ export default {
   .qm {
     padding: 0 16px 16px;
     .stem { font-size: 13.5px; line-height: 1.85; color: $gk-text-main; ::v-deep img { max-width: 100%; } }
-    .opts { font-size: 12.5px; color: $gk-text-soft; margin-top: 8px; word-break: break-all; }
-    .answer-row { margin-top: 10px; display: flex; gap: 10px; align-items: center; font-size: 12.5px; flex-wrap: wrap; }
+    .opts { font-size: 13px; color: $gk-text-soft; margin-top: 8px; word-break: break-all; }
+    .answer-row { margin-top: 10px; display: flex; gap: 10px; align-items: center; font-size: 13px; flex-wrap: wrap; }
     .mine b { &.bad { color: $gk-accent-coral; } }
     .revealed b { &.ok { color: #5B9B6B; } }
     .analysis { margin-top: 10px; font-size: 13px; line-height: 1.8; color: $gk-text-main; }
@@ -1041,8 +1852,8 @@ export default {
     justify-content: center;
   }
   .t { font-size: 14.5px; font-weight: 700; color: $gk-text-main; }
-  .hint { font-size: 12px; color: $gk-text-soft; }
-  .right { margin-left: auto; font-size: 12px; color: $gk-text-soft; }
+  .hint { font-size: 12.5px; line-height: 1.6; color: $gk-text-soft; }
+  .right { margin-left: auto; font-size: 12.5px; color: $gk-text-soft; }
 }
 
 .editor {
@@ -1065,7 +1876,7 @@ export default {
 
 .locked-note {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: $gk-text-soft;
   background: rgba(122, 140, 160, 0.12);
   border-radius: 8px;
@@ -1080,7 +1891,7 @@ export default {
   span {
     padding: 6px 14px;
     border-radius: 20px;
-    font-size: 12.5px;
+    font-size: 13px;
     cursor: pointer;
     background: rgba(255, 255, 255, 0.5);
     border: 1px solid $gk-glass-border;
@@ -1095,7 +1906,7 @@ export default {
   border-radius: $blog-radius;
   margin-bottom: 10px;
   overflow: hidden;
-  .baseline-h { padding: 9px 13px; font-size: 12.5px; color: $gk-text-soft; cursor: pointer; user-select: none; }
+  .baseline-h { padding: 9px 13px; font-size: 13px; color: $gk-text-soft; cursor: pointer; user-select: none; }
   .baseline-body { padding: 0 13px 12px; font-size: 13.5px; line-height: 1.85; color: $gk-text-main; border-top: 1px dashed rgba(74, 124, 116, 0.18); padding-top: 10px; }
 }
 
@@ -1110,7 +1921,7 @@ export default {
   font-size: 13px;
   color: $gk-text-main;
   b { color: $gk-accent-blue; }
-  .hint { color: $gk-text-soft; font-size: 12px; }
+  .hint { color: $gk-text-soft; font-size: 12.5px; }
 }
 
 // ---------- 复习时间线 ----------
@@ -1125,7 +1936,7 @@ export default {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: $gk-text-soft;
   margin-bottom: 8px;
   .tl-idx { font-weight: 700; color: $gk-accent-blue; }
@@ -1134,7 +1945,7 @@ export default {
 .tl-body { font-size: 13.5px; line-height: 1.8; color: $gk-text-main; }
 .tl-stuck {
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: $gk-accent-coral;
   background: rgba(200, 121, 75, 0.1);
   border-radius: 8px;
@@ -1150,7 +1961,20 @@ export default {
   flex-shrink: 0;
   border-top: 1px solid $gk-glass-border;
   background: rgba(255, 255, 255, 0.34);
-  .right { margin-left: auto; font-size: 12.5px; color: $gk-text-soft; }
+  .right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: $gk-text-soft;
+  }
+  .draft-hint {
+    padding-left: 12px;
+    border-left: 1px solid $gk-glass-border;
+    font-size: 12.5px;
+    color: $gk-text-soft;
+  }
 }
 
 // ---------- 按钮 ----------
@@ -1169,5 +1993,58 @@ export default {
   &.ghost { background: transparent; color: $gk-accent-blue; border: 1px solid $gk-accent-blue; }
   &.mini { padding: 6px 13px; font-size: 13px; border-radius: 8px; }
   &.coral { background: $gk-accent-coral; }
+}
+
+@media (max-width: 900px) {
+  .feynman-page {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .fp-side {
+    width: 100%;
+    max-height: 240px;
+    border-right: none;
+    border-bottom: 1px solid $gk-glass-border;
+  }
+  .fp-main {
+    min-height: 620px;
+  }
+  .fp-idle { padding: 18px; }
+  .idle-stage { padding: 22px 18px 18px; }
+  .idle-head { flex-direction: column; }
+  .idle-today {
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    b { font-size: 24px; }
+    span { margin-top: 0; }
+  }
+  .idle-actions { align-items: stretch; flex-direction: column; }
+  .idle-primary { min-width: 0; }
+  .idle-metrics { grid-template-columns: 1fr; }
+  .idle-recent {
+    align-items: flex-start;
+    flex-direction: column;
+    .btn { margin-left: 0; }
+  }
+  .completion-overlay { padding: 14px; }
+  .completion-card { padding: 22px 18px; }
+  .completion-grid { grid-template-columns: 1fr; }
+  .completion-actions { align-items: stretch; flex-direction: column; }
+  .fp-foot {
+    align-items: stretch;
+    flex-wrap: wrap;
+    .right {
+      width: 100%;
+      margin-left: 0;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .draft-hint { padding-left: 0; border-left: none; }
+  }
 }
 </style>
