@@ -12,14 +12,6 @@
           </el-select>
         </div>
         <div class="filter-right">
-          <el-button
-            v-if="canAddArticle"
-            size="small"
-            type="primary"
-            icon="el-icon-plus"
-            @click="openCreateArticle">
-            新增文章
-          </el-button>
           <span class="filter-count">共 <b>{{ articleTotal }}</b> 篇</span>
         </div>
       </div>
@@ -41,7 +33,7 @@
       <div v-if="!articleLoading && articleList.length === 0" class="empty-state">
         <i class="el-icon-box empty-icon"></i>
         <div class="empty-title">{{ moduleName || '本模块' }}暂无文章</div>
-        <div class="empty-tip">可登录后到 工作台 → 博客文章 发布内容</div>
+        <div class="empty-tip">作者可到 工作台 → 数据 → 模块知识管理 发布内容</div>
       </div>
 
       <!-- 分页（原生 .pager .pg） -->
@@ -59,7 +51,6 @@
 <script>
 import { getCategoryTreeByCode } from '@/api/blog_article/category'
 import { listArticle } from '@/api/blog_article/article'
-import { checkPermi } from '@/utils/permission'
 
 export default {
   name: 'ModuleArticleList',
@@ -83,12 +74,6 @@ export default {
   created() {
     if (this.subject) this.getCategoryTree(this.subject)
   },
-  mounted() {
-    window.addEventListener('message', this.onChildMessage)
-  },
-  beforeDestroy() {
-    window.removeEventListener('message', this.onChildMessage)
-  },
   watch: {
     // 行测 ↔ 申论切换（同一组件复用于两个科目）
     subject: {
@@ -101,10 +86,6 @@ export default {
     },
     moduleName() {
       return this.currentModule ? this.currentModule.name : ''
-    },
-    canAddArticle() {
-      return !!this.$store.state.user.token &&
-        checkPermi(['blog_article:article:add'])
     },
     // 分页总页数 / 页码数组
     pageCount() {
@@ -177,19 +158,6 @@ export default {
         name: this.subject === 'shenlun' ? 'ShenlunModuleArticleDetail' : 'XingceModuleArticleDetail',
         params: { articleId: a.id }
       })
-    },
-
-    // 作者/编辑从当前模块直接进入独立写作页，带上分类便于预填
-    openCreateArticle() {
-      if (!this.activeId) return
-      const url = '/blog_manage/article-edit?categoryId=' + encodeURIComponent(this.activeId)
-      window.open(url, '_blank')
-    },
-    onChildMessage(e) {
-      if (e.origin !== window.location.origin) return
-      if (e.data && e.data.type === 'blog-article-saved') {
-        this.getArticleList()
-      }
     },
 
     // 分页跳转到指定页

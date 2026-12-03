@@ -1,241 +1,272 @@
 <template>
-  <div class="md-editor" :class="{ 'md-editor-fill': height }" :style="rootStyle">
-    <!-- 工具栏 -->
-    <div class="md-toolbar">
-      <el-button-group>
-        <el-button size="small" @click="insert('**', '**')" title="加粗 (Ctrl+B)">B</el-button>
-        <el-button size="small" @click="insert('*', '*')" title="斜体 (Ctrl+I)"><i>I</i></el-button>
-        <el-button size="small" @click="insert('~~', '~~')" title="删除线"><s>S</s></el-button>
-        <el-button size="small" @click="insert('`', '`')" title="行内代码"><i class="el-icon-edit-outline"></i></el-button>
-      </el-button-group>
-
-      <el-button-group>
-        <el-button size="small" @click="insertLineStart('# ')" title="一级标题">H1</el-button>
-        <el-button size="small" @click="insertLineStart('## ')" title="二级标题">H2</el-button>
-        <el-button size="small" @click="insertLineStart('### ')" title="三级标题">H3</el-button>
-      </el-button-group>
-
-      <el-button-group>
-        <el-button size="small" @click="insert('```\n', '\n```')" title="代码块"><i class="el-icon-document"></i></el-button>
-        <el-button size="small" @click="insertLineStart('> ')" title="引用"><i class="el-icon-chat-dot-round"></i></el-button>
-        <el-button size="small" @click="insertLineStart('- ')" title="无序列表"><i class="el-icon-menu"></i></el-button>
-        <el-button size="small" @click="insertLineStart('1. ')" title="有序列表"><i class="el-icon-tickets"></i></el-button>
-      </el-button-group>
-
-      <el-button-group>
-        <el-button size="small" @click="insertLink" title="插入链接"><i class="el-icon-link"></i></el-button>
-        <el-button size="small" @click="insertImage" title="插入图片"><i class="el-icon-picture-outline"></i></el-button>
-      </el-button-group>
-
-      <el-button size="small" @click="togglePreview" class="md-btn-preview">
-        <i :class="showPreview ? 'el-icon-edit' : 'el-icon-view'"></i>
-        {{ showPreview ? '编辑' : '预览' }}
-      </el-button>
-    </div>
-
-    <!-- 编辑区 -->
-    <div class="md-editor-body" :class="{ 'md-split': showPreview }">
-      <el-input
-        ref="textarea"
-        v-model="content"
-        type="textarea"
-        :rows="rows"
-        :placeholder="placeholder"
-        :readonly="readonly"
-        class="md-textarea"
-        @keydown.tab.native.prevent="insert('  ')"
-      />
-
-      <!-- 实时预览 -->
-      <div v-if="showPreview" class="md-preview markdown-body" v-html="renderedHtml"></div>
-    </div>
+  <div class="md-editor-shell">
+    <v-md-editor
+      ref="editor"
+      v-model="content"
+      :height="editorHeight"
+      :left-toolbar="leftToolbar"
+      :right-toolbar="rightToolbar"
+      :disabled-menus="[]"
+      :codemirror-config="codemirrorConfig"
+      :upload-image-config="uploadImageConfig"
+      :placeholder="placeholder"
+      @upload-image="handleUploadImage"
+      @save="handleSave"
+    />
   </div>
 </template>
 
 <script>
-import MarkdownIt from 'markdown-it'
+import VMdEditor from '@kangc/v-md-editor/lib/codemirror-editor'
+import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
+import Codemirror from 'codemirror'
+import Prism from 'prismjs'
+import { uploadArticleImage } from '@/api/blog_article/article'
 
-const md = new MarkdownIt({ html: true, linkify: true, breaks: true })
+import '@kangc/v-md-editor/lib/style/codemirror-editor.css'
+import '@kangc/v-md-editor/lib/theme/style/github.css'
+import 'codemirror/lib/codemirror.css'
+import 'codemirror/mode/markdown/markdown'
+import 'codemirror/addon/edit/closebrackets'
+import 'codemirror/addon/edit/matchbrackets'
+import 'codemirror/addon/selection/active-line'
+import 'prismjs/components/prism-bash'
+import 'prismjs/components/prism-json'
+import 'prismjs/components/prism-java'
+import 'prismjs/components/prism-python'
+import 'prismjs/components/prism-sql'
+
+VMdEditor.Codemirror = Codemirror
+VMdEditor.use(githubTheme, {
+  Prism
+})
 
 export default {
   name: 'MdEditor',
+  components: {
+    VMdEditor
+  },
   props: {
     value: { type: String, default: '' },
     minHeight: { type: Number, default: 560 },
-    // 传了 height（如 '100%'）则铺满父级 flex 容器，忽略 minHeight；用于整页编辑器
+    // 传 100% 时铺满父容器；不传则使用 minHeight
     height: { type: String, default: '' },
-    rows: { type: Number, default: 12 },
-    placeholder: { type: String, default: '在此编写 Markdown 内容...' },
+    placeholder: { type: String, default: '开始书写正文，支持 Markdown、表格、代码块与图片上传...' },
     readonly: { type: Boolean, default: false }
   },
   data() {
     return {
       content: this.value,
-      showPreview: false
+      leftToolbar: 'undo redo clear | h bold italic strikethrough quote | ul ol table hr | link image code | save',
+      rightToolbar: 'preview toc sync-scroll fullscreen',
+      codemirrorConfig: {
+        scrollbarStyle: 'native'
+      },
+      uploadImageConfig: {
+        accept: '.jpg,.jpeg,.png,.gif,.webp,.bmp',
+        multiple: false
+      }
     }
   },
   computed: {
-    rootStyle() {
-      // minHeight 是 Number（会被拼成 px），无法表达 100%/calc，故铺满模式改走 height
-      return this.height ? { height: this.height } : { minHeight: this.minHeight + 'px' }
-    },
-    renderedHtml() {
-      // 仅预览打开时才渲染，避免每次按键都跑一遍 markdown（长文明显卡顿）
-      return this.showPreview && this.content ? md.render(this.content) : ''
+    editorHeight() {
+      return this.height || this.minHeight + 'px'
     }
   },
   watch: {
     value(val) {
-      if (val !== this.content) this.content = val
+      if (val === this.content) return
+      this.content = val
+      this.$nextTick(() => {
+        const editor = this.$refs.editor
+        if (editor && editor.text !== val) {
+          editor.text = val
+        }
+      })
     },
     content(val) {
       this.$emit('input', val)
     }
   },
   methods: {
-    getTextarea() {
-      return this.$refs.textarea?.$refs?.textarea || this.$refs.textarea?.$el?.querySelector('textarea')
+    handleSave() {
+      this.$emit('save')
     },
-    insert(prefix, suffix) {
-      const el = this.getTextarea()
-      if (!el) return
-      const start = el.selectionStart
-      const end = el.selectionEnd
-      const text = el.value
-      const selected = text.substring(start, end)
-      const replacement = prefix + selected + suffix
-      this.content = text.substring(0, start) + replacement + text.substring(end)
-      this.$nextTick(() => {
-        el.focus()
-        el.setSelectionRange(start + prefix.length, start + replacement.length)
-      })
+    async handleUploadImage(event, insertImage, files) {
+      const file = files && files[0]
+      if (!file) return
+
+      const maxSize = 8 * 1024 * 1024
+      if (file.size > maxSize) {
+        this.$modal.msgError('图片不能超过 8 MB')
+        return
+      }
+
+      const formData = new FormData()
+      formData.append('file', file)
+      this.$modal.loading('正在上传图片...')
+      try {
+        const res = await uploadArticleImage(formData)
+        if (res.code !== 200 || !res.data) {
+          throw new Error(res.msg || '图片上传失败')
+        }
+        insertImage({
+          url: res.data,
+          desc: file.name.replace(/\.[^.]+$/, '')
+        })
+        this.$modal.msgSuccess('图片已插入')
+      } catch (e) {
+        this.$modal.msgError(e.message || '图片上传失败')
+      } finally {
+        this.$modal.closeLoading()
+      }
     },
-    insertLineStart(prefix) {
-      const el = this.getTextarea()
-      if (!el) return
-      const start = el.selectionStart
-      const text = el.value
-      // 在当前光标所在行的开头插入
-      const lineStart = text.lastIndexOf('\n', start - 1) + 1
-      this.content = text.substring(0, lineStart) + prefix + text.substring(lineStart)
-      this.$nextTick(() => {
-        el.focus()
-        const pos = lineStart + prefix.length
-        el.setSelectionRange(pos, pos)
-      })
-    },
-    insertLink() {
-      const el = this.getTextarea()
-      if (!el) return
-      const start = el.selectionStart
-      const end = el.selectionEnd
-      const selected = el.value.substring(start, end) || 'link text'
-      const replacement = `[${selected}](url)`
-      this.content = el.value.substring(0, start) + replacement + el.value.substring(end)
-      this.$nextTick(() => {
-        el.focus()
-        el.setSelectionRange(start + replacement.length - 4, start + replacement.length - 1)
-      })
-    },
-    insertImage() {
-      const el = this.getTextarea()
-      if (!el) return
-      const start = el.selectionStart
-      const end = el.selectionEnd
-      const selected = el.value.substring(start, end) || 'image'
-      const replacement = `![${selected}](url)`
-      this.content = el.value.substring(0, start) + replacement + el.value.substring(end)
-      this.$nextTick(() => {
-        el.focus()
-        el.setSelectionRange(start + replacement.length - 4, start + replacement.length - 1)
-      })
-    },
-    togglePreview() {
-      this.showPreview = !this.showPreview
+    focus() {
+      if (this.$refs.editor) {
+        this.$refs.editor.focus()
+      }
     }
   }
 }
 </script>
 
-<style lang="scss">
-.md-editor {
-  border: 1px solid #dcdfe6;
-  border-radius: 4px;
+<style lang="scss" scoped>
+.md-editor-shell {
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
 }
 
-// 铺满模式（整页编辑器）：去掉自带边框与圆角，交给页面自己的框架
-.md-editor-fill {
-  border: none;
-  border-radius: 0;
+.md-editor-shell ::v-deep .v-md-editor {
+  height: 100%;
+  width: 100%;
+  border: 1px solid rgba(74, 124, 116, 0.16);
+  border-radius: 8px;
+  background: #FFFDF8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
-.md-toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px 10px;
-  background: #fafafa;
-  border-bottom: 1px solid #e8e8e8;
+.md-editor-shell ::v-deep .v-md-editor__right-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.md-editor-shell ::v-deep .v-md-editor__toolbar {
   flex-shrink: 0;
-
-  .el-button-group {
-    margin-right: 4px;
-    .el-button {
-      border-radius: 3px;
-      min-width: 32px;
-      padding: 5px 8px;
-    }
-  }
-
-  .md-btn-preview {
-    margin-left: auto;
-  }
+  min-height: 46px;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(74, 124, 116, 0.12);
+  background: rgba(246, 244, 236, 0.94);
+  color: $gk-text-soft;
 }
 
-.md-editor-body {
+.md-editor-shell ::v-deep .v-md-editor__toolbar-item {
+  height: 30px;
+  line-height: 30px;
+  border-radius: 6px;
+  color: $gk-text-soft;
+}
+
+.md-editor-shell ::v-deep .v-md-editor__toolbar-item:hover,
+.md-editor-shell ::v-deep .v-md-editor__toolbar-item--active {
+  color: $gk-accent-blue;
+  background: rgba(74, 124, 116, 0.1);
+}
+
+.md-editor-shell ::v-deep .v-md-editor__toolbar-divider {
+  background: rgba(74, 124, 116, 0.13);
+}
+
+.md-editor-shell ::v-deep .v-md-editor__main {
   flex: 1;
-  display: flex;
-  overflow: hidden;
+  min-height: 0;
+  background: #FFFDF8;
 }
 
-.md-textarea {
-  flex: 1;
-  display: flex;
-
-  // Element UI textarea 结构: .el-textarea > .el-textarea__inner
-  // 让整条链都 flex 撑满
-  ::v-deep .el-textarea {
-    flex: 1;
-    display: flex;
-    height: 100%;
-  }
-
-  ::v-deep .el-textarea__inner {
-    flex: 1;
-    border: none;
-    border-radius: 0;
-    resize: none;
-    font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
-    font-size: 14px;
-    line-height: 1.7;
-  }
+.md-editor-shell ::v-deep .v-md-editor__editor-wrapper,
+.md-editor-shell ::v-deep .v-md-editor__preview-wrapper {
+  height: 100%;
+  background: #FFFDF8;
 }
 
-// 分屏模式：编辑器 + 预览并排
-.md-split {
-  .md-textarea {
-    border-right: 1px solid #e8e8e8;
-  }
+.md-editor-shell ::v-deep .v-md-codemirror-editor,
+.md-editor-shell ::v-deep .CodeMirror {
+  height: 100%;
+  border-radius: 0;
+  background: #FFFDF8;
+  color: #2F3A36;
+  font-family: $blog-font-mono;
+  font-size: 14px;
+  line-height: 1.8;
+}
 
-  .md-preview {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px 16px;
-    background: #fff;
-  }
+.md-editor-shell ::v-deep .CodeMirror-gutters {
+  border-right-color: rgba(74, 124, 116, 0.08);
+  background: #FAF8F1;
+  color: #A3AAA5;
+}
+
+.md-editor-shell ::v-deep .CodeMirror-lines {
+  padding: 22px 8px;
+}
+
+.md-editor-shell ::v-deep .CodeMirror-cursor {
+  border-left-color: $gk-accent-coral;
+}
+
+.md-editor-shell ::v-deep .CodeMirror-selected {
+  background: rgba(74, 124, 116, 0.13);
+}
+
+.md-editor-shell ::v-deep .v-md-editor__preview-wrapper {
+  border-left-color: rgba(74, 124, 116, 0.12);
+}
+
+.md-editor-shell ::v-deep .github-markdown-body {
+  padding: 24px 30px 48px;
+  color: #2F3A36;
+  background: #FFFDF8;
+  font-family: $blog-font-wenkai;
+  font-size: 15px;
+  line-height: 1.9;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body h1,
+.md-editor-shell ::v-deep .github-markdown-body h2,
+.md-editor-shell ::v-deep .github-markdown-body h3,
+.md-editor-shell ::v-deep .github-markdown-body h4 {
+  color: #2F3A36;
+  border-bottom-color: rgba(74, 124, 116, 0.12);
+}
+
+.md-editor-shell ::v-deep .github-markdown-body blockquote {
+  color: $gk-text-soft;
+  border-left-color: $gk-accent-coral;
+  background: rgba(200, 121, 75, 0.06);
+}
+
+.md-editor-shell ::v-deep .github-markdown-body code {
+  border-radius: 4px;
+  background: rgba(74, 124, 116, 0.08);
+}
+
+.md-editor-shell ::v-deep .github-markdown-body pre {
+  border-radius: 8px;
+  background: $gk-pre-bg;
+  color: $gk-pre-text;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body table tr {
+  background: transparent;
+  border-top-color: rgba(74, 124, 116, 0.12);
+}
+
+.md-editor-shell ::v-deep .github-markdown-body table tr:nth-child(2n) {
+  background: rgba(74, 124, 116, 0.04);
+}
+
+.md-editor-shell ::v-deep .github-markdown-body table th,
+.md-editor-shell ::v-deep .github-markdown-body table td {
+  border-color: rgba(74, 124, 116, 0.15);
 }
 </style>

@@ -167,6 +167,13 @@ const blogNewRouter = [
           },
           // ---- 数据 ----
           {
+            path: 'data/knowledge',
+            name: 'GongkaoWorkbenchKnowledge',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/KnowledgeAdminPanel.vue'),
+            meta: { title: '模块知识管理', roles: ['common'], underFold: true, knowledgeAdmin: true }
+          },
+          {
             path: 'data/bank',
             name: 'GongkaoWorkbenchBank',
             hidden: true,

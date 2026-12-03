@@ -5,8 +5,8 @@
         <span class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
         <el-button
           v-if="canEditArticle"
+          class="edit-article-btn"
           size="small"
-          type="primary"
           icon="el-icon-edit"
           @click="openEditor">
           编辑文章
@@ -113,10 +113,11 @@ export default {
       })
     },
     openEditor() {
-      const query = this.article.categoryId
-        ? '?categoryId=' + encodeURIComponent(this.article.categoryId)
-        : ''
-      window.open('/blog_manage/article-edit/' + this.article.id + query, '_blank')
+      const params = new URLSearchParams({ subject: this.subject })
+      if (this.article.categoryId) {
+        params.set('categoryId', this.article.categoryId)
+      }
+      window.open('/blog_manage/article-edit/' + this.article.id + '?' + params.toString(), '_blank')
     },
     onChildMessage(e) {
       if (e.origin !== window.location.origin) return
@@ -149,6 +150,25 @@ export default {
   margin-bottom: 16px;
 }
 
+.detail-toolbar ::v-deep .edit-article-btn {
+  height: 34px;
+  padding: 0 15px;
+  border: 1px solid rgba(74, 124, 116, 0.28);
+  border-radius: 8px;
+  color: $gk-accent-blue;
+  background: rgba(246, 244, 236, 0.86);
+  box-shadow: 0 3px 12px rgba(60, 80, 72, 0.08);
+  transition: all 0.18s ease;
+
+  &:hover,
+  &:focus {
+    color: #fff;
+    border-color: $gk-accent-blue;
+    background: $gk-accent-blue;
+    box-shadow: 0 6px 18px rgba(74, 124, 116, 0.2);
+  }
+}
+
 .back-link {
   display: inline-flex;
   align-items: center;
@@ -157,7 +177,7 @@ export default {
   font-size: 14px;
   cursor: pointer;
   transition: color 0.2s ease;
-  &:hover { color: #4f6ef2; }
+  &:hover { color: $gk-accent-blue; }
 }
 
 .reader-card {

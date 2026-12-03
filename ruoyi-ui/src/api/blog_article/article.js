@@ -61,6 +61,16 @@ export function updateArticle(data) {
   })
 }
 
+// 上传文章正文图片
+export function uploadArticleImage(data) {
+  return request({
+    url: '/blog/article/upload',
+    method: 'post',
+    headers: { 'Content-Type': 'multipart/form-data' },
+    data: data
+  })
+}
+
 // 删除博客文章
 export function delArticle(id) {
   return request({

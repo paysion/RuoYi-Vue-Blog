@@ -40,6 +40,8 @@
 </template>
 
 <script>
+import { checkPermi } from '@/utils/permission'
+
 export default {
   name: 'GongkaoWorkbench',
   data() {
@@ -60,7 +62,8 @@ export default {
         { key: 'read', route: 'GongkaoWorkbenchRead', name: '真题精读', icon: '📚' },
         { key: 'write', route: 'GongkaoWorkbenchWrite', name: '写作与复盘', icon: '🖊️', star: true },
         { key: 'cards', route: 'GongkaoWorkbenchCards', name: '素材卡', icon: '🧩' },
-        { key: 'g-data', group: true, name: '数据', fold: true, contentAdmin: true },
+        { key: 'g-data', group: true, name: '数据', fold: true, dataGroup: true },
+        { key: 'knowledge', route: 'GongkaoWorkbenchKnowledge', name: '模块知识管理', icon: '📝', underFold: true, knowledgeAdmin: true },
         { key: 'bank', route: 'GongkaoWorkbenchBank', name: '题库管理', icon: '🗂', underFold: true, contentAdmin: true },
         { key: 'spider', route: 'GongkaoWorkbenchSpider', name: '真题爬取', icon: '🕸️', underFold: true, contentAdmin: true },
         { key: 'kp', route: 'GongkaoWorkbenchKp', name: '知识点大纲', icon: '🌳', underFold: true, contentAdmin: true }
@@ -75,8 +78,18 @@ export default {
       const roles = this.$store.getters.roles || []
       return roles.includes('admin') || roles.includes('editor')
     },
+    canManageKnowledge() {
+      const roles = this.$store.getters.roles || []
+      const hasRole = roles.includes('admin') || roles.includes('editor') || roles.includes('author')
+      return hasRole && checkPermi(['blog_article:article:query'])
+    },
     visibleMenu() {
-      return this.menu.filter(item => !item.contentAdmin || this.canManageContent)
+      return this.menu.filter(item => {
+        if (item.dataGroup) return this.canManageContent || this.canManageKnowledge
+        if (item.contentAdmin) return this.canManageContent
+        if (item.knowledgeAdmin) return this.canManageKnowledge
+        return true
+      })
     },
     // 通栏页：讲台/套卷/知识点大纲等需要铺满整屏的页面在路由 meta 里标 bleed
     isBleed() {
@@ -89,6 +102,10 @@ export default {
       immediate: true,
       handler(route) {
         if (route.meta && route.meta.contentAdmin && !this.canManageContent) {
+          this.$router.replace({ name: 'GongkaoWorkbenchToday' }).catch(() => {})
+          return
+        }
+        if (route.meta && route.meta.knowledgeAdmin && !this.canManageKnowledge) {
           this.$router.replace({ name: 'GongkaoWorkbenchToday' }).catch(() => {})
           return
         }
