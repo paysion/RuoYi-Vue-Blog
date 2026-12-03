@@ -20,9 +20,6 @@
           <span class="quote-author">—— {{ quote.from || '佚名' }}</span>
         </div>
       </div>
-      <div class="scroll-hint" @click="scrollToContent">
-        <span class="scroll-text">往下看</span><i class="el-icon-arrow-down scroll-arrow"></i>
-      </div>
       <!-- 三层错峰流动波浪（借鉴 chortle.asia） -->
       <div class="waves-container">
         <svg class="waves" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
@@ -38,79 +35,16 @@
       </div>
     </section>
 
-    <!-- 主体 -->
-    <main class="main-content-area">
-      <div class="content-wrapper">
-        <div class="left-column">
-          <div class="article-list">
-            <article-card
-              v-for="(article, idx) in articleList"
-              :key="article.id"
-              :article="article"
-              :reverse="idx % 2 === 1"
-              :cover-placeholder="defaultCover"
-              @select="goArticle"
-            />
-            <el-empty v-if="!loading && articleList.length === 0" description="暂无文章" />
-            <div class="pagination-wrap" v-if="total > 0">
-              <el-pagination
-                background
-                @size-change="handleSizeChange"
-                @current-change="handleCurrentChange"
-                :current-page="queryParams.pageNum"
-                :page-size="queryParams.pageSize"
-                :page-sizes="[5, 10, 20]"
-                layout="total, prev, pager, next, jumper"
-                :total="total">
-              </el-pagination>
-            </div>
-          </div>
-        </div>
-        <!--主页右侧用户卡片：top-group 随页面滚走，sticky-group 吸顶跟随（借鉴 chortle.asia）-->
-        <div class="right-column">
-          <div class="sidebar-top-group">
-            <profile-card
-              :user-name="userName"
-              :user-bio="userBio"
-              :avatar-url="userAvatar"
-              :stats="stats"
-              @to-profile="goProfile"
-            />
-          </div>
-          <div class="sidebar-sticky-group">
-          <div class="comments-card">
-            <h3 class="card-title"><i class="el-icon-chat-dot-round"></i> 最新回复</h3>
-            <div class="comment-list">
-              <div v-for="comment in latestComments" :key="comment.id" class="comment-item">
-                <el-avatar :size="32" :src="comment.avatar" class="comment-avatar">{{ comment.name.charAt(0) }}</el-avatar>
-                <div class="comment-content">
-                  <div class="comment-header">
-                    <span class="comment-name">{{ comment.name }}</span><span class="comment-date">{{ comment.date }}</span>
-                  </div>
-                  <p class="comment-text">{{ comment.content }}</p>
-                </div>
-              </div>
-              <div v-if="latestComments.length === 0" class="no-comments">暂无评论</div>
-            </div>
-          </div>
-          </div>
-        </div>
-      </div>
-    </main>
+    <!-- TODO: 首页主体内容待重新设计，暂不展示文章列表、个人资料卡和最新回复。 -->
   </div>
 </template>
 
 <script>
-import { listArticle, getStatistics, getUserProfile } from '@/views/blog/api/article'
 import axios from 'axios'
 import shouyeBg from '@/views/blog_new/img/shouye_bg_01.png'
-import defaultCover from '@/assets/images/default-list-bg.jpg'
-import ArticleCard from '../components/ArticleCard'
-import ProfileCard from '../components/ProfileCard'
 
 export default {
   name: 'BlogHome',
-  components: { ArticleCard, ProfileCard },
   data() {
     return {
       // 打字机循环句子列表：打印完当前句停留后自动切下一条
@@ -129,45 +63,12 @@ export default {
         { hitokoto: '不积跬步，无以至千里。', from: '荀子《劝学》' },
         { hitokoto: '代码如诗，写完方知。', from: '佚名' }
       ],
-      articleList: [], loading: false,
-      total: 0,
-      queryParams: { pageNum: 1, pageSize: 5 },
-      // 数据统计，文章数量，标签数量，评论数量
-      stats: {
-        articles: 0,
-        comments: 0,
-        tags: 0 },
-      // 最新评论
-      latestComments: [],
-      defaultCover,
-      shouyeBg,
-      // 资料卡：已登录时由个人主页接口填充真实信息，否则回退 store / 默认文案
-      userAvatarUrl: '',
-      userNameText: '',
-      userBioText: '云烟博客一直在努力'
+      shouyeBg
     }
   },
-  computed: {
-    userAvatar() {
-      const baseUrl = process.env.VUE_APP_BASE_API || ''
-      const avatar = this.userAvatarUrl || this.$store.state.user.avatar
-      if (!avatar) return ''
-      return avatar.startsWith('http') ? avatar : baseUrl + avatar
-    },
-    userName() {
-      return this.userNameText || this.$store.state.user.nickName || this.$store.state.user.name || '用户'
-    },
-    userInitial() { return this.userName.charAt(0).toUpperCase() },
-    userBio() { return this.userBioText }
-  },
-  /** 实例创建后即拉取文章列表与统计数据（无需依赖 DOM） */
+  /** 实例创建后拉取首页名言 */
   created() {
     this.fetchQuote()
-    this.getArticleList()
-    // 已登录时才拉取统计数据，避免未登录触发 401 弹窗
-    if (this.$store.state.user.token) this.getStatisticsData()
-    // 已登录时才拉取个人资料简介，避免未登录触发 401 弹窗
-    if (this.$store.state.user.token) this.loadProfileBio()
   },
   /** 挂载后启动需要 DOM 的打字机效果 */
   mounted() {
@@ -228,98 +129,6 @@ export default {
       this.typingIndex = 0
       this.isTypingDone = false
       this.typingTimer = setTimeout(() => this.startTyping(), 200)
-    },
-    /**
-     * 拉取文章列表（分页）
-     */
-    async getArticleList() {
-      this.loading = true
-      try {
-        const res = await listArticle({ pageNum: this.queryParams.pageNum, pageSize: this.queryParams.pageSize })
-        if (res.code === 0 || res.code === 200) {
-          this.articleList = res.rows || res.data || []
-          this.total = res.total || 0
-        }
-      } catch (error) {
-        console.error('加载文章列表失败:', error)
-      } finally {
-        this.loading = false
-      }
-    },
-    /**
-     * 拉取统计数据并按后台 ArticleStatisticsDTO 字段映射
-     * DTO 字段：articleCount / viewCount / likeCount / draftCount / tagCount / commentCount
-     * 个人资料卡片展示 文章 / 评论 / 标签 三项，分别取 articleCount / commentCount / tagCount
-     * 未登录（接口 401）时静默失败，统计保持为 0
-     */
-    async getStatisticsData() {
-      try {
-        const res = await getStatistics()
-        if (res.code === 0 || res.code === 200) {
-          const data = res.data || res
-          this.stats = {
-            articles: data.articleCount ?? 0,
-            comments: data.commentCount ?? 0,
-            tags: data.tagCount ?? 0
-          }
-        }
-      } catch (error) {
-        // 未登录或接口异常，统计保持默认 0
-        console.error('加载统计数据失败:', error)
-      }
-    },
-    /**
-     * 拉取个人主页聚合数据，填充资料卡的名字/头像/简介（自洽，不依赖 GetInfo）
-     * 仅在已登录时调用；接口异常时静默回退 store / 默认文案
-     */
-    async loadProfileBio() {
-      try {
-        const res = await getUserProfile()
-        if (res.code === 0 || res.code === 200) {
-          const data = res.data || res
-          const user = data.user || {}
-          this.userBioText = user.remark || this.userBioText
-          this.userNameText = user.nickName || this.userNameText
-          if (user.avatar) this.userAvatarUrl = user.avatar
-        }
-      } catch (error) {
-        console.error('加载个人简介失败:', error)
-      }
-    },
-    /** 进入个人主页（未登录则弹出登录框） */
-    goProfile() {
-      if (this.$store.state.user.token) {
-        this.$router.push('/blog/profile')
-      } else {
-        this.$store.dispatch('blogLogin/open')
-      }
-    },
-    /** 平滑滚动到主体内容区 */
-    scrollToContent() { const el = this.$el.querySelector('.main-content-area'); if (el) el.scrollIntoView({ behavior: 'smooth' }) },
-    /** 切换每页条数：重置到第一页并重新拉取列表 */
-    handleSizeChange(size) {
-      this.queryParams.pageSize = size
-      this.queryParams.pageNum = 1
-      this.getArticleList()
-    },
-    /** 切换页码：重新拉取列表并滚动到主体区 */
-    handleCurrentChange(page) {
-      this.queryParams.pageNum = page
-      this.getArticleList()
-      this.$nextTick(() => {
-        const el = this.$el.querySelector('.main-content-area')
-        if (el) el.scrollIntoView({ behavior: 'smooth' })
-      })
-    },
-    /** 跳转到文章详情页 */
-    goArticle(article) {
-      this.$router.push({ name: 'BlogArticle', params: { id: article.id }, query: { cover: article.cover || '' } })
-    },
-    /** 格式化时间为 YYYY-MM-DD */
-    formatDate(time) {
-      if (!time) return ''
-      const d = new Date(time)
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
     }
   }
 }
@@ -338,8 +147,6 @@ export default {
   .hero-title { font-size: 56px; font-weight: 800; color: #fff; margin: 0 0 20px; letter-spacing: 10px; font-family: 'STKaiti','KaiTi',serif; text-shadow: 0 4px 30px rgba(0,0,0,0.5); }
   .hero-subtitle { font-size: 36px; color: rgba(255,255,255,0.9); letter-spacing: 4px; font-family: 'STKaiti','KaiTi',serif; min-height: 48px; }
   .typing-cursor { font-weight: 300; color: $blog-accent-coral-deep; animation: blink 0.8s infinite; }
-  .scroll-hint { position: absolute; bottom: 15vh; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; &:hover { opacity: 0.8; } .scroll-text { font-size: 11px; color: rgba(255,255,255,0.6); letter-spacing: 2px; } .scroll-arrow { font-size: 16px; color: rgba(255,255,255,0.6); animation: bounce-down 1.5s infinite; } }
-  @keyframes bounce-down { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 }
 
 @keyframes blink { 0%,50% { opacity: 1; } 51%,100% { opacity: 0; } }
@@ -379,35 +186,9 @@ export default {
   100% { transform: translate3d(85px, 0, 0); }
 }
 
-.main-content-area { background: $blog-bg-page; padding: 0 24px 60px; background-image: radial-gradient(ellipse at 15% 10%,rgba($blog-accent-lavender,0.03) 0%,transparent 50%), radial-gradient(ellipse at 85% 80%,rgba($blog-accent-blue,0.03) 0%,transparent 50%), radial-gradient(circle at 50% 50%,rgba(0,0,0,0.008) 0%,transparent 70%);
-  .content-wrapper { max-width: 1200px; margin: 0 auto; display: flex; gap: 24px; padding-top: 24px; }
-  .left-column { flex: 1; min-width: 0; }
-  .right-column { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 20px; }
-  /* 侧边栏分组：资料卡随页面滚走，评论卡吸顶跟随（借鉴 chortle.asia） */
-  .sidebar-top-group { display: flex; flex-direction: column; gap: 20px; }
-  .sidebar-sticky-group { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 20px; }
-}
-
-.article-list { display: flex; flex-direction: column; gap: 24px; }
-
-.pagination-wrap { display: flex; justify-content: center; margin-top: 28px; }
-
-.comments-card { border-radius: $blog-radius-lg; background: $blog-card-bg-solid; padding: 20px; border: 1px solid $blog-glass-border; box-shadow: $blog-shadow-card; transition: border-color 0.3s, box-shadow 0.3s;
-  &:hover { border-color: rgba($blog-accent-blue,0.35); box-shadow: $blog-shadow-hover; }
-  .card-title { font-size: 16px; font-weight: 700; color: $blog-text-strong; margin: 0 0 16px; display: flex; align-items: center; gap: 6px; i { color: $blog-accent-coral; font-size: 18px; } }
-  .comment-list { display: flex; flex-direction: column; gap: 14px; }
-  .comment-item { display: flex; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid $blog-border-soft; &:last-child { border-bottom: none; padding-bottom: 0; } .comment-avatar { flex-shrink: 0; } }
-  .comment-content { flex: 1; min-width: 0;
-    .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; .comment-name { font-size: 13px; font-weight: 600; color: $blog-text-strong; } .comment-date { font-size: 11px; color: $blog-text-soft; } }
-    .comment-text { font-size: 12px; color: $blog-text-main; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  }
-  .no-comments { text-align: center; color: $blog-text-soft; font-size: 13px; padding: 12px 0; }
-}
-
-@media (max-width: 1024px) { .main-content-area .content-wrapper .right-column { width: 280px; } .hero-section .hero-title { font-size: 40px; } }
+@media (max-width: 1024px) { .hero-section .hero-title { font-size: 40px; } }
 @media (max-width: 768px) {
-  .hero-section { min-height: 70vh; .hero-title { font-size: 28px; letter-spacing: 4px; } .hero-subtitle { font-size: 24px; letter-spacing: 2px; } .scroll-hint { bottom: 44px; }
+  .hero-section { min-height: 70vh; .hero-title { font-size: 28px; letter-spacing: 4px; } .hero-subtitle { font-size: 24px; letter-spacing: 2px; }
     .hero-quote { width: 90%; margin-top: 24px; padding: 14px 40px 14px 16px; .quote-text { font-size: 14px; } } }
-  .main-content-area { padding: 0 12px 40px; .content-wrapper { flex-direction: column; gap: 16px; .right-column { width: 100%; order: -1; } .sidebar-sticky-group { position: static; } } }
 }
 </style>
