@@ -140,9 +140,17 @@
               <el-input v-model="form.articleCount" placeholder="请输入文章数量" />
             </el-form-item>
           </el-col>
-          <el-col :span="24">
+          <el-col :span="12">
             <el-form-item label="排序" prop="sort">
-              <el-input v-model="form.sort" placeholder="请输入排序" />
+              <el-input-number v-model="form.sort" controls-position="right" :min="0" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="状态" prop="status">
+              <el-radio-group v-model="form.status">
+                <el-radio label="0">正常</el-radio>
+                <el-radio label="1">停用</el-radio>
+              </el-radio-group>
             </el-form-item>
           </el-col>
         </el-row>
@@ -228,8 +236,8 @@ export default {
         name: null,
         code: null,
         articleCount: null,
-        sort: null,
-        status: null,
+        sort: 0,
+        status: "0",
         createTime: null,
         updateTime: null
       }
@@ -262,7 +270,12 @@ export default {
       this.reset()
       const id = row.id || this.ids
       getTag(id).then(response => {
-        this.form = response.data
+        const data = response.data || {}
+        this.form = {
+          ...data,
+          sort: data.sort == null ? 0 : data.sort,
+          status: data.status || "0"
+        }
         this.open = true
         this.title = "修改博客标签"
       })
@@ -271,6 +284,8 @@ export default {
     submitForm() {
       this.$refs["form"].validate(valid => {
         if (valid) {
+          this.form.sort = this.form.sort == null ? 0 : this.form.sort
+          this.form.status = this.form.status || "0"
           if (this.form.id != null) {
             updateTag(this.form).then(response => {
               this.$modal.msgSuccess("修改成功")
