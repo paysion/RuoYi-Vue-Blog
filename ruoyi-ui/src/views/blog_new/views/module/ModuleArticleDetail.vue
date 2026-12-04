@@ -21,6 +21,19 @@
           <span class="meta-tag">👁 {{ article.viewCount || 0 }}</span>
           <span class="meta-tag">★ {{ article.likeCount || 0 }}</span>
         </div>
+        <aside v-if="articleSummary" class="reader-summary" aria-labelledby="article-summary-heading">
+          <div class="summary-heading">
+            <span id="article-summary-heading" class="summary-label">文章摘要</span>
+            <span class="summary-rule" aria-hidden="true"></span>
+          </div>
+          <div class="summary-copy">
+            <p class="summary-text summary-placeholder" aria-hidden="true">{{ articleSummary }}</p>
+            <p class="summary-text summary-output" aria-hidden="true">
+              <span>{{ summaryTypingText }}</span><span v-if="summaryTyping" class="summary-cursor"></span>
+            </p>
+            <p class="summary-accessible">{{ articleSummary }}</p>
+          </div>
+        </aside>
         <div class="reader-content markdown-body" v-html="renderedContent"></div>
       </div>
 
@@ -54,7 +67,11 @@ export default {
   data() {
     return {
       article: null,
-      loading: false
+      loading: false,
+      summaryTypingText: '',
+      summaryTyping: false,
+      summaryTypingTimer: null,
+      loadSequence: 0
     }
   },
   computed: {
@@ -65,6 +82,10 @@ export default {
     renderedContent() {
       if (!this.article || !this.article.content) return ''
       return renderMarkdown(this.article.content)
+    },
+    articleSummary() {
+      if (!this.article || typeof this.article.summary !== 'string') return ''
+      return this.article.summary.trim()
     },
     canEditArticle() {
       if (!this.article || !checkPermi(['blog_article:article:edit'])) {
@@ -88,22 +109,68 @@ export default {
     window.addEventListener('message', this.onChildMessage)
   },
   beforeDestroy() {
+    this.stopSummaryTyping()
     window.removeEventListener('message', this.onChildMessage)
   },
   methods: {
     async load() {
       if (!this.articleId) return
+      const requestSequence = ++this.loadSequence
+      this.stopSummaryTyping()
+      this.summaryTypingText = ''
       this.loading = true
       this.article = null
       try {
         const res = await getArticle(this.articleId)
+        if (requestSequence !== this.loadSequence) return
         this.article = res.data || null
+        this.startSummaryTyping(this.articleSummary)
       } catch (e) {
+        if (requestSequence !== this.loadSequence) return
         console.error('加载文章详情失败:', e)
         this.article = null
       } finally {
-        this.loading = false
+        if (requestSequence === this.loadSequence) {
+          this.loading = false
+        }
       }
+    },
+    startSummaryTyping(text) {
+      this.stopSummaryTyping()
+      this.summaryTypingText = ''
+      if (!text) return
+
+      const reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (reduceMotion) {
+        this.summaryTypingText = text
+        return
+      }
+
+      let index = 0
+      this.summaryTyping = true
+      const typeNextCharacter = () => {
+        const character = text.charAt(index)
+        this.summaryTypingText += character
+        index += 1
+
+        if (index >= text.length) {
+          this.summaryTyping = false
+          this.summaryTypingTimer = null
+          return
+        }
+
+        const pause = /[，。；：！？、,.!?;:]/.test(character) ? 75 : 18
+        this.summaryTypingTimer = setTimeout(typeNextCharacter, pause)
+      }
+      this.summaryTypingTimer = setTimeout(typeNextCharacter, 160)
+    },
+    stopSummaryTyping() {
+      if (this.summaryTypingTimer) {
+        clearTimeout(this.summaryTypingTimer)
+        this.summaryTypingTimer = null
+      }
+      this.summaryTyping = false
     },
     // 返回对应科目的模块知识列表
     goBack() {
@@ -216,6 +283,85 @@ export default {
   &.green { background: rgba(52, 168, 83, 0.10); color: #2f9e52; }
 }
 
+.reader-summary {
+  padding: 18px 22px 19px;
+  margin-bottom: 28px;
+  border-left: 3px solid rgba(74, 124, 116, 0.55);
+  border-radius: 0 8px 8px 0;
+  background: rgba(246, 244, 236, 0.72);
+}
+
+.summary-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+
+.summary-label {
+  flex: none;
+  color: $gk-accent-blue;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+.summary-rule {
+  width: 34px;
+  height: 1px;
+  background: rgba(74, 124, 116, 0.24);
+}
+
+.summary-copy {
+  display: grid;
+}
+
+.summary-text,
+.summary-accessible {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-family: 'LXGW WenKai', 'STKaiti', 'KaiTi', serif;
+  font-size: 15px;
+  line-height: 1.95;
+  white-space: pre-wrap;
+}
+
+.summary-text {
+  color: #5a6560;
+}
+
+.summary-placeholder {
+  visibility: hidden;
+  user-select: none;
+}
+
+.summary-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: normal;
+  border: 0;
+}
+
+.summary-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.14em;
+  background: $gk-accent-blue;
+  animation: summary-cursor-blink 0.72s steps(1) infinite;
+}
+
+@keyframes summary-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
 // 正文：github-markdown-css 负责基础排版，这里按页面主题收口配色与字体
 // 嵌套在 .reader-card 下以提高优先级，压过 .markdown-body 的默认样式
 .reader-card .reader-content {
@@ -265,5 +411,11 @@ export default {
   .module-article-detail-page { padding: 16px 12px 60px; }
   .reader-card { padding: 22px 18px 26px; }
   .reader-title { font-size: 21px; }
+  .reader-summary { padding: 16px 16px 17px; margin-bottom: 24px; }
+  .summary-text { font-size: 14px; line-height: 1.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summary-cursor { animation: none; }
 }
 </style>
