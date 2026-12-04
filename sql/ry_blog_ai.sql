@@ -109,6 +109,50 @@ insert into sys_role_menu values ('1', '2021');
 insert into sys_role_menu values ('1', '2022');
 
 -- ----------------------------
+-- AI 写作助手配置及后台菜单
+-- ----------------------------
+drop table if exists blog_ai_config;
+create table blog_ai_config (
+  id                           bigint(20)   not null                   comment '配置ID（固定为1）',
+  enabled                      char(1)      not null default '0'       comment '启用状态（0启用 1停用）',
+  api_key                      varchar(500) not null default ''        comment 'DeepSeek API Key',
+  base_url                     varchar(500) not null default 'https://api.deepseek.com' comment 'API基础地址',
+  model                        varchar(100) not null default 'deepseek-chat' comment '模型名称',
+  connect_timeout              int(11)      not null default 10000     comment '连接超时（毫秒）',
+  read_timeout                 int(11)      not null default 60000     comment '请求超时（毫秒）',
+  max_context_chars            int(11)      not null default 30000     comment '最大上下文字符数',
+  max_history_messages         int(11)      not null default 6         comment '最大历史消息数',
+  summary_max_tokens           int(11)      not null default 400       comment '摘要最大token数',
+  chat_max_tokens              int(11)      not null default 1400      comment '问答最大token数',
+  summary_requests_per_minute  int(11)      not null default 5         comment '摘要每分钟请求上限',
+  chat_requests_per_minute     int(11)      not null default 10        comment '问答每分钟请求上限',
+  create_by                    varchar(64)  default ''                 comment '创建者',
+  create_time                  datetime     default null               comment '创建时间',
+  update_by                    varchar(64)  default ''                 comment '更新者',
+  update_time                  datetime     default null               comment '更新时间',
+  primary key (id)
+) engine=innodb default charset=utf8mb4 comment='AI写作助手配置';
+
+insert into blog_ai_config (
+  id, enabled, api_key, base_url, model,
+  connect_timeout, read_timeout, max_context_chars, max_history_messages,
+  summary_max_tokens, chat_max_tokens, summary_requests_per_minute, chat_requests_per_minute,
+  create_by, create_time
+) values (
+  1, '0', '', 'https://api.deepseek.com', 'deepseek-chat',
+  10000, 60000, 30000, 6,
+  400, 1400, 5, 10,
+  'admin', sysdate()
+);
+
+insert into sys_menu values('2046', 'AI 助手设置', '2000', '11', 'ai-config', 'blog_ai/config/index', '', '', 1, 0, 'C', '0', '0', 'blog_ai:config:query', 'form', 'admin', sysdate(), '', null, '管理 DeepSeek API Key 与写作助手参数');
+insert into sys_menu values('2047', 'AI助手配置查询', '2046', '1', '', '', '', '', 1, 0, 'F', '0', '0', 'blog_ai:config:query', '#', 'admin', sysdate(), '', null, '');
+insert into sys_menu values('2048', 'AI助手配置修改', '2046', '2', '', '', '', '', 1, 0, 'F', '0', '0', 'blog_ai:config:edit', '#', 'admin', sysdate(), '', null, '');
+insert into sys_role_menu values ('1', '2046');
+insert into sys_role_menu values ('1', '2047');
+insert into sys_role_menu values ('1', '2048');
+
+-- ----------------------------
 -- 人民日报时评文章表（Phase 1：抓取只读内容，独立于 blog_article）
 -- ----------------------------
 drop table if exists blog_people_daily;
