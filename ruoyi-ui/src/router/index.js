@@ -66,7 +66,8 @@ export const constantRoutes = [
   {
     path: '',
     component: Layout,
-    redirect: 'index',
+    // 站点根路径默认作为公共博客入口；管理后台通过 /login 显式进入
+    redirect: '/blog/home',
     children: [
       {
         path: 'index',

@@ -144,7 +144,9 @@ export default {
             Cookies.remove('rememberMe')
           }
           this.$store.dispatch("Login", this.loginForm).then(() => {
-            this.$router.push({ path: this.redirect || "/" }).catch(()=>{})
+            // 后台登录默认进入管理首页，旧版指向根路径的 redirect 也不再落回博客
+            const target = this.redirect && this.redirect !== "/" ? this.redirect : "/index"
+            this.$router.push({ path: target }).catch(()=>{})
           }).catch(() => {
             this.loading = false
             if (this.captchaEnabled) {

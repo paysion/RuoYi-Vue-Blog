@@ -59,7 +59,7 @@ router.beforeEach((to, from, next) => {
       if (roles.includes('common')) {
         next({ path: '/blog', replace: true })  // 普通用户去新博客
       } else {
-        next({ path: '/', replace: true })       // 管理员去首页
+        next({ path: '/index', replace: true })  // 管理员去后台首页
       }
       NProgress.done()
       // ===========================================
@@ -85,7 +85,7 @@ router.beforeEach((to, from, next) => {
         }).catch(err => {
           store.dispatch('LogOut').then(() => {
             Message.error(err)
-            next({ path: '/' })
+            next({ path: '/login', query: { redirect: to.fullPath } })
           })
         })
       } else {
