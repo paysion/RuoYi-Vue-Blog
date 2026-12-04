@@ -105,6 +105,44 @@ const blogNewRouter = [
         component: () => import('@/views/blog_new/views/workbench/WorkbenchHome.vue'),
         meta: { title: '工作台', roles: ['common'], section: 'workbench', hideNavbar: true }
       },
+      // 博客文章工作台：总览 / 文章库 / 草稿箱 / 内容结构
+      {
+        path: 'workbench/blog',
+        name: 'BlogWorkbench',
+        component: () => import('@/views/blog_new/views/workbench/BlogWorkbench.vue'),
+        meta: { title: '博客文章工作台', roles: ['common'], section: 'workbench', hideNavbar: true },
+        redirect: '/blog/workbench/blog/overview',
+        children: [
+          {
+            path: 'overview',
+            name: 'BlogWorkbenchOverview',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/BlogWorkspacePanel.vue'),
+            meta: { title: '博客文章总览', roles: ['common'], workspaceView: 'overview' }
+          },
+          {
+            path: 'articles',
+            name: 'BlogWorkbenchArticles',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/BlogWorkspacePanel.vue'),
+            meta: { title: '文章库', roles: ['common'], workspaceView: 'articles' }
+          },
+          {
+            path: 'drafts',
+            name: 'BlogWorkbenchDrafts',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/BlogWorkspacePanel.vue'),
+            meta: { title: '草稿箱', roles: ['common'], workspaceView: 'drafts' }
+          },
+          {
+            path: 'taxonomy',
+            name: 'BlogWorkbenchTaxonomy',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/BlogWorkspacePanel.vue'),
+            meta: { title: '内容结构', roles: ['common'], workspaceView: 'taxonomy' }
+          }
+        ]
+      },
       // 公考工作台（左侧菜单 + 右侧内容区）。父级只做布局，实际内容全在子路由。
       // 子路由全部 hidden：菜单由工作台自己的侧栏渲染，不混进若依后台的侧边栏。
       {

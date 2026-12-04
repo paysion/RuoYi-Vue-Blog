@@ -9,15 +9,21 @@
 
       <!-- ==================== 三方向卡片 ==================== -->
       <div class="cards">
-        <!-- 博客文章：占位，不可点 -->
-        <div class="dir-card glass locked">
-          <span class="dir-tag">敬请期待</span>
+        <!-- 博客文章：内容工作台 -->
+        <div
+          class="dir-card glass"
+          role="button"
+          tabindex="0"
+          @click="goBlog"
+          @keydown.enter="goBlog"
+        >
+          <span class="dir-tag">已开放</span>
           <div>
-            <div class="dir-icon">📝</div>
+            <div class="dir-icon"><svg-icon icon-class="ph-note-pencil" /></div>
             <div class="dir-title">博客文章</div>
-            <div class="dir-desc">文章、分类、标签的集中管理与发布入口。</div>
+            <div class="dir-desc">内容总览 · 文章库 · 草稿箱 · 分类与标签结构</div>
           </div>
-          <div class="dir-cta">暂未开放 ↗</div>
+          <div class="dir-cta">进入工作台 →</div>
         </div>
 
         <!-- 行测申论：可点，进入公考工作台 -->
@@ -69,6 +75,10 @@ export default {
     }
   },
   methods: {
+    // 进入博客文章工作台
+    goBlog() {
+      this.$router.push('/blog/workbench/blog')
+    },
     // 进入公考工作台（双区）
     goGongkao() {
       this.$router.push('/blog/workbench/gongkao')
@@ -132,7 +142,17 @@ export default {
   &.locked { cursor: default; opacity: 0.62; filter: saturate(0.6); }
 }
 
-.dir-icon { font-size: 40px; }
+.dir-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border: 1px solid rgba(74, 124, 116, 0.2);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.34);
+  color: $gk-accent-blue;
+  font-size: 25px;
+}
 .dir-title { font-size: 21px; font-weight: 700; color: $gk-text-main; margin: 12px 0 8px; font-family: $blog-font-kaiti; letter-spacing: 2px; }
 .dir-desc { font-size: 13px; color: $gk-text-soft; line-height: 1.7; }
 .dir-cta {
