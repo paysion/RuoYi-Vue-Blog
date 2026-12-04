@@ -116,7 +116,15 @@
             class="message-content markdown-body"
             v-html="renderMarkdown(message.content)"
           ></div>
-          <div v-else class="message-content user-content">{{ message.content }}</div>
+          <template v-else>
+            <img
+              v-if="message.imageUrl"
+              :src="message.imageUrl"
+              :alt="message.imageName || '上传的图片'"
+              class="message-image"
+            >
+            <div v-if="message.content" class="message-content user-content">{{ message.content }}</div>
+          </template>
         </div>
 
         <div v-if="chatLoading" class="message-item assistant loading-message">
@@ -139,6 +147,16 @@
       </div>
 
       <div class="composer">
+        <div v-if="attachedImage" class="composer-attachment">
+          <img :src="attachedImage.previewUrl" :alt="attachedImage.name">
+          <div class="attachment-copy">
+            <span>{{ attachedImage.name }}</span>
+            <small>{{ formatFileSize(attachedImage.size) }}</small>
+          </div>
+          <button type="button" title="移除图片" @click="removeAttachedImage">
+            <i class="el-icon-close"></i>
+          </button>
+        </div>
         <el-input
           v-model="question"
           type="textarea"
@@ -148,12 +166,32 @@
           resize="none"
           placeholder="输入问题..."
           @keydown.enter.native.exact.prevent="sendQuestion"
+          @paste.native="handleComposerPaste"
         />
         <div class="composer-actions">
+          <div class="composer-tools">
+            <button
+              type="button"
+              class="image-button"
+              :disabled="chatLoading || imagePreparing"
+              title="上传或粘贴图片提问"
+              @click="openImagePicker"
+            >
+              <i :class="imagePreparing ? 'el-icon-loading' : 'el-icon-picture-outline'"></i>
+              图片
+            </button>
+            <input
+              ref="imageFileInput"
+              class="image-file-input"
+              type="file"
+              accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
+              @change="handleImageFileChange"
+            >
+          </div>
           <button
             type="button"
             class="send-button"
-            :disabled="chatLoading || !question.trim()"
+            :disabled="chatLoading || imagePreparing || (!question.trim() && !attachedImage)"
             @click="sendQuestion"
           >
             <i :class="chatLoading ? 'el-icon-loading' : 'el-icon-s-promotion'"></i>
@@ -166,7 +204,12 @@
 </template>
 
 <script>
-import { chatWithArticleAi, generateArticleSummary } from '@/api/blog_article/ai'
+import { chatWithArticleAi, chatWithArticleImage, generateArticleSummary } from '@/api/blog_article/ai'
+import {
+  isSupportedArticleImage,
+  MAX_ARTICLE_IMAGE_SIZE,
+  prepareArticleImage
+} from '@/utils/articleImage'
 import { renderMarkdown } from '@/utils/markdown'
 import 'github-markdown-css/github-markdown.css'
 
@@ -188,6 +231,8 @@ export default {
       summaryLoading: false,
       question: '',
       chatLoading: false,
+      imagePreparing: false,
+      attachedImage: null,
       includeContext: true,
       chatMessages: [],
       quickPrompts: [
@@ -206,6 +251,10 @@ export default {
     initialTab(value) {
       this.setTab(value)
     }
+  },
+  beforeDestroy() {
+    this.revokePreview(this.attachedImage && this.attachedImage.previewUrl)
+    this.chatMessages.forEach(message => this.revokePreview(message.imageUrl))
   },
   methods: {
     renderMarkdown,
@@ -243,29 +292,45 @@ export default {
     },
     async sendQuestion() {
       const question = this.question.trim()
-      if (!question || this.chatLoading) return
+      if ((!question && !this.attachedImage) || this.chatLoading || this.imagePreparing) return
 
       const history = this.chatMessages.slice(-6).map(message => ({
         role: message.role,
-        content: message.content
-      }))
+        content: message.content || (message.imageUrl ? '用户上传了一张图片' : '')
+      })).filter(message => message.content)
+      const requestQuestion = question || '请分析这张图片'
+      const image = this.attachedImage
       this.chatMessages.push({
         id: ++messageSequence,
         role: 'user',
-        content: question
+        content: requestQuestion,
+        imageUrl: image ? image.previewUrl : '',
+        imageName: image ? image.name : ''
       })
       this.question = ''
+      this.attachedImage = null
       this.chatLoading = true
       this.scrollToBottom()
 
       try {
-        const res = await chatWithArticleAi({
+        const payload = {
           title: this.title,
           categoryName: this.categoryName,
           context: this.includeContext ? this.content : '',
           history,
-          question
-        })
+          question: requestQuestion
+        }
+        let res
+        if (image) {
+          const formData = new FormData()
+          formData.append('file', image.file, image.file.name)
+          formData.append('request', new Blob([JSON.stringify(payload)], {
+            type: 'application/json'
+          }))
+          res = await chatWithArticleImage(formData)
+        } else {
+          res = await chatWithArticleAi(payload)
+        }
         this.chatMessages.push({
           id: ++messageSequence,
           role: 'assistant',
@@ -277,6 +342,86 @@ export default {
         this.chatLoading = false
         this.scrollToBottom()
       }
+    },
+    openImagePicker() {
+      if (this.chatLoading || this.imagePreparing || !this.$refs.imageFileInput) return
+      this.$refs.imageFileInput.value = ''
+      this.$refs.imageFileInput.click()
+    },
+    async handleImageFileChange(event) {
+      const file = event.target.files && event.target.files[0]
+      event.target.value = ''
+      if (!file) return
+      await this.attachImageFile(file)
+    },
+    async handleComposerPaste(event) {
+      const clipboardData = event.clipboardData
+      if (!clipboardData) return
+
+      const items = Array.from(clipboardData.items || [])
+      const imageItem = items.find(item => item.kind === 'file' && item.type.startsWith('image/'))
+      const file = imageItem ? imageItem.getAsFile() : null
+      if (!file) return
+
+      event.preventDefault()
+      if (this.chatLoading || this.imagePreparing) {
+        this.$modal.msgWarning('请等待当前操作完成后再粘贴图片')
+        return
+      }
+      await this.attachImageFile(file, '粘贴图片')
+    },
+    async attachImageFile(file, fallbackName = '图片') {
+      if (!file) return
+      if (!isSupportedArticleImage(file)) {
+        this.$modal.msgWarning('请选择 JPG、PNG、GIF、WebP 或 BMP 图片')
+        return
+      }
+
+      this.imagePreparing = true
+      try {
+        let preparedFile = await prepareArticleImage(file)
+        if (preparedFile.size > MAX_ARTICLE_IMAGE_SIZE) {
+          this.$modal.msgWarning('图片不能超过 8 MB，请压缩后重试')
+          return
+        }
+        if (!preparedFile.name) {
+          const extension = preparedFile.type === 'image/jpeg'
+            ? 'jpg'
+            : (preparedFile.type.split('/')[1] || 'png')
+          preparedFile = new File([preparedFile], `${fallbackName}.${extension}`, {
+            type: preparedFile.type,
+            lastModified: Date.now()
+          })
+        }
+        this.removeAttachedImage()
+        this.attachedImage = {
+          file: preparedFile,
+          name: preparedFile.name,
+          size: preparedFile.size,
+          previewUrl: URL.createObjectURL(preparedFile)
+        }
+      } catch (e) {
+        this.$modal.msgError(e.message || '图片读取失败')
+      } finally {
+        this.imagePreparing = false
+      }
+    },
+    removeAttachedImage() {
+      if (this.attachedImage) {
+        this.revokePreview(this.attachedImage.previewUrl)
+        this.attachedImage = null
+      }
+    },
+    revokePreview(url) {
+      if (url && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url)
+      }
+    },
+    formatFileSize(bytes) {
+      if (!bytes) return '0 KB'
+      return bytes >= 1024 * 1024
+        ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(bytes / 1024))} KB`
     },
     async copyText(text) {
       if (!text) return
@@ -743,10 +888,117 @@ export default {
   }
 }
 
+.composer-attachment {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+  padding: 7px;
+  border: 1px solid rgba(74, 124, 116, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.58);
+
+  > img {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    object-fit: cover;
+    background: rgba(74, 124, 116, 0.08);
+  }
+
+  > button {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: $gk-text-soft;
+    cursor: pointer;
+
+    &:hover {
+      color: $gk-accent-coral;
+      background: rgba(200, 121, 75, 0.1);
+    }
+  }
+}
+
+.attachment-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+
+  span {
+    overflow: hidden;
+    color: $gk-text-main;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: $gk-text-soft;
+    font-family: $blog-font-mono;
+    font-size: 9px;
+  }
+}
+
 .composer-actions {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding-top: 9px;
+}
+
+.composer-tools {
+  display: flex;
+  align-items: center;
+}
+
+.image-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 9px;
+  border: 1px solid rgba(74, 124, 116, 0.18);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.58);
+  color: $gk-text-soft;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(74, 124, 116, 0.36);
+    color: $gk-accent-blue;
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  &:disabled {
+    opacity: 0.52;
+    cursor: not-allowed;
+  }
+}
+
+.image-file-input {
+  display: none;
+}
+
+.message-image {
+  display: block;
+  max-width: min(100%, 240px);
+  max-height: 190px;
+  margin-bottom: 7px;
+  border: 1px solid rgba(74, 124, 116, 0.16);
+  border-radius: 7px;
+  object-fit: contain;
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .send-button {

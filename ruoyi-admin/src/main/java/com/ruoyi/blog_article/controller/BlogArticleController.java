@@ -19,7 +19,6 @@ import com.ruoyi.utils.XssUtils;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -35,8 +34,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BlogArticleController extends BaseController {
 
-    @Value("${ruoyi.domain}")
-    private String domain;
     private final IBlogArticleService blogArticleService;
     private final ISysUserService sysUserService;
     private final XssUtils xssUtils;
@@ -235,7 +232,7 @@ public class BlogArticleController extends BaseController {
     public AjaxResult uploadImage(@RequestParam("file") MultipartFile file) {
         try {
             String relativePath = blogArticleService.uploadImage(file);
-            return AjaxResult.success("上传成功", domain + relativePath);
+            return AjaxResult.success("上传成功", relativePath);
         } catch (Exception e) {
             return AjaxResult.error("上传失败：" + e.getMessage());
         }

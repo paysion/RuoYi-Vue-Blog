@@ -113,12 +113,28 @@ const purifyConfig = {
   ADD_ATTR: ['style', 'aria-hidden', 'xmlns']
 }
 
+function optimizeMarkdownImages(html) {
+  if (typeof document === 'undefined') {
+    return html
+  }
+  const container = document.createElement('div')
+  container.innerHTML = html
+  container.querySelectorAll('img').forEach(image => {
+    image.setAttribute('loading', 'lazy')
+    image.setAttribute('decoding', 'async')
+    if (!image.hasAttribute('alt')) {
+      image.setAttribute('alt', '')
+    }
+  })
+  return container.innerHTML
+}
+
 /**
  * 统一渲染 Markdown 正文，支持高亮、行内公式和块级公式。
  */
 export function renderMarkdown(source) {
   if (!source) return ''
-  return DOMPurify.sanitize(marked.parse(source), purifyConfig)
+  return optimizeMarkdownImages(DOMPurify.sanitize(marked.parse(source), purifyConfig))
 }
 
 export { marked }

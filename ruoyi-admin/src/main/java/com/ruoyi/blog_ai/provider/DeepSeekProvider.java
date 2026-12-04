@@ -17,7 +17,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * DeepSeek Chat Completions 客户端。
@@ -30,14 +32,7 @@ public class DeepSeekProvider
 
     public String complete(List<AiHistoryMessage> messages, int maxTokens, double temperature, BlogAiConfig config)
     {
-        if (!"0".equals(config.getEnabled()))
-        {
-            throw new ServiceException("AI 写作助手已停用");
-        }
-        if (StringUtils.isBlank(config.getApiKey()))
-        {
-            throw new ServiceException("AI 服务尚未配置 API Key，请先到后台 AI 助手设置中填写");
-        }
+        validateConfig(config);
 
         try
         {
@@ -102,9 +97,153 @@ public class DeepSeekProvider
         }
     }
 
+    /**
+     * 调用支持视觉理解的模型，结合历史消息回答用户问题。
+     */
+    public String completeVision(
+            String model,
+            List<AiHistoryMessage> history,
+            String prompt,
+            byte[] imageBytes,
+            String mediaType,
+            int maxTokens,
+            double temperature,
+            BlogAiConfig config)
+    {
+        return requestVision(model, history, prompt, imageBytes, mediaType, maxTokens, temperature, config);
+    }
+
+    private String requestVision(
+            String model,
+            List<AiHistoryMessage> history,
+            String prompt,
+            byte[] imageBytes,
+            String mediaType,
+            int maxTokens,
+            double temperature,
+            BlogAiConfig config)
+    {
+        validateConfig(config);
+        if (imageBytes == null || imageBytes.length == 0)
+        {
+            throw new ServiceException("识别图片不能为空");
+        }
+
+        try
+        {
+            ObjectNode body = OBJECT_MAPPER.createObjectNode();
+            body.put("model", model);
+            body.put("stream", false);
+            body.put("temperature", temperature);
+            body.put("max_tokens", maxTokens);
+
+            ArrayNode messageNodes = body.putArray("messages");
+            if (history != null)
+            {
+                for (AiHistoryMessage historyMessage : history)
+                {
+                    if (historyMessage == null || StringUtils.isBlank(historyMessage.getContent()))
+                    {
+                        continue;
+                    }
+                    ObjectNode historyNode = messageNodes.addObject();
+                    historyNode.put("role", historyMessage.getRole());
+                    historyNode.put("content", historyMessage.getContent());
+                }
+            }
+
+            ObjectNode messageNode = messageNodes.addObject();
+            messageNode.put("role", "user");
+            ArrayNode contentNodes = messageNode.putArray("content");
+
+            ObjectNode textNode = contentNodes.addObject();
+            textNode.put("type", "text");
+            textNode.put("text", prompt);
+
+            ObjectNode imageNode = contentNodes.addObject();
+            imageNode.put("type", "image_url");
+            ObjectNode imageUrlNode = imageNode.putObject("image_url");
+            imageUrlNode.put("url", "data:" + normalizeMediaType(mediaType)
+                    + ";base64," + Base64.getEncoder().encodeToString(imageBytes));
+            imageUrlNode.put("detail", "original");
+
+            HttpClient httpClient = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofMillis(config.getConnectTimeout()))
+                    .build();
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(buildChatUrl(config.getBaseUrl())))
+                    .timeout(Duration.ofMillis(config.getReadTimeout()))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer " + config.getApiKey())
+                    .POST(HttpRequest.BodyPublishers.ofString(OBJECT_MAPPER.writeValueAsString(body)))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300)
+            {
+                log.warn("DeepSeek vision API returned status {}: {}",
+                        response.statusCode(), truncate(response.body(), 800));
+                throw mapHttpError(response.statusCode());
+            }
+
+            JsonNode root = OBJECT_MAPPER.readTree(response.body());
+            String content = root.path("choices").path(0).path("message").path("content").asText("");
+            if (StringUtils.isBlank(content))
+            {
+                throw new ServiceException("AI 没有返回有效内容，请稍后重试");
+            }
+            return content.trim();
+        }
+        catch (ServiceException e)
+        {
+            throw e;
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+            throw new ServiceException("AI 请求已取消，请稍后重试");
+        }
+        catch (HttpTimeoutException e)
+        {
+            throw new ServiceException("图片识别超时，请压缩图片后重试");
+        }
+        catch (Exception e)
+        {
+            log.error("调用 DeepSeek 视觉 API 失败", e);
+            throw new ServiceException("图片识别服务暂时不可用，请稍后重试");
+        }
+    }
+
     private String buildChatUrl(String baseUrl)
     {
         return baseUrl.replaceAll("/+$", "") + "/chat/completions";
+    }
+
+    private void validateConfig(BlogAiConfig config)
+    {
+        if (!"0".equals(config.getEnabled()))
+        {
+            throw new ServiceException("AI 写作助手已停用");
+        }
+        if (StringUtils.isBlank(config.getApiKey()))
+        {
+            throw new ServiceException("AI 服务尚未配置 API Key，请先到后台 AI 助手设置中填写");
+        }
+    }
+
+    private String normalizeMediaType(String mediaType)
+    {
+        String normalized = mediaType == null ? "" : mediaType.toLowerCase(Locale.ROOT).trim();
+        if ("image/jpg".equals(normalized))
+        {
+            return "image/jpeg";
+        }
+        if (!List.of("image/jpeg", "image/png", "image/gif", "image/webp").contains(normalized))
+        {
+            throw new ServiceException("图片格式不支持识别，请使用 JPG、PNG、GIF 或 WebP");
+        }
+        return normalized;
     }
 
     private ServiceException mapHttpError(int statusCode)

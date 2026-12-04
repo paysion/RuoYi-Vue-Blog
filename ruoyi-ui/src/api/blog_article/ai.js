@@ -21,3 +21,17 @@ export function chatWithArticleAi(data) {
     headers: { repeatSubmit: false }
   })
 }
+
+// 基于图片和当前文章进行 AI 问答
+export function chatWithArticleImage(data) {
+  return request({
+    url: '/blog/ai/chat-image',
+    method: 'post',
+    data,
+    timeout: 120000,
+    headers: {
+      'Content-Type': 'multipart/form-data',
+      repeatSubmit: false
+    }
+  })
+}

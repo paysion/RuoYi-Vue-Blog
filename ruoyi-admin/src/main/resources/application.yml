@@ -18,6 +18,10 @@ ruoyi:
   profile: D:/ruoyi/uploadPath
   # 【填写】你的服务器域名或IP
   domain: http://localhost:8086
+  # 文章图片存储方式，当前使用本地存储；后续接 OSS 时切换实现
+  article-image:
+    storage-type: local
+    local-root: blog_article
   addressEnabled: false
   captchaType: math
 

@@ -23,6 +23,7 @@ import createKatexPlugin from '@kangc/v-md-editor/lib/plugins/katex/npm'
 import Codemirror from 'codemirror'
 import Prism from 'prismjs'
 import { uploadArticleImage } from '@/api/blog_article/article'
+import { MAX_ARTICLE_IMAGE_SIZE as MAX_IMAGE_SIZE, prepareArticleImage } from '@/utils/articleImage'
 
 import '@kangc/v-md-editor/lib/style/codemirror-editor.css'
 import '@kangc/v-md-editor/lib/theme/style/github.css'
@@ -103,23 +104,21 @@ export default {
       const file = files && files[0]
       if (!file) return
 
-      const maxSize = 8 * 1024 * 1024
-      if (file.size > maxSize) {
-        this.$modal.msgError('图片不能超过 8 MB')
-        return
-      }
-
-      const formData = new FormData()
-      formData.append('file', file)
       this.$modal.loading('正在上传图片...')
       try {
+        const uploadFile = await prepareArticleImage(file)
+        if (uploadFile.size > MAX_IMAGE_SIZE) {
+          throw new Error('图片压缩后仍超过 8 MB')
+        }
+        const formData = new FormData()
+        formData.append('file', uploadFile)
         const res = await uploadArticleImage(formData)
         if (res.code !== 200 || !res.data) {
           throw new Error(res.msg || '图片上传失败')
         }
         insertImage({
           url: res.data,
-          desc: file.name.replace(/\.[^.]+$/, '')
+          desc: uploadFile.name.replace(/\.[^.]+$/, '')
         })
         this.$modal.msgSuccess('图片已插入')
       } catch (e) {

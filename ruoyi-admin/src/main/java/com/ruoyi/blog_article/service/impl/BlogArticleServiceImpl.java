@@ -10,9 +10,8 @@ import com.ruoyi.blog_article.domain.vo.BlogTagVO;
 import com.ruoyi.blog_article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog_article.mapper.BlogArticleMapper;
 import com.ruoyi.blog_article.service.IBlogArticleService;
-import com.ruoyi.common.config.RuoYiConfig;
+import com.ruoyi.blog_article.storage.ArticleImageStorageService;
 import com.ruoyi.common.utils.DateUtils;
-import com.ruoyi.common.utils.file.FileUploadUtils;
 import com.ruoyi.utils.BlogUrlUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -32,6 +31,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     private BlogUrlUtils blogUrlUtils;
     @Autowired
     private ArticleTagRelationMapper articleTagRelationMapper;
+    @Autowired
+    private ArticleImageStorageService articleImageStorageService;
 
     @Override
     public BlogArticle selectBlogArticleById(Long id) {
@@ -225,9 +226,9 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Override
     public String uploadImage(MultipartFile file) {
         try {
-            return FileUploadUtils.upload(RuoYiConfig.getUploadPath(), file);
+            return articleImageStorageService.store(file).url();
         } catch (Exception e) {
-            throw new RuntimeException("图片上传失败：" + e.getMessage());
+            throw new RuntimeException("图片上传失败：" + e.getMessage(), e);
         }
     }
 
