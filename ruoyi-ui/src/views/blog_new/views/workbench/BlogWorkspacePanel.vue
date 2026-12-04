@@ -74,11 +74,16 @@
             </button>
           </div>
 
-          <ul v-if="recentArticles.length" class="article-list">
-            <li v-for="article in recentArticles" :key="article.id" class="article-row">
+          <ul v-if="recentArticles.length" class="article-list article-card-list">
+            <li
+              v-for="article in recentArticles"
+              :key="article.id"
+              class="article-row"
+              @click="openArticle(article)"
+            >
               <div class="article-main">
                 <div class="article-title-line">
-                  <button type="button" class="article-title" @click="editArticle(article.id)">
+                  <button type="button" class="article-title" @click.stop="openArticle(article)">
                     {{ article.title }}
                   </button>
                   <span class="status-pill" :class="statusClass(article)">{{ statusText(article) }}</span>
@@ -100,7 +105,7 @@
                 </div>
               </div>
               <div class="row-actions">
-                <button type="button" class="row-action" @click="editArticle(article.id)">
+                <button type="button" class="row-action" @click.stop="editArticle(article.id)">
                   <i class="el-icon-edit-outline"></i>
                   {{ article.status === '1' ? '继续写' : '编辑' }}
                 </button>
@@ -108,7 +113,7 @@
                   v-if="article.status !== '1'"
                   type="button"
                   class="row-action muted"
-                  @click="previewArticle(article.id)"
+                  @click.stop="openArticleDetail(article.id)"
                 >
                   <i class="el-icon-view"></i>
                   查看
@@ -251,7 +256,7 @@
         <span class="list-count">共 {{ articleTotal }} 篇</span>
       </div>
 
-      <ul v-if="articleList.length" class="article-list library-list">
+      <ul v-if="articleList.length" class="article-list article-card-list">
         <li
           v-for="article in articleList"
           :key="article.id"
@@ -527,13 +532,6 @@ export default {
         name: 'BlogArticleDetail',
         params: { id }
       }).catch(() => {})
-    },
-    previewArticle(id) {
-      const route = this.$router.resolve({
-        name: 'BlogArticleDetail',
-        params: { id }
-      })
-      window.open(route.href, '_blank')
     },
     goOverview() {
       this.$router.push({ name: 'BlogWorkbenchOverview' }).catch(() => {})
@@ -1159,13 +1157,15 @@ export default {
   font-size: 12px;
 }
 
-.library-list {
+.article-card-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding-top: 12px;
 }
 
-.library-list .article-row {
+.article-card-list .article-row {
+  min-width: 0;
   padding: 16px 18px;
   border: 1px solid rgba(74, 124, 116, 0.16);
   border-radius: 8px;
