@@ -111,15 +111,26 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SELECT
         a.*,
         u.nick_name AS author_name,
-        u.avatar AS author_avatar
+        u.avatar AS author_avatar,
+        c.name AS category_name,
+        c.code AS category_code,
+        c.parent_id AS parent_category_id
         FROM blog_article a
         LEFT JOIN sys_user u ON a.user_id = u.user_id
+        LEFT JOIN blog_category c ON a.category_id = c.id
         <where>
             <if test="status != null">
                 AND a.status = #{status}
             </if>
             <if test="categoryId != null">
-                AND a.category_id = #{categoryId}
+                AND (
+                    a.category_id = #{categoryId}
+                    OR a.category_id IN (
+                        SELECT id
+                          FROM blog_category
+                         WHERE FIND_IN_SET(#{categoryId}, ancestors)
+                    )
+                )
             </if>
             <if test="userId != null">
                 AND a.user_id = #{userId}
@@ -142,9 +153,19 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 查询文章及作者信息 -->
     <select id="selectArticleWithAuthor" resultType="com.ruoyi.blog_article.domain.BlogArticle">
-        SELECT a.*, u.nick_name AS author_name, u.avatar AS author_avatar
+        SELECT
+          a.*,
+          u.nick_name AS author_name,
+          u.avatar AS author_avatar,
+          c.name AS category_name,
+          c.code AS category_code,
+          c.parent_id AS parent_category_id,
+          p.name AS parent_category_name,
+          p.code AS parent_category_code
         FROM blog_article a
         LEFT JOIN sys_user u ON a.user_id = u.user_id
+        LEFT JOIN blog_category c ON a.category_id = c.id
+        LEFT JOIN blog_category p ON c.parent_id = p.id
         WHERE a.id = #{id}
     </select>
 
@@ -153,7 +174,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         SELECT COUNT(*) AS articleCount,
                IFNULL(SUM(view_count), 0) AS viewCount,
                IFNULL(SUM(like_count), 0) AS likeCount,
-               SUM(CASE WHEN status = '1' THEN 1 ELSE 0 END) AS draftCount,
+               IFNULL(SUM(CASE WHEN status = '1' THEN 1 ELSE 0 END), 0) AS draftCount,
                IFNULL(SUM(comment_count), 0) AS commentCount,
                (SELECT COUNT(DISTINCT atr.tag_id)
                   FROM article_tag_relation atr

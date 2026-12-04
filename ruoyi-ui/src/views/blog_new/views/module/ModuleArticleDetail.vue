@@ -365,7 +365,7 @@ export default {
 // 正文：github-markdown-css 负责基础排版，这里按页面主题收口配色与字体
 // 嵌套在 .reader-card 下以提高优先级，压过 .markdown-body 的默认样式
 .reader-card .reader-content {
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.9;
   color: #2b2b2f;
   background: transparent;
@@ -377,8 +377,10 @@ export default {
   ::v-deep p { margin: 0 0 14px; }
   ::v-deep ul, ::v-deep ol { padding-left: 20px; margin: 0 0 14px; li { margin-bottom: 6px; } }
   ::v-deep img { max-width: 100%; height: auto; border-radius: 8px; }
-  ::v-deep pre { background: #f6f8fa; border-radius: 10px; padding: 16px 20px; }
+  ::v-deep pre { background: #f6f8f7; border: 1px solid rgba(74, 124, 116, 0.13); border-radius: 10px; padding: 16px 20px; }
   ::v-deep code { font-family: $blog-font-mono; }
+  ::v-deep pre code { color: #2f3a36; background: transparent; font-size: 15px; line-height: 1.7; }
+  ::v-deep .katex .cjk_fallback { font-family: $blog-font-wenkai; font-style: normal; }
   ::v-deep blockquote {
     border-left: 4px solid #4f6ef2;
     background: rgba(79, 110, 242, 0.05);

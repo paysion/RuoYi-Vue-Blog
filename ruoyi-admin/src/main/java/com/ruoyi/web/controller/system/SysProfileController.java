@@ -123,27 +123,57 @@ public class SysProfileController extends BaseController
      */
     @Log(title = "用户头像", businessType = BusinessType.UPDATE)
     @PostMapping("/avatar")
-    public AjaxResult avatar(@RequestParam("avatarfile") MultipartFile file) throws Exception
+    public AjaxResult avatar(@RequestParam("avatarfile") MultipartFile file)
     {
-        if (!file.isEmpty())
+        if (file.isEmpty())
         {
-            LoginUser loginUser = getLoginUser();
-            String avatar = FileUploadUtils.upload(RuoYiConfig.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION, true);
-            if (userService.updateUserAvatar(loginUser.getUserId(), avatar))
+            return error("上传图片不能为空");
+        }
+
+        LoginUser loginUser = getLoginUser();
+        String avatar = null;
+        try
+        {
+            avatar = FileUploadUtils.upload(RuoYiConfig.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION, true);
+            if (!userService.updateUserAvatar(loginUser.getUserId(), avatar))
             {
-                String oldAvatar = loginUser.getUser().getAvatar();
-                if (StringUtils.isNotEmpty(oldAvatar))
-                {
-                    FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(oldAvatar));
-                }
-                AjaxResult ajax = AjaxResult.success();
-                ajax.put("imgUrl", avatar);
-                // 更新缓存用户头像
-                loginUser.getUser().setAvatar(avatar);
-                tokenService.setLoginUser(loginUser);
-                return ajax;
+                deleteUploadedAvatar(avatar);
+                return error("头像更新失败，请稍后重试");
             }
         }
-        return error("上传图片异常，请联系管理员");
+        catch (Exception e)
+        {
+            logger.error("用户头像更新失败，userId={}，avatar={}", loginUser.getUserId(), avatar, e);
+            deleteUploadedAvatar(avatar);
+            return error("头像更新失败，请稍后重试");
+        }
+
+        String oldAvatar = loginUser.getUser().getAvatar();
+        if (StringUtils.isNotEmpty(oldAvatar) && !oldAvatar.equals(avatar))
+        {
+            FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(oldAvatar));
+        }
+
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("imgUrl", avatar);
+        // 数据库已更新，缓存刷新失败不应再把成功的头像更新判为失败
+        loginUser.getUser().setAvatar(avatar);
+        try
+        {
+            tokenService.setLoginUser(loginUser);
+        }
+        catch (Exception e)
+        {
+            logger.warn("刷新登录用户头像缓存失败，userId={}，avatar={}", loginUser.getUserId(), avatar, e);
+        }
+        return ajax;
+    }
+
+    private void deleteUploadedAvatar(String avatar)
+    {
+        if (StringUtils.isNotEmpty(avatar))
+        {
+            FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(avatar));
+        }
     }
 }

@@ -1,6 +1,10 @@
 import DOMPurify from 'dompurify'
 import katex from 'katex'
 import { marked } from 'marked'
+import {
+  getCalloutDefinition,
+  renderCallout
+} from '@/utils/markdownCallouts'
 import 'katex/dist/katex.min.css'
 
 const escapeHtml = text => String(text)
@@ -48,6 +52,44 @@ const mathBlockExtension = {
   },
   renderer(token) {
     return `<div class="math-block">${renderFormula(token.text, true)}</div>\n`
+  }
+}
+
+/**
+ * 卡片容器：使用 ::: type [标题] ... ::: 包裹，正文仍然按 Markdown 解析。
+ */
+const calloutExtension = {
+  name: 'callout',
+  level: 'block',
+  start(src) {
+    const match = /^ {0,3}:::[ \t]*[a-z][\w-]*(?:[ \t]+[^\r\n]*)?[ \t]*(?:\r?\n|$)/m.exec(src)
+    return match ? match.index : undefined
+  },
+  tokenizer(src) {
+    const match = /^ {0,3}:::[ \t]*([a-z][\w-]*)(?:[ \t]+([^\r\n]*))?[ \t]*(?:\r?\n|$)([\s\S]*?)\r?\n {0,3}:::[ \t]*(?:\r?\n+|$)/.exec(src)
+    if (!match) return
+
+    const type = match[1].toLowerCase()
+    const title = (match[2] || '').trim()
+    const body = match[3].trim()
+    if (!body) return
+
+    const token = {
+      type: 'callout',
+      raw: match[0],
+      calloutType: type,
+      title,
+      text: body,
+      tokens: []
+    }
+    this.lexer.blockTokens(body, token.tokens)
+    return token
+  },
+  renderer(token) {
+    const body = this.parser.parse(token.tokens)
+    const definition = getCalloutDefinition(token.calloutType)
+    const label = token.title || definition.label
+    return renderCallout(token.calloutType, label, body)
   }
 }
 
@@ -106,7 +148,7 @@ const highlightExtension = {
 }
 
 // 注册扩展（全局生效）
-marked.use({ extensions: [mathBlockExtension, mathInlineExtension, highlightExtension] })
+marked.use({ extensions: [calloutExtension, mathBlockExtension, mathInlineExtension, highlightExtension] })
 
 const purifyConfig = {
   USE_PROFILES: { html: true, mathMl: true },
@@ -130,7 +172,7 @@ function optimizeMarkdownImages(html) {
 }
 
 /**
- * 统一渲染 Markdown 正文，支持高亮、行内公式和块级公式。
+ * 统一渲染 Markdown 正文，支持卡片容器、高亮、行内公式和块级公式。
  */
 export function renderMarkdown(source) {
   if (!source) return ''

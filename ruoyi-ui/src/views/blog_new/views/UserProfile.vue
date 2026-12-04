@@ -11,16 +11,46 @@
     </div>
 
     <!-- 个人主页内容 -->
-    <div v-else class="profile-container">
+    <div v-else v-loading="loading" class="profile-container">
+      <div v-if="loadError" class="profile-error">
+        <i class="el-icon-warning-outline"></i>
+        <span>{{ loadError }}</span>
+        <el-button type="text" @click="getProfile">重新加载</el-button>
+      </div>
+
       <!-- 资料卡 -->
       <section class="profile-card">
         <div class="profile-decor"></div>
         <div class="profile-body">
-          <el-avatar :size="96" :src="userAvatar" class="profile-avatar">{{ userInitial }}</el-avatar>
+          <el-upload
+            ref="avatarUpload"
+            class="avatar-uploader"
+            action="#"
+            accept=".jpg,.jpeg,.png,.gif,.webp,.bmp"
+            :show-file-list="false"
+            :before-upload="beforeAvatarUpload"
+            :http-request="uploadUserAvatar"
+            :disabled="avatarUploading"
+          >
+            <button
+              type="button"
+              class="avatar-trigger"
+              aria-label="更换头像"
+              :disabled="avatarUploading"
+            >
+              <el-avatar :key="userAvatar" :size="96" :src="userAvatar" class="profile-avatar">
+                {{ userInitial }}
+              </el-avatar>
+              <span class="avatar-overlay">
+                <i :class="avatarUploading ? 'el-icon-loading' : 'el-icon-camera'"></i>
+                <span>{{ avatarUploading ? '上传中' : '更换头像' }}</span>
+              </span>
+            </button>
+          </el-upload>
           <div class="profile-name">{{ userName }}</div>
           <p class="profile-bio">{{ userBio || '这个人很懒，还没有写介绍 ~' }}</p>
           <div class="profile-info">
-            <div class="info-row"><i class="el-icon-male"></i><span>性别：{{ sexDisplay }}</span></div>
+            <div class="info-row"><i :class="sexIcon"></i><span>性别：{{ sexDisplay }}</span></div>
             <div class="info-row"><i class="el-icon-message"></i><span>邮箱：{{ emailDisplay }}</span></div>
             <div class="info-row"><i class="el-icon-phone-outline"></i><span>手机号：{{ phoneDisplay }}</span></div>
           </div>
@@ -29,25 +59,35 @@
       </section>
 
       <!-- 编辑资料弹窗 -->
-      <el-dialog title="编辑个人资料" :visible.sync="bioDialog.visible" width="480px" append-to-body>
-        <el-form :model="bioDialog" label-width="70px">
-          <el-form-item label="昵称">
+      <el-dialog
+        title="编辑个人资料"
+        :visible.sync="bioDialog.visible"
+        width="min(480px, 92vw)"
+        class="profile-dialog"
+        append-to-body
+        :close-on-click-modal="!bioDialog.saving"
+        :close-on-press-escape="!bioDialog.saving"
+        :show-close="!bioDialog.saving"
+        @closed="resetBioDialog"
+      >
+        <el-form ref="bioForm" :model="bioDialog" :rules="bioRules" label-width="76px">
+          <el-form-item label="昵称" prop="nickName">
             <el-input v-model="bioDialog.nickName" maxlength="30" placeholder="请输入昵称"></el-input>
           </el-form-item>
-          <el-form-item label="性别">
+          <el-form-item label="性别" prop="sex">
             <el-select v-model="bioDialog.sex" placeholder="请选择性别" style="width: 100%">
               <el-option label="男" value="0"></el-option>
               <el-option label="女" value="1"></el-option>
               <el-option label="保密" value="2"></el-option>
             </el-select>
           </el-form-item>
-          <el-form-item label="邮箱">
-            <el-input v-model="bioDialog.email" placeholder="请输入邮箱"></el-input>
+          <el-form-item label="邮箱" prop="email">
+            <el-input v-model="bioDialog.email" maxlength="50" placeholder="请输入邮箱"></el-input>
           </el-form-item>
-          <el-form-item label="手机号">
-            <el-input v-model="bioDialog.phonenumber" placeholder="请输入手机号"></el-input>
+          <el-form-item label="手机号" prop="phonenumber">
+            <el-input v-model="bioDialog.phonenumber" maxlength="11" placeholder="请输入手机号"></el-input>
           </el-form-item>
-          <el-form-item label="简介">
+          <el-form-item label="简介" prop="remark">
             <el-input v-model="bioDialog.remark" type="textarea" :rows="3" maxlength="200" show-word-limit placeholder="介绍一下你自己 ~"></el-input>
           </el-form-item>
         </el-form>
@@ -63,7 +103,11 @@
         <div class="stats-grid">
           <div class="stat-item">
             <span class="stat-num accent-blue">{{ stat.articleCount }}</span>
-            <span class="stat-label">文章</span>
+            <span class="stat-label">全部文章</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-slate">{{ stat.draftCount }}</span>
+            <span class="stat-label">草稿</span>
           </div>
           <div class="stat-item">
             <span class="stat-num accent-green">{{ stat.viewCount }}</span>
@@ -87,7 +131,10 @@
       <div class="agg-grid">
         <!-- 文章分类聚合 -->
         <section class="agg-card">
-          <h3 class="card-title"><i class="el-icon-folder-opened"></i> 文章分类</h3>
+          <h3 class="card-title">
+            <span><i class="el-icon-folder-opened"></i> 文章分类</span>
+            <span class="title-note">仅统计已发布文章</span>
+          </h3>
           <div v-if="profile.categories.length" class="category-list">
             <div v-for="cat in profile.categories" :key="cat.id" class="category-item">
               <i class="el-icon-folder icon"></i>
@@ -102,7 +149,10 @@
 
         <!-- 文章标签聚合（标签云） -->
         <section class="agg-card">
-          <h3 class="card-title"><i class="el-icon-price-tag"></i> 标签云</h3>
+          <h3 class="card-title">
+            <span><i class="el-icon-price-tag"></i> 标签云</span>
+            <span class="title-note">仅统计已发布文章</span>
+          </h3>
           <div v-if="profile.tags.length" class="tag-cloud">
             <el-tag
               v-for="(tag, index) in profile.tags"
@@ -124,14 +174,67 @@
 
 <script>
 import { getUserProfile, updateUserProfile } from '@/views/blog/api/article'
+import { uploadAvatar } from '@/api/system/user'
+import { resolveResourceUrl } from '@/utils/blogResource'
+import { validEmail } from '@/utils/validate'
 import { Message } from 'element-ui'
+
+const AVATAR_MAX_SIZE = 5 * 1024 * 1024
+const AVATAR_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp']
+const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp', 'image/x-ms-bmp']
 
 export default {
   name: 'UserProfile',
   data() {
     return {
       profile: { user: {}, statistics: {}, categories: [], tags: [] },
-      bioDialog: { visible: false, nickName: '', sex: '2', email: '', phonenumber: '', remark: '', saving: false }
+      bioDialog: { visible: false, nickName: '', sex: '2', email: '', phonenumber: '', remark: '', saving: false },
+      loading: false,
+      loadError: '',
+      avatarUploading: false,
+      bioRules: {
+        nickName: [
+          {
+            validator: (rule, value, callback) => {
+              if (!value || !value.trim()) {
+                callback(new Error('昵称不能为空'))
+              } else {
+                callback()
+              }
+            },
+            trigger: 'blur'
+          }
+        ],
+        sex: [
+          { required: true, message: '请选择性别', trigger: 'change' }
+        ],
+        email: [
+          {
+            validator: (rule, value, callback) => {
+              const email = (value || '').trim()
+              if (!email || validEmail(email)) {
+                callback()
+              } else {
+                callback(new Error('请输入正确的邮箱地址'))
+              }
+            },
+            trigger: 'blur'
+          }
+        ],
+        phonenumber: [
+          {
+            validator: (rule, value, callback) => {
+              const phone = (value || '').trim()
+              if (!phone || /^1[3-9]\d{9}$/.test(phone)) {
+                callback()
+              } else {
+                callback(new Error('请输入正确的手机号码'))
+              }
+            },
+            trigger: 'blur'
+          }
+        ]
+      }
     }
   },
   computed: {
@@ -139,10 +242,8 @@ export default {
       return !!this.$store.state.user.token
     },
     userAvatar() {
-      const baseUrl = process.env.VUE_APP_BASE_API || ''
       const avatar = this.profile.user.avatar || this.$store.state.user.avatar
-      if (!avatar) return ''
-      return avatar.startsWith('http') ? avatar : baseUrl + avatar
+      return resolveResourceUrl(avatar)
     },
     userName() {
       return this.profile.user.nickName || this.$store.state.user.nickName || this.$store.state.user.name || '用户'
@@ -154,12 +255,17 @@ export default {
       const map = { '0': '男', '1': '女', '2': '保密' }
       return map[String(this.profile.user.sex)] || '保密'
     },
+    sexIcon() {
+      const map = { '0': 'el-icon-male', '1': 'el-icon-female', '2': 'el-icon-lock' }
+      return map[String(this.profile.user.sex)] || 'el-icon-lock'
+    },
     emailDisplay() { return this.profile.user.email || '未填写' },
     phoneDisplay() { return this.profile.user.phonenumber || '未填写' },
     stat() {
       const s = this.profile.statistics || {}
       return {
         articleCount: s.articleCount ?? 0,
+        draftCount: s.draftCount ?? 0,
         viewCount: s.viewCount ?? 0,
         likeCount: s.likeCount ?? 0,
         commentCount: s.commentCount ?? 0,
@@ -187,19 +293,24 @@ export default {
   methods: {
     /** 拉取个人主页聚合数据 */
     async getProfile() {
+      this.loading = true
+      this.loadError = ''
       try {
         const res = await getUserProfile()
-        if (res.code === 0 || res.code === 200) {
-          const data = res.data || res
-          this.profile = {
-            user: data.user || {},
-            statistics: data.statistics || {},
-            categories: data.categories || [],
-            tags: data.tags || []
-          }
+        if (res.code !== 0 && res.code !== 200) {
+          throw new Error(res.msg || '加载个人主页失败')
+        }
+        const data = res.data || res
+        this.profile = {
+          user: data.user || {},
+          statistics: data.statistics || {},
+          categories: data.categories || [],
+          tags: data.tags || []
         }
       } catch (error) {
-        console.error('加载个人主页失败:', error)
+        this.loadError = error && error.message ? error.message : '加载个人主页失败，请稍后重试'
+      } finally {
+        this.loading = false
       }
     },
     /** 未登录（/blog/** 可匿名进入，本页需登录）：原地弹登录框，关掉不登就回首页 */
@@ -215,29 +326,83 @@ export default {
       this.bioDialog.phonenumber = u.phonenumber || ''
       this.bioDialog.remark = this.userBio || ''
       this.bioDialog.visible = true
+      this.$nextTick(() => {
+        if (this.$refs.bioForm) this.$refs.bioForm.clearValidate()
+      })
     },
     /** 保存个人资料（昵称/性别/邮箱/手机号/简介） */
-    async saveBio() {
-      this.bioDialog.saving = true
-      try {
-        const res = await updateUserProfile({
-          nickName: this.bioDialog.nickName,
-          sex: this.bioDialog.sex,
-          email: this.bioDialog.email,
-          phonenumber: this.bioDialog.phonenumber,
-          remark: this.bioDialog.remark
-        })
-        if (res.code === 0 || res.code === 200) {
-          this.bioDialog.visible = false
-          Message.success('资料已更新')
-          this.getProfile()
-        } else {
-          Message.error(res.msg || '保存失败')
+    saveBio() {
+      this.$refs.bioForm.validate(async valid => {
+        if (!valid) return
+
+        const payload = {
+          nickName: this.bioDialog.nickName.trim(),
+          sex: String(this.bioDialog.sex),
+          email: this.bioDialog.email.trim(),
+          phonenumber: this.bioDialog.phonenumber.trim(),
+          remark: this.bioDialog.remark.trim()
         }
+
+        this.bioDialog.saving = true
+        try {
+          const res = await updateUserProfile(payload)
+          if (res.code === 0 || res.code === 200) {
+            this.profile.user = { ...this.profile.user, ...payload }
+            this.$store.commit('SET_NICK_NAME', payload.nickName)
+            this.bioDialog.visible = false
+            Message.success('资料已更新')
+          } else {
+            Message.error(res.msg || '保存失败')
+          }
+        } catch (error) {
+          Message.error('保存失败：' + (error && error.message ? error.message : '网络异常'))
+        } finally {
+          this.bioDialog.saving = false
+        }
+      })
+    },
+    resetBioDialog() {
+      this.bioDialog.saving = false
+      this.$nextTick(() => {
+        if (this.$refs.bioForm) this.$refs.bioForm.clearValidate()
+      })
+    },
+    /** 头像上传前校验格式和大小 */
+    beforeAvatarUpload(file) {
+      const extension = (file.name.split('.').pop() || '').toLowerCase()
+      if (!AVATAR_EXTENSIONS.includes(extension) || (file.type && !AVATAR_MIME_TYPES.includes(file.type))) {
+        Message.error('仅支持 JPG、PNG、GIF、WEBP、BMP 格式的图片')
+        return false
+      }
+      if (file.size > AVATAR_MAX_SIZE) {
+        Message.error('头像大小不能超过 5MB')
+        return false
+      }
+      return true
+    },
+    /** 上传头像并同步到 Vuex，导航栏会立即刷新 */
+    async uploadUserAvatar({ file, onSuccess, onError }) {
+      const formData = new FormData()
+      formData.append('avatarfile', file)
+      this.avatarUploading = true
+      try {
+        const res = await uploadAvatar(formData)
+        if ((res.code !== 0 && res.code !== 200) || !res.imgUrl) {
+          throw new Error(res.msg || '头像上传失败')
+        }
+        this.profile.user = { ...this.profile.user, avatar: res.imgUrl }
+        this.$store.commit('SET_AVATAR', resolveResourceUrl(res.imgUrl))
+        Message.success('头像已更新')
+        if (onSuccess) onSuccess(res)
       } catch (error) {
-        Message.error('保存失败：' + (error && error.message ? error.message : '网络异常'))
+        const message = error && error.message ? error.message : '头像上传失败'
+        Message.error('头像上传失败：' + message)
+        if (onError) onError(error)
       } finally {
-        this.bioDialog.saving = false
+        this.avatarUploading = false
+        this.$nextTick(() => {
+          if (this.$refs.avatarUpload) this.$refs.avatarUpload.clearFiles()
+        })
       }
     },
     /** 按文章数映射标签云字号档位（1-3 级） */
@@ -271,13 +436,27 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
     h2 { margin: 16px 0 8px; color: #2F2F38; }
     p { color: $text-gray; margin-bottom: 24px; } } }
 
-.profile-container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.profile-container { max-width: 1000px; min-height: 320px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+.profile-error { display: flex; align-items: center; gap: 8px; padding: 12px 16px; color: #A33A3A; background: #FFF1F0; border: 1px solid #FFD6D2; border-radius: 8px;
+  .el-button { margin-left: auto; padding: 0; }
+}
 
 /* 资料卡 */
 .profile-card { border-radius: $radius; overflow: hidden; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
   .profile-decor { height: 90px; background: linear-gradient(120deg,$accent-blue,$accent-purple); }
   .profile-body { text-align: center; padding: 0 24px 32px; margin-top: -48px;
-    .profile-avatar { border: 4px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+    .avatar-uploader { display: inline-block; width: 96px; height: 96px; vertical-align: top; }
+    .avatar-trigger { position: relative; display: block; width: 96px; height: 96px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+      &:disabled { cursor: wait; }
+      &:disabled .avatar-overlay { opacity: 1; }
+      &:hover .avatar-overlay, &:focus-visible .avatar-overlay { opacity: 1; }
+      &:focus-visible { outline: 3px solid rgba($accent-blue,0.35); outline-offset: 2px; }
+    }
+    .avatar-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #fff; font-size: 12px; line-height: 1; border-radius: 50%; background: rgba(20,30,42,0.66); opacity: 0; transition: opacity 0.2s;
+      i { font-size: 20px; }
+    }
+    .profile-avatar { box-sizing: border-box; border: 4px solid #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
     .profile-name { margin-top: 14px; font-size: 24px; font-weight: 700; color: #2F2F38; }
     .profile-bio { margin: 10px auto 0; max-width: 560px; font-size: 14px; color: $text-gray; line-height: 1.7; }
     .profile-info { margin: 14px auto 0; max-width: 560px; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 22px;
@@ -288,6 +467,7 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
 /* 通用卡片标题 */
 .card-title { display: flex; align-items: center; gap: 6px; margin: 0; padding: 18px 20px; font-size: 16px; color: #2F2F38; border-bottom: 1px solid #f0f0f0;
   i { color: $accent-blue; } }
+.title-note { margin-left: auto; color: $text-gray; font-size: 12px; font-weight: 400; }
 
 /* 数据统计 */
 .stats-card { border-radius: $radius; background: #fff; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
@@ -298,7 +478,7 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
     .stat-label { font-size: 13px; color: $text-gray; } } }
 .accent-blue { color: $accent-blue; } .accent-green { color: $accent-green; }
 .accent-red { color: $accent-red; } .accent-orange { color: $accent-orange; }
-.accent-purple { color: $accent-purple; }
+.accent-purple { color: $accent-purple; } .accent-slate { color: #64748B; }
 
 /* 分类/标签聚合两栏 */
 .agg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -321,7 +501,17 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
 .empty-tip { padding: 12px; }
 
 @media (max-width: 768px) {
+  .user-profile-page { padding: 20px 14px 40px; }
+  .profile-card .profile-body { padding-left: 16px; padding-right: 16px; }
+  .card-title { padding: 16px; }
+  .title-note { display: none; }
   .agg-grid { grid-template-columns: 1fr; }
-  .stats-grid { flex-wrap: wrap; .stat-item { flex: 0 0 33.33%; border-bottom: 1px solid #f0f0f0; padding: 12px 0; } }
+  .stats-grid { padding: 12px; flex-wrap: wrap;
+    .stat-item { flex: 0 0 33.33%; border-right: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; padding: 12px 4px;
+      &:nth-child(3n) { border-right: none; }
+      &:nth-last-child(-n + 3) { border-bottom: none; }
+      .stat-num { font-size: 22px; }
+    }
+  }
 }
 </style>

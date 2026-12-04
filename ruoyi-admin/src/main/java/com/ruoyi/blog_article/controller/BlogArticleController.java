@@ -11,9 +11,11 @@ import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.entity.SysUser;
+import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.framework.web.service.TokenService;
 import com.ruoyi.system.service.ISysUserService;
 import com.ruoyi.utils.XssUtils;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,6 +26,8 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 博客文章 Controller — 统一前后台接口
@@ -34,16 +38,23 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BlogArticleController extends BaseController {
 
+    private static final Pattern EMAIL_PATTERN = Pattern.compile(
+            "^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+                    + "(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$");
+    private static final Pattern MOBILE_PATTERN = Pattern.compile("^1[3-9]\\d{9}$");
+    private static final Set<String> ALLOWED_SEX_VALUES = Set.of("0", "1", "2");
+
     private final IBlogArticleService blogArticleService;
     private final ISysUserService sysUserService;
     private final XssUtils xssUtils;
+    private final TokenService tokenService;
 
 
     /**
      * 分页查询文章列表
      * @param pageNum 当前页
      * @param pageSize 每页条数
-     * @param categoryId 分类id
+     * @param categoryId 分类id（查询该分类及其子分类下的文章）
      * @return AjaxResult
      */
     @GetMapping("/list")
@@ -140,15 +151,65 @@ public class BlogArticleController extends BaseController {
      */
     @PutMapping("/profile")
     @PreAuthorize("isAuthenticated()")
+    @Log(title = "个人主页资料", businessType = BusinessType.UPDATE)
     public AjaxResult updateProfile(@RequestBody UserProfileVO vo) {
+        String nickName = trim(vo.getNickName());
+        String sex = trim(vo.getSex());
+        String email = trim(vo.getEmail());
+        String phonenumber = trim(vo.getPhonenumber());
+        String remark = trim(vo.getRemark());
+
+        if (nickName.isEmpty()) {
+            return error("昵称不能为空");
+        }
+        if (nickName.length() > 30) {
+            return error("昵称长度不能超过30个字符");
+        }
+        if (sex.isEmpty()) {
+            sex = "2";
+        }
+        if (!ALLOWED_SEX_VALUES.contains(sex)) {
+            return error("性别参数不正确");
+        }
+        if (email.length() > 50) {
+            return error("邮箱长度不能超过50个字符");
+        }
+        if (!email.isEmpty() && !EMAIL_PATTERN.matcher(email).matches()) {
+            return error("请输入正确的邮箱地址");
+        }
+        if (!phonenumber.isEmpty() && !MOBILE_PATTERN.matcher(phonenumber).matches()) {
+            return error("请输入正确的手机号码");
+        }
+        if (remark.length() > 200) {
+            return error("个人简介不能超过200个字符");
+        }
+
+        LoginUser loginUser = getLoginUser();
         SysUser user = new SysUser();
-        user.setUserId(SecurityUtils.getUserId());
-        user.setNickName(vo.getNickName());
-        user.setSex(vo.getSex());
-        user.setEmail(vo.getEmail());
-        user.setPhonenumber(vo.getPhonenumber());
-        user.setRemark(vo.getRemark());
-        sysUserService.updateUserProfileInfo(user);
+        user.setUserId(loginUser.getUserId());
+        user.setNickName(nickName);
+        user.setSex(sex);
+        user.setEmail(email);
+        user.setPhonenumber(phonenumber);
+        user.setRemark(remark);
+
+        if (!phonenumber.isEmpty() && !sysUserService.checkPhoneUnique(user)) {
+            return error("手机号码已被其他账号使用");
+        }
+        if (!email.isEmpty() && !sysUserService.checkEmailUnique(user)) {
+            return error("邮箱地址已被其他账号使用");
+        }
+        if (sysUserService.updateUserProfileInfo(user) <= 0) {
+            return error("资料未发生变化或更新失败");
+        }
+
+        SysUser cachedUser = loginUser.getUser();
+        cachedUser.setNickName(nickName);
+        cachedUser.setSex(sex);
+        cachedUser.setEmail(email);
+        cachedUser.setPhonenumber(phonenumber);
+        cachedUser.setRemark(remark);
+        tokenService.setLoginUser(loginUser);
         return AjaxResult.success();
     }
 
@@ -257,5 +318,9 @@ public class BlogArticleController extends BaseController {
         }
         Long userId = SecurityUtils.getUserId();
         return article.getUserId() != null && article.getUserId().equals(userId);
+    }
+
+    private String trim(String value) {
+        return value == null ? "" : value.trim();
     }
 }

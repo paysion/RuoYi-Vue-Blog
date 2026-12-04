@@ -88,6 +88,21 @@ public class BlogArticle extends BaseEntity
     /** 作者头像（非数据库字段，用于接收关联查询结果） */
     private String authorAvatar;
 
+    /** 分类名称（非数据库字段，用于接收关联查询结果） */
+    private String categoryName;
+
+    /** 分类编码（非数据库字段，用于接收关联查询结果） */
+    private String categoryCode;
+
+    /** 父分类ID（非数据库字段，用于接收关联查询结果） */
+    private Long parentCategoryId;
+
+    /** 父分类名称（非数据库字段，用于接收关联查询结果） */
+    private String parentCategoryName;
+
+    /** 父分类编码（非数据库字段，用于接收关联查询结果） */
+    private String parentCategoryCode;
+
     /** 文章标签 */
     private List<BlogTagVO> tags;
 

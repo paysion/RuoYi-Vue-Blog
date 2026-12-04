@@ -23,10 +23,45 @@
           <span class="logo-text">阿胜の博客</span>
         </div>
 
-        <nav v-if="!isArticlePage" class="nav-center">
-          <div class="nav-link">
-            <svg-icon icon-class="ph-code-simple" />
-            <span>技术</span>
+        <nav class="nav-center">
+          <div
+            class="nav-dropdown"
+            :class="{ 'is-open': desktopNavOpen === 'tech' }"
+            @mouseenter="openDesktopMenu('tech')"
+            @mouseleave="handleDropdownMouseLeave($event, 'tech')"
+            @focusin="openDesktopMenu('tech')"
+            @focusout="handleDropdownFocusOut($event, 'tech')"
+          >
+            <button
+              type="button"
+              class="nav-link nav-trigger"
+              :class="{ 'is-active': menuActive === 'tech' }"
+              :aria-expanded="desktopNavOpen === 'tech' ? 'true' : 'false'"
+              aria-haspopup="true"
+              @click="goTechArticles()"
+            >
+              <svg-icon icon-class="ph-code-simple" />
+              <span>技术</span>
+              <svg-icon icon-class="ph-caret-down" class-name="caret" />
+            </button>
+            <div class="dropdown-panel">
+              <button type="button" class="dropdown-item" @click="goTechArticles()">
+                <svg-icon icon-class="ph-files" class-name="item-icon" />
+                <span>全部技术文章</span>
+                <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
+              </button>
+              <button
+                v-for="category in techCategories"
+                :key="category.id"
+                type="button"
+                class="dropdown-item"
+                @click="goTechArticles(category.code)"
+              >
+                <svg-icon icon-class="ph-code-simple" class-name="item-icon" />
+                <span>{{ category.name }}</span>
+                <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
+              </button>
+            </div>
           </div>
 
           <div
@@ -126,7 +161,7 @@
           </div>
         </nav>
 
-        <div v-if="!isArticlePage" class="nav-right">
+        <div class="nav-right">
           <button type="button" class="utility-button" data-tooltip="搜索" aria-label="搜索">
             <svg-icon icon-class="ph-magnifying-glass" />
           </button>
@@ -149,7 +184,6 @@
             </div>
             <el-dropdown-menu slot="dropdown">
               <el-dropdown-item command="profile"><i class="el-icon-user"></i> 个人主页</el-dropdown-item>
-              <el-dropdown-item command="admin"><i class="el-icon-s-tools"></i> 进入管理后台</el-dropdown-item>
               <el-dropdown-item command="logout" divided><i class="el-icon-switch-button"></i> 退出登录</el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
@@ -177,9 +211,35 @@
             </div>
 
             <div class="mobile-nav-list">
-              <div class="mobile-nav-row">
-                <svg-icon icon-class="ph-code-simple" />
-                <span>技术</span>
+              <div class="mobile-nav-group">
+                <button
+                  type="button"
+                  class="mobile-nav-row mobile-nav-button"
+                  :class="{ 'is-active': menuActive === 'tech' }"
+                  :aria-expanded="expandedMobileMenu === 'tech' ? 'true' : 'false'"
+                  @click="toggleMobileMenu('tech')"
+                >
+                  <svg-icon icon-class="ph-code-simple" />
+                  <span>技术</span>
+                  <svg-icon
+                    icon-class="ph-caret-down"
+                    class-name="caret"
+                    :class="{ 'is-open': expandedMobileMenu === 'tech' }"
+                  />
+                </button>
+                <transition name="mobile-submenu">
+                  <div v-if="expandedMobileMenu === 'tech'" class="mobile-sub">
+                    <button type="button" @click="goTechArticles()">全部技术文章</button>
+                    <button
+                      v-for="category in techCategories"
+                      :key="category.id"
+                      type="button"
+                      @click="goTechArticles(category.code)"
+                    >
+                      {{ category.name }}
+                    </button>
+                  </div>
+                </transition>
               </div>
 
               <div class="mobile-nav-group">
@@ -256,7 +316,6 @@
                 </div>
                 <div class="mobile-account-actions">
                   <button type="button" @click="handleUserCommand('profile')">个人主页</button>
-                  <button type="button" @click="handleUserCommand('admin')">管理后台</button>
                   <button type="button" @click="handleUserCommand('logout')">退出登录</button>
                 </div>
               </div>
@@ -287,6 +346,8 @@
 
 <script>
 import { getUserProfile } from '@/views/blog/api/article'
+import { getCategoryTreeByCode } from '@/api/blog_article/category'
+import { resolveResourceUrl } from '@/utils/blogResource'
 import BlogLoginDialog from '@/views/blog_new/components/BlogLoginDialog'
 
 export default {
@@ -303,13 +364,11 @@ export default {
       // 导航栏用户资料：/blog/** 属路由白名单，permission.js 不会调 GetInfo，
       // 故 store 里的 nickName/avatar 恒空，需自行从博客 profile 接口拉取
       userNameText: '',
-      userAvatarUrl: ''
+      userAvatarUrl: '',
+      techCategories: []
     }
   },
   computed: {
-    isArticlePage() {
-      return this.$route.name === 'BlogArticleDetail'
-    },
     // 当前是否位于首页 Hero 上：导航透明 + 白色文字（可读性靠阴影）
     onHero() {
       return this.$route.name === 'BlogHome'
@@ -325,20 +384,18 @@ export default {
       return !!this.$store.state.user.token
     },
     userName() {
-      return this.userNameText || this.$store.state.user.nickName || this.$store.state.user.name || '用户'
+      return this.$store.state.user.nickName || this.userNameText || this.$store.state.user.name || '用户'
     },
     userAvatar() {
-      const baseUrl = process.env.VUE_APP_BASE_API || ''
-      const avatar = this.userAvatarUrl || this.$store.state.user.avatar
-      if (!avatar) return ''
-      return avatar.startsWith('http') ? avatar : baseUrl + avatar
+      const avatar = this.$store.state.user.avatar || this.userAvatarUrl
+      return resolveResourceUrl(avatar)
     },
     userInitial() {
       return this.userName.charAt(0).toUpperCase()
     },
     // 当前激活的导航菜单由各业务路由的 meta.section 决定
     menuActive() {
-      return (this.$route.meta && this.$route.meta.section) || ''
+      return (this.$route.meta && this.$route.meta.section) || this.$route.query.section || ''
     }
   },
   // 站内从登录页登录时布局组件不会重建（同一父路由 /blog），
@@ -367,6 +424,7 @@ export default {
   },
   created() {
     this.loadUserInfo()
+    this.loadTechCategories()
   },
   mounted() {
     window.addEventListener('scroll', this.handleScroll)
@@ -438,37 +496,31 @@ export default {
           this.$store.commit('SET_NICK_NAME', user.nickName)
         }
         if (user.avatar) {
-          this.userAvatarUrl = user.avatar
-          this.$store.commit('SET_AVATAR', user.avatar)
+          const avatar = resolveResourceUrl(user.avatar)
+          this.userAvatarUrl = avatar
+          this.$store.commit('SET_AVATAR', avatar)
         }
       }).catch(() => {})
     },
 
-    // 用户下拉菜单：个人主页 / 进入管理后台 / 退出登录
+    // 技术频道子分类由后台分类树驱动，新增分类后导航无需再改代码
+    loadTechCategories() {
+      getCategoryTreeByCode('tech').then(res => {
+        const root = res.data || res
+        this.techCategories = (root && root.children) || []
+      }).catch(() => {
+        this.techCategories = []
+      })
+    },
+
+    // 用户下拉菜单：个人主页 / 退出登录
     handleUserCommand(command) {
       this.closeMobileNav()
       if (command === 'profile') {
         this.$router.push('/blog/profile')
-      } else if (command === 'admin') {
-        this.switchToAdmin()
       } else if (command === 'logout') {
         this.logout()
       }
-    },
-
-    // 切换到管理后台：前后台共用同一个 Admin-Token cookie，必须先清掉博客身份，
-    // 否则 permission.js 会把带 token 的访问者从 /login 弹回 /blog。
-    // 用整页跳转（而非 router.push）重建 SPA，顺带清掉上一身份的 roles 与已注册的动态路由。
-    switchToAdmin() {
-      this.$confirm('将退出当前账号并前往后台登录页，确定继续吗？', '提示', {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }).then(() => {
-        this.$store.dispatch('LogOut').then(() => {
-          location.href = '/login'
-        })
-      }).catch(() => {})
     },
 
     // 退出登录：后端删 Redis 登录态，本地清 token；停在当前页不动
@@ -495,6 +547,20 @@ export default {
     goModuleKnowledge(subject) {
       const name = subject === 'shenlun' ? 'ShenlunModuleList' : 'XingceModuleList'
       this.$router.push({ name })
+    },
+
+    // 技术栏目入口：不传分类时进入全部技术文章
+    goTechArticles(categoryCode = '') {
+      this.desktopNavOpen = ''
+      this.closeMobileNav()
+      const query = categoryCode ? { category: categoryCode } : {}
+      if (
+        this.$route.name === 'TechArticleList' &&
+        String(this.$route.query.category || '') === categoryCode
+      ) {
+        return
+      }
+      this.$router.push({ name: 'TechArticleList', query }).catch(() => {})
     },
 
     // 跳转人民时评页面

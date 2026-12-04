@@ -252,10 +252,15 @@
       </div>
 
       <ul v-if="articleList.length" class="article-list library-list">
-        <li v-for="article in articleList" :key="article.id" class="article-row">
+        <li
+          v-for="article in articleList"
+          :key="article.id"
+          class="article-row"
+          @click="openArticle(article)"
+        >
           <div class="article-main">
             <div class="article-title-line">
-              <button type="button" class="article-title" @click="editArticle(article.id)">
+              <button type="button" class="article-title" @click.stop="openArticle(article)">
                 {{ article.title }}
               </button>
               <span class="status-pill" :class="statusClass(article)">{{ statusText(article) }}</span>
@@ -278,7 +283,7 @@
             <span><b>{{ article.commentCount || 0 }}</b>评论</span>
           </div>
           <div class="row-actions">
-            <button type="button" class="row-action" @click="editArticle(article.id)">
+            <button type="button" class="row-action" @click.stop="editArticle(article.id)">
               <i class="el-icon-edit-outline"></i>
               {{ article.status === '1' ? '继续写' : '编辑' }}
             </button>
@@ -286,7 +291,7 @@
               v-if="article.status !== '1'"
               type="button"
               class="row-action muted"
-              @click="previewArticle(article.id)"
+              @click.stop="openArticleDetail(article.id)"
             >
               <i class="el-icon-view"></i>
               查看
@@ -507,6 +512,21 @@ export default {
     editArticle(id) {
       if (!id) return
       window.open('/blog_manage/article-edit/' + id, '_blank')
+    },
+    openArticle(article) {
+      if (!article || !article.id) return
+      if (article.status === '1') {
+        this.editArticle(article.id)
+        return
+      }
+      this.openArticleDetail(article.id)
+    },
+    openArticleDetail(id) {
+      if (!id) return
+      this.$router.push({
+        name: 'BlogArticleDetail',
+        params: { id }
+      }).catch(() => {})
     },
     previewArticle(id) {
       const route = this.$router.resolve({
@@ -1139,8 +1159,25 @@ export default {
   font-size: 12px;
 }
 
+.library-list {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+}
+
 .library-list .article-row {
-  padding: 20px 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(74, 124, 116, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.34);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    border-color: rgba(74, 124, 116, 0.3);
+    background: rgba(255, 255, 255, 0.58);
+    box-shadow: 0 5px 16px rgba(60, 80, 72, 0.07);
+  }
 }
 
 .article-numbers {

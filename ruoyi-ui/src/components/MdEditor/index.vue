@@ -20,10 +20,17 @@
 import VMdEditor from '@kangc/v-md-editor/lib/codemirror-editor'
 import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
 import createKatexPlugin from '@kangc/v-md-editor/lib/plugins/katex/npm'
+import markdownItContainer from '@kangc/v-md-editor/lib/utils/markdown-it-container'
 import Codemirror from 'codemirror'
 import Prism from 'prismjs'
 import { uploadArticleImage } from '@/api/blog_article/article'
 import { MAX_ARTICLE_IMAGE_SIZE as MAX_IMAGE_SIZE, prepareArticleImage } from '@/utils/articleImage'
+import {
+  CALLOUT_TYPES,
+  getCalloutDefinition,
+  renderCalloutClose,
+  renderCalloutOpen
+} from '@/utils/markdownCallouts'
 
 import '@kangc/v-md-editor/lib/style/codemirror-editor.css'
 import '@kangc/v-md-editor/lib/theme/style/github.css'
@@ -39,7 +46,51 @@ import 'prismjs/components/prism-java'
 import 'prismjs/components/prism-python'
 import 'prismjs/components/prism-sql'
 
+const CALLOUT_COMMAND = 'callout'
+
+const calloutContainerPlugin = {
+  install(VMdEditor) {
+    VMdEditor.extendMarkdown(mdParser => {
+      if (!mdParser) return
+      CALLOUT_TYPES.forEach(type => {
+        markdownItContainer(mdParser, {
+          type,
+          render(tokens, index) {
+            const token = tokens[index]
+            const title = token.info.trim().slice(type.length).trim()
+            if (token.nesting === 1) {
+              return renderCalloutOpen(type, title)
+            }
+            return renderCalloutClose(type)
+          }
+        })
+      })
+    })
+  }
+}
+
 VMdEditor.Codemirror = Codemirror
+VMdEditor.command(CALLOUT_COMMAND, (editor, type = 'tip') => {
+  const definition = getCalloutDefinition(type)
+  editor.insert(selected => {
+    const content = selected || definition.placeholder
+    return {
+      text: `::: ${definition.type}\n${content}\n:::`,
+      selected: content
+    }
+  })
+})
+VMdEditor.toolbar(CALLOUT_COMMAND, {
+  title: '插入卡片',
+  icon: 'v-md-icon-tip',
+  menus: CALLOUT_TYPES.map(type => ({
+    name: type,
+    text: getCalloutDefinition(type).label,
+    action(editor) {
+      editor.execCommand(CALLOUT_COMMAND, type)
+    }
+  }))
+})
 VMdEditor.use(githubTheme, {
   Prism
 })
@@ -48,6 +99,7 @@ VMdEditor.use(createKatexPlugin({
   errorColor: '#c0392b',
   strict: 'ignore'
 }))
+VMdEditor.use(calloutContainerPlugin)
 
 export default {
   name: 'MdEditor',
@@ -59,13 +111,13 @@ export default {
     minHeight: { type: Number, default: 560 },
     // 传 100% 时铺满父容器；不传则使用 minHeight
     height: { type: String, default: '' },
-    placeholder: { type: String, default: '开始书写正文，支持 Markdown、LaTeX 公式、表格、代码块与图片上传...' },
+    placeholder: { type: String, default: '开始书写正文，支持 Markdown、LaTeX 公式、卡片、表格、代码块与图片上传...' },
     readonly: { type: Boolean, default: false }
   },
   data() {
     return {
       content: this.value,
-      leftToolbar: 'undo redo clear | h bold italic strikethrough quote | ul ol table hr | link image code | save',
+      leftToolbar: 'undo redo clear | h bold italic strikethrough quote callout | ul ol table hr | link image code | save',
       rightToolbar: 'preview toc sync-scroll fullscreen',
       codemirrorConfig: {
         scrollbarStyle: 'native'
@@ -233,7 +285,7 @@ export default {
   color: #2F3A36;
   background: #FFFDF8;
   font-family: $blog-font-wenkai;
-  font-size: 15px;
+  font-size: 18px;
   line-height: 1.9;
 }
 
@@ -256,10 +308,29 @@ export default {
   background: rgba(74, 124, 116, 0.08);
 }
 
+.md-editor-shell ::v-deep .github-markdown-body .katex .cjk_fallback {
+  font-family: $blog-font-wenkai;
+  font-style: normal;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body div[class*="v-md-pre-wrapper-"] {
+  background: #F6F8F7;
+  border: 1px solid rgba(74, 124, 116, 0.13);
+}
+
 .md-editor-shell ::v-deep .github-markdown-body pre {
+  padding: 16px 20px;
+  border: 1px solid rgba(74, 124, 116, 0.13);
   border-radius: 8px;
-  background: $gk-pre-bg;
-  color: $gk-pre-text;
+  background: #F6F8F7;
+  color: #2F3A36;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body pre code {
+  color: #2F3A36;
+  background: transparent;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 .md-editor-shell ::v-deep .github-markdown-body table tr {
@@ -275,4 +346,5 @@ export default {
 .md-editor-shell ::v-deep .github-markdown-body table td {
   border-color: rgba(74, 124, 116, 0.15);
 }
+
 </style>

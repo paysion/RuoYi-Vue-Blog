@@ -67,6 +67,14 @@ const blogNewRouter = [
         meta: { title: '个人主页', roles: ['common'], section: 'profile' }
       },
 
+      // 技术频道：聚合技术分类下的文章
+      {
+        path: 'tech',
+        name: 'TechArticleList',
+        component: () => import('@/views/blog_new/views/tech/TechArticleList.vue'),
+        meta: { title: '技术笔记', roles: ['common'], section: 'tech' }
+      },
+
       // 行测、申论 · 模块知识文章列表
       {
         path: 'xingce/modules',
