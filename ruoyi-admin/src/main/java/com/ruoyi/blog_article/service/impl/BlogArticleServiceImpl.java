@@ -173,7 +173,7 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Transactional
     public boolean saveArticle(BlogArticle article, Long userId) {
         article.setUserId(userId);
-        article.setCover(blogUrlUtils.extractRelativePath(article.getCover()));
+        article.setCover(normalizeCover(article.getCover()));
         article.setViewCount(0L);
         article.setLikeCount(0L);
         article.setCommentCount(0L);
@@ -197,6 +197,7 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Transactional
     public boolean updateArticle(BlogArticle article) {
         article.setUpdateTime(new Date());
+        article.setCover(normalizeCover(article.getCover()));
         articleTagRelationMapper.deleteArticleTagRelationByArticleId(article.getId());
         // 关联修改标签
         saveArticleTags(article);
@@ -250,8 +251,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
             //                ? dto.getContent().substring(0, 200) : dto.getContent()));
             article.setCategoryId(dto.getCategoryId() != null ? dto.getCategoryId() : null);
             article.setStatus("0");
-            // todo 设置默认封面
-            article.setCover("");
+            // TODO 封面功能暂未启用，恢复时统一接入文章/分类/全局封面兜底策略
+            // article.setCover("");
             article.setCreateTime(new Date());
             article.setUserId(userId);
             article.setViewCount(0L);
@@ -264,6 +265,14 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
             count++;
         }
         return count;
+    }
+
+    /**
+     * 封面功能暂未启用，空值保持为 null，避免 MyBatis 写入空字符串并覆盖已有封面。
+     */
+    private String normalizeCover(String cover) {
+        String relativePath = blogUrlUtils.extractRelativePath(cover);
+        return relativePath == null || relativePath.isBlank() ? null : relativePath;
     }
 
     private void saveArticleTags(BlogArticle article) {

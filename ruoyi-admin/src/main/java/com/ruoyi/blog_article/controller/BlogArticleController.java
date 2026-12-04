@@ -15,7 +15,6 @@ import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.system.service.ISysUserService;
-import com.ruoyi.utils.BlogUrlUtils;
 import com.ruoyi.utils.XssUtils;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +39,6 @@ public class BlogArticleController extends BaseController {
     private String domain;
     private final IBlogArticleService blogArticleService;
     private final ISysUserService sysUserService;
-    private final BlogUrlUtils blogUrlUtils;
     private final XssUtils xssUtils;
 
 
@@ -203,7 +201,6 @@ public class BlogArticleController extends BaseController {
         article.setLikeCount(null);
         article.setCommentCount(null);
         article.setCreateTime(null);
-        article.setCover(blogUrlUtils.extractRelativePath(article.getCover()));
         boolean result = blogArticleService.updateArticle(article);
         return result ? AjaxResult.success("更新成功") : AjaxResult.error("更新失败");
     }

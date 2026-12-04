@@ -128,7 +128,8 @@
               </el-select>
             </section>
 
-            <section class="meta-section">
+            <!-- TODO 封面功能暂未启用，恢复时再开放上传入口并接入文章/分类/全局兜底策略 -->
+            <!-- <section class="meta-section">
               <div class="field-label">
                 <label>封面</label>
                 <span>可选</span>
@@ -141,7 +142,7 @@
                 :is-show-tip="false"
                 :drag="false"
               />
-            </section>
+            </section> -->
 
             <section class="meta-summary">
               <div>
@@ -225,7 +226,8 @@ export default {
         title: '',
         summary: '',
         content: '',
-        cover: '',
+        // TODO 封面功能暂未启用，保留字段用于兼容已有文章数据
+        cover: null,
         tagIds: [],
         categoryId: null,
         userId: null,
