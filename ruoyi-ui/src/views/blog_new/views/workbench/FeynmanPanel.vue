@@ -123,14 +123,17 @@
             </div>
           </div>
 
-          <div v-if="saveSummary.stuckPoints" class="completion-stuck">
+          <div v-if="saveSummary.stuckPoints || (saveSummary.stuckTags && saveSummary.stuckTags.length)" class="completion-stuck">
             <span>本次仍卡在这里</span>
+            <template v-if="saveSummary.stuckTags && saveSummary.stuckTags.length">
+              <b v-for="tag in saveSummary.stuckTags" :key="tag" class="inline-tag">{{ tag }}</b>
+            </template>
             {{ saveSummary.stuckPoints }}
           </div>
           <div class="completion-advice">{{ saveSummary.advice }}</div>
 
           <div class="completion-actions">
-            <button class="btn" @click="closeSummary">查看这张卡</button>
+            <button class="btn" @click="closeSummary">返回当前卡片</button>
             <button v-if="saveSummary.nextKpId" class="btn ghost" @click="continueNext">
               继续讲下一张
             </button>
@@ -216,8 +219,18 @@
           <div>
             <h2>{{ headTitle }}</h2>
             <div class="crumb">{{ headCrumb }}</div>
+            <div v-if="kpDescription" class="kp-desc">
+              <b>概念提示</b>
+              <span>{{ kpDescription }}</span>
+            </div>
           </div>
           <div class="hright">
+            <button
+              v-if="mode === 'review' && !saveSummary"
+              class="btn ghost mini edit-card"
+              @click="editingCard ? cancelEditCard() : startEditCard()">
+              {{ editingCard ? '取消编辑' : '编辑卡片' }}
+            </button>
             <span v-if="draftSavedAt" class="draft-state">草稿已保存 {{ formatTime(draftSavedAt) }}</span>
             <span class="badge" :class="form.status">{{ statusText(form.status) }}</span>
             <span class="stars big" @click="setMastery($event)">
@@ -272,6 +285,13 @@
               <div v-if="revealedAnswer && questionToShow.analysis" class="analysis" v-html="questionToShow.analysis"></div>
             </div>
           </details>
+          <div v-else-if="mode !== 'draft'" class="rel-q-empty">
+            <div>
+              <b>当前知识点还没有挂载例题</b>
+              <span>挂一道资料分析题后，就能把抽象公式和材料、选项、解析对应起来。</span>
+            </div>
+            <button class="btn ghost mini" @click="goLinkQuestion">去挂一道题</button>
+          </div>
 
           <!-- ① 第一次复述 -->
           <div class="step">
@@ -284,10 +304,13 @@
             <textarea
               v-model="form.myExplanation"
               class="editor"
-              :readonly="mode === 'review'"
-              placeholder="削弱题的骨架是「论点 + 论据 → 结论」。要削弱，就找它中间跳掉的那一步…"></textarea>
-            <div v-if="mode === 'review'" class="locked-note">
-              首次复述是这张卡的基线，写入后不可改 —— 它是你以后对照「有没有真的进步」的锚点
+              :readonly="mode === 'review' && !editingCard"
+              :placeholder="explanationPlaceholder"></textarea>
+            <div v-if="mode === 'review' && !editingCard" class="locked-note">
+              基线默认锁定，避免一时冲动改写；确需修正可点右上角「编辑卡片」，历史复述仍会保留。
+            </div>
+            <div v-else-if="mode === 'review' && editingCard" class="locked-note editing">
+              正在修正卡片当前内容；已经保存的旧复述仍保留在下方时间线。
             </div>
           </div>
 
@@ -302,13 +325,13 @@
               <span
                 v-for="c in stuckOptions"
                 :key="c"
-                :class="{ on: form.stuckPoints.indexOf(c) >= 0 }"
+                :class="{ on: form.stuckTags.indexOf(c) >= 0 }"
                 @click="toggleStuck(c)">{{ c }}</span>
             </div>
             <textarea
               v-model="form.stuckPoints"
               class="editor short"
-              placeholder="比如：我知道要切断因果，但说不清「另有他因」和「因果倒置」的区别…"></textarea>
+              :placeholder="stuckPlaceholder"></textarea>
           </div>
 
           <!-- ③ 二次复述 -->
@@ -327,7 +350,7 @@
             <textarea
               v-model="form.secondExplanation"
               class="editor"
-              placeholder="把①里讲不顺的地方补上，用最直白的话重讲一次…"></textarea>
+              :placeholder="secondExplanationPlaceholder"></textarea>
           </div>
 
           <!-- ④ 掌握度与状态 -->
@@ -351,6 +374,10 @@
                 <span :class="{ on: form.status === 'review' }" @click="setStatus('review')">需复习</span>
                 <span :class="{ on: form.status === 'mastered' }" @click="setStatus('mastered')">已掌握</span>
               </div>
+            </div>
+            <div class="self-assess-hint">
+              <b>{{ scheduleHint }}</b>
+              <span>1星1天 · 2星2天 · 3星4天 · 4星7天 · 5星15天；卡壳固定1天，复述中不排期。</span>
             </div>
             <div class="sched">
               <template v-if="lastSaved">
@@ -378,7 +405,10 @@
                   <span class="tl-mastery">掌握度 {{ r.masteryLevel }}</span>
                 </div>
                 <div class="tl-body">{{ plainText(r.explanationHtml) }}</div>
-                <div v-if="r.stuckPoints" class="tl-stuck">卡壳：{{ r.stuckPoints }}</div>
+                <div v-if="timelineStuckTags(r).length" class="tl-tags">
+                  <span v-for="tag in timelineStuckTags(r)" :key="tag">{{ tag }}</span>
+                </div>
+                <div v-if="stripLegacyStuckTags(r.stuckPoints)" class="tl-stuck">补充：{{ stripLegacyStuckTags(r.stuckPoints) }}</div>
               </div>
             </div>
           </div>
@@ -387,7 +417,7 @@
         <!-- 底部操作 -->
         <div class="fp-foot">
           <button class="btn" :disabled="submitting || mode === 'draft'" @click="save()">
-            {{ submitting ? '保存中…' : '保存' }}
+            {{ submitting ? '保存中…' : (editingCard ? '保存修正' : '保存') }}
           </button>
           <button class="btn ghost" :disabled="submitting || mode === 'draft'" @click="save(true)">
             保存并讲下一张 →
@@ -404,7 +434,7 @@
 </template>
 
 <script>
-import { getFeynmanQueue, getCardByKp, getCard, addCard, reviewCard } from '@/api/blog_workbench/feynman'
+import { getFeynmanQueue, getCardByKp, getCard, addCard, updateCard, reviewCard } from '@/api/blog_workbench/feynman'
 import { getKpTree, listLinkedQuestions } from '@/api/blog_workbench/kp'
 import { getQuestion } from '@/api/blog_workbench/xingce'
 import { stripHtml } from '../../utils/xingce'
@@ -442,6 +472,8 @@ export default {
       sourceAnswer: '',
       revealedAnswer: false,
       showBaseline: false,
+      editingCard: false,
+      editSnapshot: null,
       pickerModule: '',
       form: this.blankForm(),
       submitting: false,
@@ -562,6 +594,51 @@ export default {
         ? '这道题是这么问的'
         : '该知识点下已挂的题目'
     },
+    kpDescription() {
+      const leaf = this.findLeaf(this.form.knowledgePointId)
+      return (leaf && leaf.description) || ''
+    },
+    explanationPlaceholder() {
+      const leaf = this.findLeaf(this.form.knowledgePointId) || {}
+      if (leaf.module === '资料') {
+        return '例如：先说题目问的是哪一年，再判断求基期量、基期比重还是基期平均数。基期量可以现期减增长量，也可以现期除以 1 加增长率…'
+      }
+      if (leaf.module === '判断') {
+        return '例如：削弱题的骨架是「论点 + 论据 → 结论」。要削弱，就找它中间跳掉的那一步…'
+      }
+      return '假装对面是个没考过公务员的人，先用一句话说清它解决什么问题，再按步骤讲下去…'
+    },
+    stuckPlaceholder() {
+      const leaf = this.findLeaf(this.form.knowledgePointId) || {}
+      if (leaf.module === '资料') {
+        return '比如：公式会背，但看到增长量时没想到可以直接相减；或者不会根据选项差距选择估算…'
+      }
+      return '比如：知道大概方向，但中间某一步说不清，或者只能背术语、不能用自己的话解释…'
+    },
+    secondExplanationPlaceholder() {
+      const leaf = this.findLeaf(this.form.knowledgePointId) || {}
+      if (leaf.module === '资料') {
+        return '把公式、适用条件、易错时间和计算取舍补完整，再用最直白的话重讲一次…'
+      }
+      return '把第一次讲不顺的地方补上，用最直白的话重讲一次…'
+    },
+    scheduleHint() {
+      const status = this.form.status
+      if (status === 'draft') {
+        return '当前：复述中，暂不排期'
+      }
+      if (status === 'stuck') {
+        return '当前：卡壳，固定 1 天后复习'
+      }
+      const level = Number(this.form.masteryLevel || 0)
+      if (!level) {
+        return '当前：掌握度为 0，保存后暂不排期'
+      }
+      const baseDays = [0, 1, 2, 4, 7, 15][Math.min(level, 5)]
+      const reviewCount = this.card ? (this.card.reviewCount || 0) : (this.form.secondExplanation ? 2 : 1)
+      const days = status === 'mastered' && reviewCount >= 3 ? Math.round(baseDays * 1.5) : baseDays
+      return `当前预计：${days} 天后复习（以服务端保存结果为准）`
+    },
     //
     // 知识点选择器候选：按题目所属模块预筛出叶子，附带父路径便于区分
     kpCandidates() {
@@ -674,7 +751,8 @@ export default {
       if (!draft || draft.mode !== mode) {
         return
       }
-      const hasContent = draft.myExplanation || draft.secondExplanation || draft.stuckPoints
+      const hasContent = draft.myExplanation || draft.secondExplanation || draft.stuckPoints ||
+        (Array.isArray(draft.stuckTags) && draft.stuckTags.length)
       if (!hasContent && !draft.masteryLevel && (!draft.status || draft.status === 'draft')) {
         return
       }
@@ -683,6 +761,7 @@ export default {
         this.form.myExplanation = draft.myExplanation || ''
       }
       this.form.stuckPoints = draft.stuckPoints || ''
+      this.form.stuckTags = Array.isArray(draft.stuckTags) ? draft.stuckTags : []
       this.form.secondExplanation = draft.secondExplanation || ''
       this.form.status = draft.status || this.form.status
       this.form.masteryLevel = draft.masteryLevel || 0
@@ -726,7 +805,8 @@ export default {
       if (!kpId || (this.mode !== 'create' && this.mode !== 'review')) {
         return
       }
-      const hasContent = this.form.myExplanation || this.form.secondExplanation || this.form.stuckPoints
+      const hasContent = this.form.myExplanation || this.form.secondExplanation || this.form.stuckPoints ||
+        this.form.stuckTags.length
       if (!hasContent && !this.form.masteryLevel && this.form.status === 'draft') {
         this.removeStorage(this.draftKey(kpId))
         this.resetDraftTracking()
@@ -739,6 +819,7 @@ export default {
         myExplanation: this.form.myExplanation,
         secondExplanation: this.form.secondExplanation,
         stuckPoints: this.form.stuckPoints,
+        stuckTags: this.form.stuckTags,
         status: this.form.status,
         masteryLevel: this.form.masteryLevel,
         savedAt: savedAt
@@ -768,6 +849,7 @@ export default {
         knowledgePointId: null,
         myExplanation: '',
         stuckPoints: '',
+        stuckTags: [],
         secondExplanation: '',
         status: 'draft',
         masteryLevel: 0
@@ -892,6 +974,8 @@ export default {
       this.saveSummary = null
       this.revealedAnswer = false
       this.showBaseline = false
+      this.editingCard = false
+      this.editSnapshot = null
       this.card = null
       this.cardId = null
       this.lastSaved = null
@@ -916,6 +1000,8 @@ export default {
       this.saveSummary = null
       this.revealedAnswer = false
       this.showBaseline = false
+      this.editingCard = false
+      this.editSnapshot = null
       this.lastSaved = null
       getCardByKp(kpId)
         .then(res => {
@@ -963,6 +1049,8 @@ export default {
 
     enterReview(card) {
       this.draftInitializing = true
+      this.editingCard = false
+      this.editSnapshot = null
       this.card = card
       this.cardId = card.id
       this.mode = 'review'
@@ -971,7 +1059,8 @@ export default {
       this.form = {
         knowledgePointId: card.knowledgePointId,
         myExplanation: card.myExplanation || '',
-        stuckPoints: card.stuckPoints || '',
+        stuckPoints: this.stripLegacyStuckTags(card.stuckPoints),
+        stuckTags: this.timelineStuckTags(card),
         secondExplanation: '',
         status: card.status || 'review',
         masteryLevel: card.masteryLevel || 0
@@ -1011,6 +1100,8 @@ export default {
             id: n.id,
             name: n.name,
             module: n.module,
+            questionType: n.questionType,
+            description: n.description,
             path: next.slice(0, -1).join(' / ')
           })
         } else {
@@ -1054,14 +1145,89 @@ export default {
     },
 
     toggleStuck(text) {
-      const parts = this.form.stuckPoints ? this.form.stuckPoints.split('；').filter(Boolean) : []
-      const i = parts.indexOf(text)
+      const tags = this.form.stuckTags.slice()
+      const i = tags.indexOf(text)
       if (i >= 0) {
-        parts.splice(i, 1)
+        tags.splice(i, 1)
       } else {
-        parts.push(text)
+        tags.push(text)
       }
-      this.form.stuckPoints = parts.join('；')
+      this.form.stuckTags = tags
+    },
+
+    parseStuckTags(raw) {
+      if (Array.isArray(raw)) {
+        return raw
+      }
+      if (!raw) {
+        return []
+      }
+      try {
+        const parsed = JSON.parse(raw)
+        return Array.isArray(parsed) ? parsed.filter(Boolean) : []
+      } catch (e) {
+        return []
+      }
+    },
+
+    legacyStuckTags(text) {
+      const source = String(text || '')
+      return this.stuckOptions.filter(tag =>
+        new RegExp('(^|；)' + tag + '(?=；|$)').test(source)
+      )
+    },
+
+    timelineStuckTags(row) {
+      const tags = this.parseStuckTags(row && row.stuckTags)
+        .concat(this.legacyStuckTags(row && row.stuckPoints))
+      return tags.filter((tag, index) => tag && tags.indexOf(tag) === index)
+    },
+
+    stripLegacyStuckTags(text) {
+      let cleaned = String(text || '')
+      this.stuckOptions.forEach(tag => {
+        cleaned = cleaned.replace(new RegExp('(^|；)' + tag + '(?=；|$)', 'g'), '$1')
+      })
+      return cleaned.replace(/^；+|；+$/g, '').replace(/；{2,}/g, '；').trim()
+    },
+
+    startEditCard() {
+      this.editSnapshot = {
+        myExplanation: this.form.myExplanation,
+        stuckPoints: this.form.stuckPoints,
+        stuckTags: this.form.stuckTags.slice(),
+        status: this.form.status,
+        masteryLevel: this.form.masteryLevel
+      }
+      this.editingCard = true
+    },
+
+    cancelEditCard() {
+      if (this.editSnapshot) {
+        this.draftInitializing = true
+        this.form.myExplanation = this.editSnapshot.myExplanation
+        this.form.stuckPoints = this.editSnapshot.stuckPoints
+        this.form.stuckTags = this.editSnapshot.stuckTags.slice()
+        this.form.status = this.editSnapshot.status
+        this.form.masteryLevel = this.editSnapshot.masteryLevel
+        this.clearDraft(this.form.knowledgePointId)
+        this.$nextTick(() => {
+          this.draftInitializing = false
+        })
+      }
+      this.editingCard = false
+      this.editSnapshot = null
+    },
+
+    goLinkQuestion() {
+      const kpId = this.form.knowledgePointId
+      if (!kpId) {
+        return
+      }
+      this.$router.push({
+        name: 'GongkaoWorkbenchKp',
+        query: { kpId: String(kpId), tab: 'link' }
+      }).catch(() => {})
     },
 
     // ---------- 保存 ----------
@@ -1079,22 +1245,34 @@ export default {
         knowledgePointId: this.form.knowledgePointId,
         myExplanation: this.form.myExplanation,
         stuckPoints: this.form.stuckPoints,
+        stuckTags: JSON.stringify(this.form.stuckTags || []),
         secondExplanation: this.form.secondExplanation,
         status: this.form.status,
         masteryLevel: this.form.masteryLevel
       }
       this.submitting = true
-      const req = this.mode === 'create'
-        ? addCard(Object.assign({ source: this.question && this.mode === 'create' && this.question.id ? 'wrongbook' : 'manual', sourceQuestionId: this.question ? this.question.id : null }, payload))
-        : reviewCard(this.cardId, payload)
+      const editMode = this.editingCard
+      const req = editMode
+        ? updateCard(Object.assign({ id: this.cardId, secondExplanation: this.card ? this.card.secondExplanation : '' }, payload))
+        : (this.mode === 'create'
+          ? addCard(Object.assign({ source: this.question && this.question.id ? 'wrongbook' : 'manual', sourceQuestionId: this.question ? this.question.id : null }, payload))
+          : reviewCard(this.cardId, payload))
 
       req
         .then(res => {
           if (res.code === 0 || res.code === 200) {
             const saved = res.data
+            if (editMode) {
+              this.clearDraft(this.form.knowledgePointId)
+              this.lastSaved = saved
+              this.enterReview(saved)
+              this.loadTree()
+              this.$message.success('卡片已更新，历史复述仍保留在时间线')
+              return
+            }
             const next = andNext ? this.nextInQueue(saved) : null
             this.clearDraft(this.form.knowledgePointId)
-            this.recordStudy(saved)
+            this.recordStudy(saved, this.mode === 'create' ? (saved.reviewCount || 1) : 1)
             this.lastSaved = saved
             this.saveSummary = this.buildSaveSummary(saved, before, next)
             this.enterReview(saved)
@@ -1135,6 +1313,7 @@ export default {
         reviewCount: saved.reviewCount || 0,
         nextReviewTime: saved.nextReviewTime,
         stuckPoints: saved.stuckPoints,
+        stuckTags: this.parseStuckTags(saved.stuckTags),
         masteryChange: masteryChange,
         todayText: completed + ' 张 / ' + actions + ' 次',
         title: saved.status === 'mastered' ? '这张卡，你讲清了' : '这次讲台有结果了',
@@ -1143,7 +1322,7 @@ export default {
       }
     },
 
-    recordStudy(saved) {
+    recordStudy(saved, actionCount) {
       const now = new Date().toISOString()
       const recent = {
         cardId: saved.id,
@@ -1164,7 +1343,7 @@ export default {
       }
       this.todayStudy = {
         completed: cardIds.length,
-        actions: (today.actions || 0) + 1,
+        actions: (today.actions || 0) + (actionCount || 1),
         cardIds: cardIds,
         updatedAt: now
       }
@@ -1679,6 +1858,16 @@ export default {
     font-weight: 700;
     color: $gk-accent-coral;
   }
+  .inline-tag {
+    display: inline-block;
+    margin: 0 6px 3px 0;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(200, 121, 75, 0.16);
+    color: $gk-accent-coral;
+    font-size: 12px;
+    font-weight: 600;
+  }
 }
 
 .completion-advice {
@@ -1703,6 +1892,23 @@ export default {
   border-bottom: 1px solid $gk-glass-border;
   h2 { font-size: 19px; font-family: $blog-font-kaiti; letter-spacing: 1px; color: $gk-text-main; }
   .crumb { font-size: 13px; line-height: 1.6; color: $gk-text-soft; margin-top: 5px; }
+  .kp-desc {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 760px;
+    margin-top: 8px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    background: rgba(74, 124, 116, 0.08);
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: $gk-text-soft;
+    b {
+      flex-shrink: 0;
+      color: $gk-accent-blue;
+    }
+  }
   .hright { margin-left: auto; display: flex; align-items: center; gap: 14px; }
 }
 
@@ -1818,6 +2024,25 @@ export default {
     .analysis { margin-top: 10px; font-size: 13px; line-height: 1.8; color: $gk-text-main; }
   }
 }
+.rel-q-empty {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border: 1px dashed rgba(74, 124, 116, 0.3);
+  border-radius: $blog-radius;
+  background: rgba(74, 124, 116, 0.06);
+  > div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  b { font-size: 13.5px; color: $gk-text-main; }
+  span { font-size: 12.5px; line-height: 1.7; color: $gk-text-soft; }
+  .btn { margin-left: auto; flex-shrink: 0; }
+}
 .locked {
   background: rgba(122, 140, 160, 0.14);
   border-radius: 8px;
@@ -1882,6 +2107,10 @@ export default {
   border-radius: 8px;
   padding: 8px 12px;
   line-height: 1.7;
+  &.editing {
+    color: $gk-accent-blue;
+    background: rgba(74, 124, 116, 0.1);
+  }
 }
 
 .stuck-chips {
@@ -1913,6 +2142,20 @@ export default {
 .row { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
 .row-label { font-size: 13.5px; color: $gk-text-main; width: 46px; flex-shrink: 0; }
 
+.self-assess-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 2px 0 0 62px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: rgba(74, 124, 116, 0.07);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: $gk-text-soft;
+  b { flex-shrink: 0; color: $gk-accent-blue; }
+}
+
 .sched {
   margin-top: 12px;
   background: rgba(74, 124, 116, 0.1);
@@ -1943,6 +2186,20 @@ export default {
   .tl-mastery { margin-left: auto; }
 }
 .tl-body { font-size: 13.5px; line-height: 1.8; color: $gk-text-main; }
+.tl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  span {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(200, 121, 75, 0.16);
+    color: $gk-accent-coral;
+    font-size: 12px;
+    font-weight: 600;
+  }
+}
 .tl-stuck {
   margin-top: 8px;
   font-size: 13px;
@@ -2034,6 +2291,10 @@ export default {
   .completion-card { padding: 22px 18px; }
   .completion-grid { grid-template-columns: 1fr; }
   .completion-actions { align-items: stretch; flex-direction: column; }
+  .kp-desc { flex-direction: column; gap: 3px; }
+  .rel-q-empty { align-items: flex-start; flex-direction: column; }
+  .rel-q-empty .btn { margin-left: 0; }
+  .self-assess-hint { margin-left: 0; flex-direction: column; gap: 4px; }
   .fp-foot {
     align-items: stretch;
     flex-wrap: wrap;

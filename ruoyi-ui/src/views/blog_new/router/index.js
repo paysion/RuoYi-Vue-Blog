@@ -192,7 +192,7 @@ const blogNewRouter = [
             name: 'GongkaoWorkbenchKp',
             hidden: true,
             component: () => import('@/views/blog_new/views/workbench/KpAdminPanel.vue'),
-            meta: { title: '知识点大纲', roles: ['common'], bleed: true, underFold: true, contentAdmin: true }
+            meta: { title: '知识点大纲', roles: ['common'], bleed: true, underFold: true }
           }
         ]
       },

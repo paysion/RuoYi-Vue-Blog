@@ -167,15 +167,22 @@ public class XingceFeynmanServiceImpl implements IXingceFeynmanService
         card.setStatus(status);
         card.setMasteryLevel(mastery);
         card.setSource(StringUtils.isEmpty(card.getSource()) ? XingceFeynmanCard.SOURCE_MANUAL : card.getSource());
-        // 首次复述即时间线的第一行，所以初始复习次数为 1
-        card.setReviewCount(1);
+        // 首次复述是基线；如果用户第一次就完成了二次复述，两次表达都应进入时间线。
+        int reviewCount = StringUtils.isEmpty(card.getSecondExplanation()) ? 1 : 2;
+        card.setReviewCount(reviewCount);
         card.setLastReviewTime(now);
         card.setNextReviewTime(FeynmanScheduler.nextReviewTime(status, mastery, card.getReviewCount(), now));
         card.setCreateTime(now);
         card.setUpdateTime(now);
         feynmanCardMapper.insertXingceFeynmanCard(card);
 
-        insertReviewRow(card.getId(), userId, card.getMyExplanation(), card.getStuckPoints(), mastery, status, now);
+        insertReviewRow(card.getId(), userId, card.getMyExplanation(), card.getStuckPoints(),
+                card.getStuckTags(), mastery, status, now);
+        if (!StringUtils.isEmpty(card.getSecondExplanation()))
+        {
+            insertReviewRow(card.getId(), userId, card.getSecondExplanation(), card.getStuckPoints(),
+                    card.getStuckTags(), mastery, status, now);
+        }
 
         // 错题触发的卡：顺手把触发题挂到该知识点下，讲台下次就能拿它练兵
         if (XingceFeynmanCard.SOURCE_WRONG_BOOK.equals(card.getSource()) && card.getSourceQuestionId() != null)
@@ -202,19 +209,37 @@ public class XingceFeynmanServiceImpl implements IXingceFeynmanService
         XingceFeynmanCard existing = assertOwnedCard(card.getId(), userId);
 
         String status = StringUtils.isEmpty(card.getStatus()) ? existing.getStatus() : card.getStatus();
-        int mastery = FeynmanScheduler.clampMastery(card.getMasteryLevel());
-        validateExplanation(status, mastery, card.getSecondExplanation());
+        int mastery = card.getMasteryLevel() == null
+                ? FeynmanScheduler.clampMastery(existing.getMasteryLevel())
+                : FeynmanScheduler.clampMastery(card.getMasteryLevel());
+        String secondExplanation = StringUtils.isEmpty(card.getSecondExplanation())
+                ? existing.getSecondExplanation() : card.getSecondExplanation();
+        validateExplanation(status, mastery, secondExplanation);
 
+        String myExplanation = StringUtils.isEmpty(card.getMyExplanation())
+                ? existing.getMyExplanation() : card.getMyExplanation();
+        if (StringUtils.isEmpty(myExplanation))
+        {
+            throw new ServiceException("第一次复述不能为空");
+        }
         Date now = DateUtils.getNowDate();
         card.setUserId(userId);
         card.setTitle(StringUtils.isEmpty(card.getTitle()) ? existing.getTitle() : card.getTitle());
+        card.setMyExplanation(myExplanation);
         card.setStatus(status);
         card.setMasteryLevel(mastery);
-        card.setStuckPoints(card.getStuckPoints());
+        card.setStuckPoints(card.getStuckPoints() == null ? existing.getStuckPoints() : card.getStuckPoints());
+        card.setStuckTags(card.getStuckTags() == null ? existing.getStuckTags() : card.getStuckTags());
+        card.setSecondExplanation(secondExplanation);
         // reviewCount 不因「编辑」而增加，它记录的是复习动作的次数
         card.setReviewCount(existing.getReviewCount());
         card.setLastReviewTime(existing.getLastReviewTime());
-        card.setNextReviewTime(FeynmanScheduler.nextReviewTime(status, mastery, existing.getReviewCount(), now));
+        // 修正错别字或补充说明不应无故推迟复习；只有状态/掌握度变化时才重排。
+        boolean scheduleChanged = !status.equals(existing.getStatus())
+                || mastery != FeynmanScheduler.clampMastery(existing.getMasteryLevel());
+        card.setNextReviewTime(scheduleChanged
+                ? FeynmanScheduler.nextReviewTime(status, mastery, existing.getReviewCount(), now)
+                : existing.getNextReviewTime());
         card.setUpdateTime(now);
         feynmanCardMapper.updateXingceFeynmanCard(card);
         return enrich(feynmanCardMapper.selectXingceFeynmanCardById(card.getId()));
@@ -242,13 +267,16 @@ public class XingceFeynmanServiceImpl implements IXingceFeynmanService
         int reviewCount = (existing.getReviewCount() == null ? 0 : existing.getReviewCount()) + 1;
 
         // 本次复述写入时间线；卡片上的 secondExplanation 只保留最近一次，供列表展示
-        insertReviewRow(cardId, userId, body.getSecondExplanation(), body.getStuckPoints(), mastery, status, now);
+        insertReviewRow(cardId, userId, body.getSecondExplanation(), body.getStuckPoints(),
+                body.getStuckTags(), mastery, status, now);
 
         XingceFeynmanCard update = new XingceFeynmanCard();
         update.setId(cardId);
         update.setTitle(existing.getTitle());
+        update.setMyExplanation(existing.getMyExplanation());
         update.setSecondExplanation(body.getSecondExplanation());
         update.setStuckPoints(body.getStuckPoints());
+        update.setStuckTags(body.getStuckTags());
         update.setStatus(status);
         update.setMasteryLevel(mastery);
         update.setReviewCount(reviewCount);
@@ -372,13 +400,14 @@ public class XingceFeynmanServiceImpl implements IXingceFeynmanService
      * @param reviewTime 复习时间
      */
     private void insertReviewRow(Long cardId, Long userId, String explanationHtml, String stuckPoints,
-                                 Integer masteryLevel, String status, Date reviewTime)
+                                 String stuckTags, Integer masteryLevel, String status, Date reviewTime)
     {
         XingceFeynmanReview review = new XingceFeynmanReview();
         review.setCardId(cardId);
         review.setUserId(userId);
         review.setExplanationHtml(explanationHtml);
         review.setStuckPoints(stuckPoints);
+        review.setStuckTags(stuckTags);
         review.setMasteryLevel(masteryLevel);
         review.setStatus(status);
         review.setReviewTime(reviewTime);

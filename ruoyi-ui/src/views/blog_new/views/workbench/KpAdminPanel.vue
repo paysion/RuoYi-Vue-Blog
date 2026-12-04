@@ -22,6 +22,7 @@
               @click="selectNode(lv1)">
               <span class="arw" @click.stop="toggleNode(lv1)">{{ isOpen(lv1) ? '▾' : '▸' }}</span>
               {{ lv1.name }}
+              <span v-if="lv1.userId" class="scope">个人</span>
               <span class="qcnt">{{ lv1.questionCount || 0 }} 题</span>
             </div>
             <template v-if="isOpen(lv1)">
@@ -33,6 +34,7 @@
                   @click="selectNode(lv2)">
                   <span class="arw" @click.stop="toggleNode(lv2)">{{ isOpen(lv2) ? '▾' : '▸' }}</span>
                   {{ lv2.name }}
+                  <span v-if="lv2.userId" class="scope">个人</span>
                   <span class="qcnt">{{ lv2.questionCount || 0 }} 题</span>
                 </div>
                 <div
@@ -42,6 +44,7 @@
                   :class="{ on: selected && selected.id === lv3.id }"
                   @click="selectNode(lv3)">
                   {{ lv3.name }}
+                  <span v-if="lv3.userId" class="scope">个人</span>
                   <span class="qcnt">{{ lv3.questionCount || 0 }} 题</span>
                 </div>
               </template>
@@ -72,6 +75,9 @@
             </div>
             <div class="hright">
               <span class="tag">{{ selected.module }}</span>
+              <span class="tag" :class="selected.userId ? 'lav' : 'ok'">
+                {{ selected.userId ? '个人扩展' : '公共大纲' }}
+              </span>
               <span v-if="isLeaf(selected)" class="tag ok">叶子 · 可建卡可挂题</span>
               <span v-else class="tag lav">父节点 · 不可建卡</span>
             </div>
@@ -81,24 +87,24 @@
           <div v-if="tab === 'tree'" class="kp-body">
             <div class="field-row">
               <label>节点名称</label>
-              <input v-model="form.name" placeholder="如：削弱加强" />
+              <input v-model="form.name" :disabled="!canManageSelected" placeholder="如：削弱加强" />
             </div>
             <div class="field-row">
               <label>题型描述</label>
-              <input v-model="form.questionType" placeholder="如：逻辑判断（叶子节点会继承）" />
+              <input v-model="form.questionType" :disabled="!canManageSelected" placeholder="如：逻辑判断（叶子节点会继承）" />
             </div>
             <div class="field-row">
               <label>显示排序</label>
-              <input v-model.number="form.sort" type="number" style="width:110px" />
+              <input v-model.number="form.sort" :disabled="!canManageSelected" type="number" style="width:110px" />
               <label style="margin-left:18px">状态</label>
-              <select v-model="form.status" style="width:110px">
+              <select v-model="form.status" :disabled="!canManageSelected" style="width:110px">
                 <option value="0">正常</option>
                 <option value="1">停用</option>
               </select>
             </div>
             <div class="field-row">
               <label>节点说明</label>
-              <input v-model="form.description" placeholder="可选" />
+              <input v-model="form.description" :disabled="!canManageSelected" placeholder="可选" />
             </div>
 
             <div class="kp-meta">
@@ -108,13 +114,17 @@
             </div>
 
             <div class="kp-actions">
-              <button class="btn" :disabled="saving" @click="saveNode">
+              <button class="btn" :disabled="saving || !canManageSelected" @click="saveNode">
                 {{ saving ? '保存中…' : '保存修改' }}
               </button>
               <button class="btn ghost" @click="openCreate">在此节点下新增子节点</button>
-              <button class="btn danger" :disabled="saving" @click="removeNode">删除这个节点</button>
+              <button class="btn danger" :disabled="saving || !canManageSelected" @click="removeNode">删除这个节点</button>
             </div>
 
+            <div v-if="!canManageSelected" class="notice">
+              <b>公共大纲只读：</b>你可以在它下面新增自己的个人知识点，再挂题、建卡；
+              公共节点的修改需要作者、编辑或管理员角色。
+            </div>
             <div class="notice">
               <b>删除保护：</b>有子节点、或已被费曼卡引用时，服务端会拒绝删除并给出具体数量。
               表上没有外键，这道校验只能写在服务层 —— 所以别指望数据库帮你拦。
@@ -129,11 +139,14 @@
                 已挂题目 ({{ linked.length }})
                 <span class="hint">挂上题目后，讲台里讲这张卡时就能拿它们练兵</span>
               </div>
-              <button class="btn mini" :disabled="!isLeaf(selected)" @click="openPicker">＋ 挂题</button>
+              <button class="btn mini" :disabled="!isLeaf(selected) || !canManageSelected" @click="openPicker">＋ 挂题</button>
             </div>
 
             <div v-if="!isLeaf(selected)" class="notice">
               「{{ selected.name }}」是父节点，不能挂题 —— 请选到具体的叶子知识点。
+            </div>
+            <div v-else-if="!canManageSelected" class="notice">
+              这是公共知识点，当前账号只读。可回到大纲树，在它下面新增个人知识点再挂题。
             </div>
             <div v-if="linkedError" class="side-err">
               没取到已挂题目 —— 请求失败了。<span class="retry" @click="loadLinked()">重试</span>
@@ -149,7 +162,7 @@
                     <span class="tag lav">{{ q.moduleName }}</span>
                     <span>答案 {{ q.answer }}</span>
                     <span v-if="q.source" class="q-src">{{ q.source }}</span>
-                    <span class="q-ops" @click="unlink(q)">解除挂载</span>
+                    <span v-if="canManageSelected" class="q-ops" @click="unlink(q)">解除挂载</span>
                   </div>
                 </li>
               </ul>
@@ -248,6 +261,25 @@ export default {
     }
   },
   computed: {
+    currentUser() {
+      return this.$store.state.user || {}
+    },
+    canManagePublic() {
+      const roles = this.$store.getters.roles || []
+      return this.currentUser.id === 1 || roles.includes('admin') || roles.includes('editor') || roles.includes('author')
+    },
+    canManageSelected() {
+      if (!this.selected) {
+        return false
+      }
+      if (!this.selected.id) {
+        return true
+      }
+      if (!this.selected.userId) {
+        return this.canManagePublic
+      }
+      return String(this.selected.userId) === String(this.currentUser.id) || this.currentUser.id === 1
+    },
     count() {
       let n = 0
       const walk = list => (list || []).forEach(x => {
@@ -262,7 +294,7 @@ export default {
     }
   },
   created() {
-    this.loadTree()
+    this.loadTree().then(() => this.applyRouteQuery())
     listModules()
       .then(res => {
         if (res.code === 0 || res.code === 200) {
@@ -282,6 +314,7 @@ export default {
         .then(res => {
           if (res.code === 0 || res.code === 200) {
             this.tree = res.data || []
+            this.applyRouteQuery()
           } else {
             this.treeError = true
           }
@@ -317,6 +350,29 @@ export default {
       })
       walk(this.tree)
       return hit
+    },
+
+    applyRouteQuery() {
+      const kpId = Number(this.$route.query.kpId || 0)
+      if (!kpId || !this.tree.length) {
+        return
+      }
+      const node = this.findById(kpId)
+      if (!node) {
+        return
+      }
+      String(node.ancestors || '')
+        .split(',')
+        .forEach(idStr => {
+          const id = Number(idStr)
+          if (id) {
+            this.$set(this.openNodes, id, true)
+          }
+        })
+      this.selectNode(node)
+      if (this.$route.query.tab === 'link') {
+        this.switchToLink()
+      }
     },
 
     parentName(node) {
@@ -376,6 +432,10 @@ export default {
     },
 
     saveNode() {
+      if (!this.canManageSelected) {
+        this.$message.warning('公共知识点只读，请在它下面新增个人知识点')
+        return
+      }
       if (!this.form.name || !this.form.name.trim()) {
         this.$message.warning('节点名称不能为空')
         return
@@ -414,6 +474,10 @@ export default {
     },
 
     removeNode() {
+      if (!this.canManageSelected) {
+        this.$message.warning('没有权限删除这个知识点')
+        return
+      }
       if (!this.selected || !this.selected.id) {
         this.$message.warning('新节点还没保存，无需删除')
         return
@@ -487,6 +551,10 @@ export default {
     },
 
     openPicker() {
+      if (!this.canManageSelected) {
+        this.$message.warning('没有权限给这个知识点挂题')
+        return
+      }
       this.picked = []
       this.candQuery = { moduleId: null, keyword: '', pageNum: 1, pageSize: 10 }
       this.pickerVisible = true
@@ -620,6 +688,14 @@ export default {
   &.l2 { padding-left: 22px; }
   &.l3 { padding-left: 38px; font-size: 13px; }
   .arw { font-size: 9px; color: $gk-text-soft; width: 10px; flex-shrink: 0; }
+  .scope {
+    font-size: 10px;
+    color: $gk-accent-blue;
+    background: $gk-accent-soft;
+    border-radius: 9px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+  }
   .qcnt { margin-left: auto; font-size: 11px; color: $gk-text-soft; flex-shrink: 0; }
 }
 
@@ -681,6 +757,11 @@ export default {
     font-size: 13.5px;
     color: $gk-text-main;
     &:focus { border-color: $gk-accent-blue; }
+    &:disabled {
+      color: $gk-text-soft;
+      background: rgba(74, 124, 116, 0.06);
+      cursor: not-allowed;
+    }
   }
 }
 

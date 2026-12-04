@@ -122,6 +122,10 @@
                 <div class="stat-label">今日正确率</div>
               </div>
               <div class="stat-box">
+                <div class="stat-num accent">{{ stats.todayReviews || 0 }}</div>
+                <div class="stat-label">今日复述</div>
+              </div>
+              <div class="stat-box">
                 <div class="stat-num">{{ stats.streakDays || 0 }}</div>
                 <div class="stat-label">连续学习天数</div>
               </div>
@@ -132,7 +136,7 @@
             </div>
             <div class="stat-sub">
               本周 {{ stats.weekTotal || 0 }} 题 · 正确率 {{ stats.weekRate || 0 }}%　|
-              讲台共 {{ stats.totalCards || 0 }} 张卡
+              复述 {{ stats.weekReviews || 0 }} 次 · 讲台共 {{ stats.totalCards || 0 }} 张卡
             </div>
             <template v-if="(stats.byModule || []).length">
               <div class="stat-sub">各模块正确率（本周）</div>
@@ -394,7 +398,7 @@ export default {
 // ---------- ④ 进度与统计 ----------
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 14px;
   margin: 6px 0 14px;
 }
@@ -474,6 +478,26 @@ export default {
     font-weight: 600;
     margin-left: 4px;
     text-decoration: underline;
+  }
+}
+
+@media (max-width: 720px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stat-box:last-child {
+    grid-column: span 2;
+  }
+  .act-list li {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .act-list .kp {
+    width: 100%;
+    min-width: 0;
+  }
+  .act-list .btn {
+    margin-left: 0;
   }
 }
 

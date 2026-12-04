@@ -81,8 +81,8 @@ public class XingceKnowledgePointController extends BaseController
     public AjaxResult add(@RequestBody XingceKnowledgePoint knowledgePoint)
     {
         validateParent(knowledgePoint.getParentId());
-        // 编辑/管理员在维护页新增的是公共大纲；普通用户新增的是个人扩展节点
-        knowledgePoint.setUserId(SecurityUtils.hasRole("editor") ? null : SecurityUtils.getUserId());
+        // 作者/编辑/管理员维护公共大纲；普通学习者新增的是自己的个人扩展节点
+        knowledgePoint.setUserId(canManagePublic() ? null : SecurityUtils.getUserId());
         return toAjax(xingceKnowledgePointService.insert(knowledgePoint));
     }
 
@@ -155,9 +155,9 @@ public class XingceKnowledgePointController extends BaseController
     private XingceKnowledgePoint requireVisible(Long id)
     {
         XingceKnowledgePoint knowledgePoint = requireExisting(id);
-        if (SecurityUtils.hasRole("editor")
-                || knowledgePoint.getUserId() == null
-                || knowledgePoint.getUserId().equals(SecurityUtils.getUserId()))
+        if (knowledgePoint.getUserId() == null
+                || knowledgePoint.getUserId().equals(SecurityUtils.getUserId())
+                || SecurityUtils.hasRole("admin"))
         {
             return knowledgePoint;
         }
@@ -167,10 +167,11 @@ public class XingceKnowledgePointController extends BaseController
     private XingceKnowledgePoint requireManageable(Long id)
     {
         XingceKnowledgePoint knowledgePoint = requireExisting(id);
-        // 公共节点只允许编辑维护；个人节点只允许本人维护
-        if (SecurityUtils.hasRole("editor")
+        // 公共节点只允许作者/编辑/管理员维护；个人节点只允许本人（或管理员）维护
+        if ((knowledgePoint.getUserId() == null && canManagePublic())
                 || (knowledgePoint.getUserId() != null
-                && knowledgePoint.getUserId().equals(SecurityUtils.getUserId())))
+                && (knowledgePoint.getUserId().equals(SecurityUtils.getUserId())
+                || SecurityUtils.hasRole("admin"))))
         {
             return knowledgePoint;
         }
@@ -193,5 +194,12 @@ public class XingceKnowledgePointController extends BaseController
         {
             requireVisible(parentId);
         }
+    }
+
+    private boolean canManagePublic()
+    {
+        return SecurityUtils.hasRole("admin")
+                || SecurityUtils.hasRole("editor")
+                || SecurityUtils.hasRole("author");
     }
 }

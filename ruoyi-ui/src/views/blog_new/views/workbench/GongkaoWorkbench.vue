@@ -66,7 +66,7 @@ export default {
         { key: 'knowledge', route: 'GongkaoWorkbenchKnowledge', name: '模块知识管理', icon: '📝', underFold: true, knowledgeAdmin: true },
         { key: 'bank', route: 'GongkaoWorkbenchBank', name: '题库管理', icon: '🗂', underFold: true, contentAdmin: true },
         { key: 'spider', route: 'GongkaoWorkbenchSpider', name: '真题爬取', icon: '🕸️', underFold: true, contentAdmin: true },
-        { key: 'kp', route: 'GongkaoWorkbenchKp', name: '知识点大纲', icon: '🌳', underFold: true, contentAdmin: true }
+        { key: 'kp', route: 'GongkaoWorkbenchKp', name: '知识点大纲', icon: '🌳', underFold: true }
       ]
     }
   },

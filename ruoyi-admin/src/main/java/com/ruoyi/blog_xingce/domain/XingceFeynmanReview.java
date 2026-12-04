@@ -35,8 +35,11 @@ public class XingceFeynmanReview extends BaseEntity
     /** 本次复述内容（HTML） */
     private String explanationHtml;
 
-    /** 本次卡壳点 */
+    /** 本次卡壳点补充说明 */
     private String stuckPoints;
+
+    /** 本次结构化卡壳标签（JSON 数组字符串） */
+    private String stuckTags;
 
     /** 本次自评掌握度（0-5） */
     private Integer masteryLevel;

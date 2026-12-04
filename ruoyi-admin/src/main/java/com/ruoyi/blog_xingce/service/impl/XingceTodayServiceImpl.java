@@ -16,6 +16,7 @@ import com.ruoyi.blog_xingce.domain.XingceFeynmanCard;
 import com.ruoyi.blog_xingce.domain.XingceStatItem;
 import com.ruoyi.blog_xingce.mapper.XingceAnswerRecordMapper;
 import com.ruoyi.blog_xingce.mapper.XingceFeynmanCardMapper;
+import com.ruoyi.blog_xingce.mapper.XingceFeynmanReviewMapper;
 import com.ruoyi.blog_xingce.service.IXingceTodayService;
 
 /**
@@ -40,6 +41,9 @@ public class XingceTodayServiceImpl implements IXingceTodayService
 
     @Autowired
     private XingceFeynmanCardMapper feynmanCardMapper;
+
+    @Autowired
+    private XingceFeynmanReviewMapper feynmanReviewMapper;
 
     /**
      * 查询「接着上次」（行测侧）
@@ -81,10 +85,13 @@ public class XingceTodayServiceImpl implements IXingceTodayService
 
         List<XingceStatItem> daily =
                 answerRecordMapper.selectDailyStats(userId, daysAgo(STREAK_LOOKBACK_DAYS));
+        List<XingceStatItem> reviewDaily =
+                feynmanReviewMapper.selectDailyReviewStats(userId, daysAgo(STREAK_LOOKBACK_DAYS));
 
         // 今日：直接取当天那一行
         int todayTotal = 0;
         int todayCorrect = 0;
+        int todayReviews = 0;
         Set<String> activeDates = new HashSet<>();
         for (XingceStatItem row : daily)
         {
@@ -95,10 +102,19 @@ public class XingceTodayServiceImpl implements IXingceTodayService
                 todayCorrect = nz(row.getCorrect());
             }
         }
+        for (XingceStatItem row : reviewDaily)
+        {
+            activeDates.add(row.getStatDate());
+            if (today.equals(row.getStatDate()))
+            {
+                todayReviews = nz(row.getTotal());
+            }
+        }
 
         // 本周：日期字符串按 yyyy-MM-dd 可直接比较大小
         int weekTotal = 0;
         int weekCorrect = 0;
+        int weekReviews = 0;
         for (XingceStatItem row : daily)
         {
             if (row.getStatDate() != null && row.getStatDate().compareTo(weekStart) >= 0)
@@ -107,14 +123,23 @@ public class XingceTodayServiceImpl implements IXingceTodayService
                 weekCorrect += nz(row.getCorrect());
             }
         }
+        for (XingceStatItem row : reviewDaily)
+        {
+            if (row.getStatDate() != null && row.getStatDate().compareTo(weekStart) >= 0)
+            {
+                weekReviews += nz(row.getTotal());
+            }
+        }
 
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("todayTotal", todayTotal);
         stats.put("todayCorrect", todayCorrect);
         stats.put("todayRate", rate(todayCorrect, todayTotal));
+        stats.put("todayReviews", todayReviews);
         stats.put("weekTotal", weekTotal);
         stats.put("weekCorrect", weekCorrect);
         stats.put("weekRate", rate(weekCorrect, weekTotal));
+        stats.put("weekReviews", weekReviews);
         stats.put("streakDays", calcStreak(activeDates, fmt));
         stats.put("masteredKp", feynmanCardMapper.countByStatus(userId, XingceFeynmanCard.STATUS_MASTERED));
         stats.put("totalCards", feynmanCardMapper.countByUser(userId));

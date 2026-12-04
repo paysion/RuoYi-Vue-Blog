@@ -116,7 +116,9 @@ export default {
     },
     // 整屏页面通过路由 meta 控制顶栏显隐
     hideNavbar() {
-      return !!(this.$route.meta && this.$route.meta.hideNavbar)
+      return (this.$route.matched || []).some(
+        record => record.meta && record.meta.hideNavbar
+      )
     },
     // 是否已登录（token 由 store 维护，登出/登录后同步更新）
     loggedIn() {

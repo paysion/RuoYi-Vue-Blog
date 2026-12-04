@@ -1,7 +1,9 @@
 package com.ruoyi.blog_xingce.mapper;
 
+import java.util.Date;
 import java.util.List;
 import com.ruoyi.blog_xingce.domain.XingceFeynmanReview;
+import com.ruoyi.blog_xingce.domain.XingceStatItem;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -21,6 +23,16 @@ public interface XingceFeynmanReviewMapper
      * @return 复习记录集合
      */
     public List<XingceFeynmanReview> selectReviewListByCardId(Long cardId);
+
+    /**
+     * 按天统计复习次数（今日统计与连续学习天数使用）
+     *
+     * @param userId 用户ID
+     * @param fromDate 起始时间
+     * @return 按天聚合的复习次数
+     */
+    public List<XingceStatItem> selectDailyReviewStats(@Param("userId") Long userId,
+                                                       @Param("fromDate") Date fromDate);
 
     /**
      * 新增一条复习记录

@@ -12,9 +12,10 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * 费曼学习卡片对象 blog_xingce_feynman_card
  *
  * 一个知识点一人一卡（唯一键 uk_kp_user）。字段分工：
- *   myExplanation     首次基线复述，写入后不可变，作为长期对照锚点
+ *   myExplanation     首次基线复述，可通过显式编辑修正；历史复述仍保留在复习时间线
  *   secondExplanation 最近一次复述，冗余存，供列表与今日页展示，避免 join 复习表
  *   stuckPoints       卡壳点：哪里讲不顺、用了哪个术语糊弄自己、逻辑断在哪
+ *   stuckTags         结构化卡壳标签（JSON 数组字符串）
  * 完整复习历史见 blog_xingce_feynman_review。
  *
  * @author ruoyi
@@ -57,11 +58,14 @@ public class XingceFeynmanCard extends BaseEntity
     /** 卡片标题（默认取知识点名） */
     private String title;
 
-    /** 首次复述（HTML，用自己的话讲给新手）；写入后不可变 */
+    /** 首次复述（HTML，用自己的话讲给新手） */
     private String myExplanation;
 
-    /** 卡壳点记录 */
+    /** 卡壳点补充说明 */
     private String stuckPoints;
+
+    /** 结构化卡壳标签（JSON 数组字符串） */
+    private String stuckTags;
 
     /** 最近一次复述（HTML），冗余存，列表展示用 */
     private String secondExplanation;

@@ -11,6 +11,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="title"             column="title"             />
         <result property="myExplanation"     column="my_explanation"    />
         <result property="stuckPoints"       column="stuck_points"      />
+        <result property="stuckTags"         column="stuck_tags"        />
         <result property="secondExplanation" column="second_explanation"/>
         <result property="status"            column="status"            />
         <result property="masteryLevel"      column="mastery_level"     />
@@ -29,7 +30,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 卡片查询公共列：联知识点表带出名称/模块/题型，供列表与卡头展示 -->
     <sql id="selectXingceFeynmanCardVo">
-        select c.id, c.knowledge_point_id, c.user_id, c.title, c.my_explanation, c.stuck_points,
+        select c.id, c.knowledge_point_id, c.user_id, c.title, c.my_explanation, c.stuck_points, c.stuck_tags,
                c.second_explanation, c.status, c.mastery_level, c.source, c.source_question_id,
                c.review_count, c.last_review_time, c.next_review_time, c.create_time, c.update_time,
                k.name          as kp_name,
@@ -109,6 +110,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null">title,</if>
             <if test="myExplanation != null">my_explanation,</if>
             <if test="stuckPoints != null">stuck_points,</if>
+            <if test="stuckTags != null">stuck_tags,</if>
             <if test="secondExplanation != null">second_explanation,</if>
             <if test="status != null">status,</if>
             <if test="masteryLevel != null">mastery_level,</if>
@@ -126,6 +128,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="title != null">#{title},</if>
             <if test="myExplanation != null">#{myExplanation},</if>
             <if test="stuckPoints != null">#{stuckPoints},</if>
+            <if test="stuckTags != null">#{stuckTags},</if>
             <if test="secondExplanation != null">#{secondExplanation},</if>
             <if test="status != null">#{status},</if>
             <if test="masteryLevel != null">#{masteryLevel},</if>
@@ -141,11 +144,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 卡片更新刻意「无条件覆盖」业务列，而不是 RuoYi 惯用的 <if test="xx != null"> 条件更新。
          原因：状态回到「复述中」或掌握度归零时，必须能把 next_review_time 显式置为 NULL（退出到期队列），
-         条件更新做不到「写 NULL」。不可变列（knowledge_point_id / user_id / my_explanation）不在此处更新。 -->
+         条件更新做不到「写 NULL」。knowledge_point_id / user_id 等归属列不在此处更新。 -->
     <update id="updateXingceFeynmanCard" parameterType="XingceFeynmanCard">
         update blog_xingce_feynman_card
         set title             = #{title},
+            my_explanation    = #{myExplanation},
             stuck_points      = #{stuckPoints},
+            stuck_tags        = #{stuckTags},
             second_explanation = #{secondExplanation},
             status            = #{status},
             mastery_level     = #{masteryLevel},
