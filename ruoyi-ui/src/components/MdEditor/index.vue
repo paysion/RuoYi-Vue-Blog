@@ -19,12 +19,14 @@
 <script>
 import VMdEditor from '@kangc/v-md-editor/lib/codemirror-editor'
 import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
+import createKatexPlugin from '@kangc/v-md-editor/lib/plugins/katex/npm'
 import Codemirror from 'codemirror'
 import Prism from 'prismjs'
 import { uploadArticleImage } from '@/api/blog_article/article'
 
 import '@kangc/v-md-editor/lib/style/codemirror-editor.css'
 import '@kangc/v-md-editor/lib/theme/style/github.css'
+import 'katex/dist/katex.min.css'
 import 'codemirror/lib/codemirror.css'
 import 'codemirror/mode/markdown/markdown'
 import 'codemirror/addon/edit/closebrackets'
@@ -40,6 +42,11 @@ VMdEditor.Codemirror = Codemirror
 VMdEditor.use(githubTheme, {
   Prism
 })
+VMdEditor.use(createKatexPlugin({
+  throwOnError: false,
+  errorColor: '#c0392b',
+  strict: 'ignore'
+}))
 
 export default {
   name: 'MdEditor',
@@ -51,7 +58,7 @@ export default {
     minHeight: { type: Number, default: 560 },
     // 传 100% 时铺满父容器；不传则使用 minHeight
     height: { type: String, default: '' },
-    placeholder: { type: String, default: '开始书写正文，支持 Markdown、表格、代码块与图片上传...' },
+    placeholder: { type: String, default: '开始书写正文，支持 Markdown、LaTeX 公式、表格、代码块与图片上传...' },
     readonly: { type: Boolean, default: false }
   },
   data() {

@@ -34,9 +34,8 @@
 </template>
 
 <script>
-import DOMPurify from 'dompurify'
 import { getArticle } from '@/api/blog_article/article'
-import { marked } from '@/utils/markdown'
+import { renderMarkdown } from '@/utils/markdown'
 import { checkPermi } from '@/utils/permission'
 import 'github-markdown-css/github-markdown.css'
 
@@ -65,7 +64,7 @@ export default {
     // markdown 渲染后再净化一层，防注入
     renderedContent() {
       if (!this.article || !this.article.content) return ''
-      return DOMPurify.sanitize(marked(this.article.content))
+      return renderMarkdown(this.article.content)
     },
     canEditArticle() {
       if (!this.article || !checkPermi(['blog_article:article:edit'])) {
