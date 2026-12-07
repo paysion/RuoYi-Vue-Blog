@@ -724,10 +724,11 @@ export default {
     },
     openArticleDetail(id) {
       if (!id) return
-      this.$router.push({
+      const target = this.$router.resolve({
         name: 'BlogArticleDetail',
         params: { id }
-      }).catch(() => {})
+      })
+      window.open(target.href, '_blank', 'noopener')
     },
     goOverview() {
       this.$router.push({ name: 'BlogWorkbenchOverview' }).catch(() => {})
