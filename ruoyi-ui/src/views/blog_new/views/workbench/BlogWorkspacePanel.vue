@@ -725,7 +725,7 @@ export default {
     openArticleDetail(id) {
       if (!id) return
       const target = this.$router.resolve({
-        name: 'BlogArticleDetail',
+        name: 'ArticleDetail',
         params: { id }
       })
       window.open(target.href, '_blank', 'noopener')

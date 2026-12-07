@@ -350,8 +350,10 @@ export default {
     },
 
     previewArticle(row) {
-      const name = this.subject === 'shenlun' ? 'ShenlunModuleArticleDetail' : 'XingceModuleArticleDetail'
-      const route = this.$router.resolve({ name, params: { articleId: row.id } })
+      const route = this.$router.resolve({
+        name: 'ArticleDetail',
+        params: { id: row.id }
+      })
       window.open(route.href, '_blank')
     },
 

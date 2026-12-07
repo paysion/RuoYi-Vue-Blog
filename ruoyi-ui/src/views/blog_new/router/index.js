@@ -19,11 +19,6 @@ const moduleListRouteBySubject = {
   shenlun: 'ShenlunModuleList'
 }
 
-const moduleDetailRouteBySubject = {
-  xingce: 'XingceModuleArticleDetail',
-  shenlun: 'ShenlunModuleArticleDetail'
-}
-
 const blogNewRouter = [
   {
     path: '/tool/migrate',
@@ -84,27 +79,11 @@ const blogNewRouter = [
         meta: { title: '行测模块知识', roles: ['common'], section: 'xingce' }
       },
       {
-        path: 'xingce/modules/:articleId',
-        name: 'XingceModuleArticleDetail',
-        hidden: true,
-        component: () => import('@/views/blog_new/views/module/ModuleArticleDetail.vue'),
-        props: route => ({ subject: 'xingce', articleId: route.params.articleId }),
-        meta: { title: '行测模块知识文章', roles: ['common'], section: 'xingce', hideNavbar: true }
-      },
-      {
         path: 'shenlun/modules',
         name: 'ShenlunModuleList',
         component: () => import('@/views/blog_new/views/module/ModuleArticleList.vue'),
         props: { subject: 'shenlun' },
         meta: { title: '申论模块知识', roles: ['common'], section: 'shenlun' }
-      },
-      {
-        path: 'shenlun/modules/:articleId',
-        name: 'ShenlunModuleArticleDetail',
-        hidden: true,
-        component: () => import('@/views/blog_new/views/module/ModuleArticleDetail.vue'),
-        props: route => ({ subject: 'shenlun', articleId: route.params.articleId }),
-        meta: { title: '申论模块知识文章', roles: ['common'], section: 'shenlun', hideNavbar: true }
       },
       // 工作台首页（三卡片：博客文章 / 行测申论 / 小说创作）
       {
@@ -244,9 +223,10 @@ const blogNewRouter = [
       },
       {
         path: 'article/:id',
-        name: 'BlogArticleDetail',
-        component: () => import('@/views/blog_new/views/BlogArticleDetail.vue'),
-        meta: { title: '文章详情', roles: ['common'] },
+        name: 'ArticleDetail',
+        component: () => import('@/views/blog_new/views/article/ArticleDetail.vue'),
+        props: route => ({ articleId: route.params.id }),
+        meta: { title: '文章详情', roles: ['common'], hideNavbar: true },
         hidden: true
       },
       {
@@ -309,8 +289,10 @@ const blogNewRouter = [
         path: 'gongkao/:subject/:articleId',
         hidden: true,
         redirect: to => {
-          const name = moduleDetailRouteBySubject[to.params.subject]
-          return name ? { name, params: { articleId: to.params.articleId } } : '/blog/home'
+          const isModuleSubject = to.params.subject === 'xingce' || to.params.subject === 'shenlun'
+          return isModuleSubject
+            ? { name: 'ArticleDetail', params: { id: to.params.articleId } }
+            : '/blog/home'
         }
       },
       {

@@ -155,8 +155,8 @@ export default {
     // 跳转独立详情页
     goDetail(a) {
       this.$router.push({
-        name: this.subject === 'shenlun' ? 'ShenlunModuleArticleDetail' : 'XingceModuleArticleDetail',
-        params: { articleId: a.id }
+        name: 'ArticleDetail',
+        params: { id: a.id }
       })
     },
 

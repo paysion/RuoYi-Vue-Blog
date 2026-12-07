@@ -210,11 +210,7 @@ export default {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
     goArticle(id) {
-      const query = { section: 'tech' }
-      if (this.activeCategoryCode) {
-        query.category = this.activeCategoryCode
-      }
-      this.$router.push({ name: 'BlogArticleDetail', params: { id }, query })
+      this.$router.push({ name: 'ArticleDetail', params: { id } })
     },
     formatDate(value) {
       if (!value) return ''

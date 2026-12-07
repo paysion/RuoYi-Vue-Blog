@@ -53,12 +53,8 @@ import { checkPermi } from '@/utils/permission'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
-  name: 'ModuleArticleDetail',
+  name: 'ArticleDetail',
   props: {
-    subject: {
-      type: String,
-      required: true
-    },
     articleId: {
       type: [String, Number],
       required: true
@@ -76,7 +72,12 @@ export default {
   },
   computed: {
     detailKey() {
-      return `${this.subject}:${this.articleId}`
+      return String(this.articleId)
+    },
+    channelCode() {
+      if (!this.article) return ''
+      const codes = [this.article.parentCategoryCode, this.article.categoryCode]
+      return codes.find(code => ['xingce', 'shenlun', 'tech'].includes(code)) || ''
     },
     // markdown 渲染后再净化一层，防注入
     renderedContent() {
@@ -172,18 +173,33 @@ export default {
       }
       this.summaryTyping = false
     },
-    // 返回对应科目的模块知识列表
+    // 根据文章所属频道返回对应列表
     goBack() {
-      this.$router.push({
-        name: this.subject === 'shenlun' ? 'ShenlunModuleList' : 'XingceModuleList'
-      })
+      if (this.channelCode === 'tech') {
+        const query = this.article.categoryCode && this.article.categoryCode !== 'tech'
+          ? { category: this.article.categoryCode }
+          : {}
+        this.$router.push({ name: 'TechArticleList', query })
+        return
+      }
+      if (this.channelCode === 'xingce' || this.channelCode === 'shenlun') {
+        this.$router.push({
+          name: this.channelCode === 'shenlun' ? 'ShenlunModuleList' : 'XingceModuleList'
+        })
+        return
+      }
+      this.$router.push('/blog/home')
     },
     openEditor() {
-      const params = new URLSearchParams({ subject: this.subject })
+      const params = new URLSearchParams()
+      if (this.channelCode === 'xingce' || this.channelCode === 'shenlun') {
+        params.set('subject', this.channelCode)
+      }
       if (this.article.categoryId) {
         params.set('categoryId', this.article.categoryId)
       }
-      window.open('/blog_manage/article-edit/' + this.article.id + '?' + params.toString(), '_blank')
+      const query = params.toString()
+      window.open('/blog_manage/article-edit/' + this.article.id + (query ? '?' + query : ''), '_blank')
     },
     onChildMessage(e) {
       if (e.origin !== window.location.origin) return

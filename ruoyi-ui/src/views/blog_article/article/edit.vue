@@ -37,6 +37,15 @@
           AI 助手
         </button>
         <button
+          class="tool-button"
+          :disabled="!canPreview"
+          :title="previewButtonTitle"
+          @click="previewArticle"
+        >
+          <i class="el-icon-view"></i>
+          预览
+        </button>
+        <button
           v-if="!isPublished"
           class="draft-button"
           :disabled="saving"
@@ -297,6 +306,15 @@ export default {
     },
     isPublished() {
       return !!this.form.id && this.form.status === '0'
+    },
+    canPreview() {
+      return !!this.form.id && this.isPublished && !this.loading
+    },
+    previewButtonTitle() {
+      if (!this.form.id) return '保存并发布后可预览'
+      if (!this.isPublished) return '发布后可预览'
+      if (this.isDirty) return '预览最近一次发布的版本'
+      return '在新标签页预览文章'
     },
     isDirty() {
       if (!this.savedSnapshot) return false
@@ -672,6 +690,25 @@ export default {
       return this.handleKeyboardSave()
     },
 
+    previewArticle() {
+      if (!this.canPreview) return
+      if (this.isDirty) {
+        this.$modal.confirm('当前修改尚未保存，预览将显示最近一次发布的版本。确定继续吗？')
+          .then(() => this.openPreviewTab())
+          .catch(() => {})
+        return
+      }
+      this.openPreviewTab()
+    },
+
+    openPreviewTab() {
+      const target = this.$router.resolve({
+        name: 'ArticleDetail',
+        params: { id: this.form.id }
+      })
+      window.open(target.href, '_blank', 'noopener')
+    },
+
     handleArticleCommand(command) {
       if (command !== 'draft') return
       this.$modal.confirm('转为草稿后，前台将不再展示这篇文章。确定继续吗？')
@@ -889,9 +926,14 @@ export default {
   color: $gk-text-soft;
 
   &.active,
-  &:hover {
+  &:hover:not(:disabled) {
     color: $gk-accent-blue;
     background: rgba(255, 255, 255, 0.76);
+  }
+
+  &:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
   }
 }
 

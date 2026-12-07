@@ -28,7 +28,12 @@ import githubTheme from '@kangc/v-md-editor/lib/theme/github.js'
 import createKatexPlugin from '@kangc/v-md-editor/lib/plugins/katex/npm'
 import markdownItContainer from '@kangc/v-md-editor/lib/utils/markdown-it-container'
 import Codemirror from 'codemirror'
-import Prism from 'prismjs'
+import Hljs from 'highlight.js/lib/highlight'
+import bash from 'highlight.js/lib/languages/bash'
+import java from 'highlight.js/lib/languages/java'
+import json from 'highlight.js/lib/languages/json'
+import python from 'highlight.js/lib/languages/python'
+import sql from 'highlight.js/lib/languages/sql'
 import { uploadArticleImage } from '@/api/blog_article/article'
 import { MAX_ARTICLE_IMAGE_SIZE as MAX_IMAGE_SIZE, prepareArticleImage } from '@/utils/articleImage'
 import {
@@ -49,11 +54,12 @@ import 'codemirror/addon/edit/matchbrackets'
 import 'codemirror/addon/hint/show-hint'
 import 'codemirror/addon/hint/show-hint.css'
 import 'codemirror/addon/selection/active-line'
-import 'prismjs/components/prism-bash'
-import 'prismjs/components/prism-json'
-import 'prismjs/components/prism-java'
-import 'prismjs/components/prism-python'
-import 'prismjs/components/prism-sql'
+
+Hljs.registerLanguage('bash', bash)
+Hljs.registerLanguage('java', java)
+Hljs.registerLanguage('json', json)
+Hljs.registerLanguage('python', python)
+Hljs.registerLanguage('sql', sql)
 
 const CALLOUT_COMMAND = 'callout'
 const FORMULA_TOOLBAR = 'formula'
@@ -110,7 +116,7 @@ VMdEditor.toolbar(FORMULA_TOOLBAR, {
   }
 })
 VMdEditor.use(githubTheme, {
-  Prism
+  Hljs
 })
 VMdEditor.use(createKatexPlugin({
   throwOnError: false,
