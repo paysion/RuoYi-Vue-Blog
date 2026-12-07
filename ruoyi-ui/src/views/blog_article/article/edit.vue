@@ -165,6 +165,26 @@
 
               <section class="meta-section">
                 <div class="field-label">
+                  <label>管理文件夹</label>
+                  <span>仅自己可见</span>
+                </div>
+                <el-select
+                  v-model="form.folderId"
+                  class="full-select"
+                  filterable
+                  clearable
+                  placeholder="未归档">
+                  <el-option
+                    v-for="folder in folderList"
+                    :key="folder.id"
+                    :label="folder.label"
+                    :value="folder.id"
+                  />
+                </el-select>
+              </section>
+
+              <section class="meta-section">
+                <div class="field-label">
                   <label>标签</label>
                   <span>{{ form.tagIds.length }} 个</span>
                 </div>
@@ -237,11 +257,12 @@
 </template>
 
 <script>
-import { getArticleForEdit, addArticle, updateArticle } from '@/api/blog_article/article'
+import { getArticleForEdit, addArticle, updateArticle, getArticleFolderTree } from '@/api/blog_article/article'
 import { listAllTag } from '@/api/blog_article/tag'
 import { listCategory } from '@/api/blog_article/category'
 import { generateArticleSummary } from '@/api/blog_article/ai'
 import { checkPermi } from '@/utils/permission'
+import { flattenArticleFolders } from '@/views/blog_new/utils/articleFolder'
 import MdEditor from '@/components/MdEditor'
 import AiAssistantPanel from './components/AiAssistantPanel'
 
@@ -252,6 +273,7 @@ export default {
     return {
       form: this.emptyForm(),
       categoryList: [],
+      folderList: [],
       tagList: [],
       loading: false,
       saving: false,
@@ -384,6 +406,7 @@ export default {
         cover: null,
         tagIds: [],
         categoryId: null,
+        folderId: null,
         userId: null,
         status: '0',
         viewCount: 0,
@@ -429,6 +452,11 @@ export default {
         flatten(res.data || [])
         this.categoryList = flat
       }).catch(() => {})
+
+      getArticleFolderTree().then(res => {
+        const tree = (res.data && res.data.folders) || []
+        this.folderList = flattenArticleFolders(tree)
+      }).catch(() => {})
     },
 
     initNew() {
@@ -437,6 +465,8 @@ export default {
       this.form.status = this.$route.query.status === '1' ? '1' : '0'
       const categoryId = Number(this.$route.query.categoryId)
       this.form.categoryId = Number.isFinite(categoryId) && categoryId > 0 ? categoryId : null
+      const folderId = Number(this.$route.query.folderId)
+      this.form.folderId = Number.isFinite(folderId) && folderId > 0 ? folderId : null
     },
 
     togglePanel(mode) {
@@ -527,6 +557,7 @@ export default {
         content: this.form.content || '',
         cover: this.form.cover || null,
         categoryId: this.form.categoryId || null,
+        folderId: this.form.folderId || null,
         tagIds,
         status: this.form.status
       })

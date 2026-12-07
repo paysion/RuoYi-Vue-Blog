@@ -3,14 +3,17 @@ package com.ruoyi.blog_article.service.impl;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
+import com.ruoyi.blog_article.domain.BlogArticleFolder;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.domain.dto.UserProfileDTO;
 import com.ruoyi.blog_article.domain.vo.BlogTagVO;
 import com.ruoyi.blog_article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog_article.mapper.BlogArticleMapper;
+import com.ruoyi.blog_article.mapper.BlogArticleFolderMapper;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.blog_article.storage.ArticleImageStorageService;
+import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.utils.BlogUrlUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +36,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     private ArticleTagRelationMapper articleTagRelationMapper;
     @Autowired
     private ArticleImageStorageService articleImageStorageService;
+    @Autowired
+    private BlogArticleFolderMapper blogArticleFolderMapper;
 
     @Override
     public BlogArticle selectBlogArticleById(Long id) {
@@ -141,9 +146,17 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     }
 
     @Override
-    public PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status) {
+    public PageInfo<BlogArticle> getUserArticles(Long userId,
+                                                 Integer pageNum,
+                                                 Integer pageSize,
+                                                 String status,
+                                                 Long folderId,
+                                                 boolean includeChildren,
+                                                 String keyword) {
         PageHelper.startPage(pageNum, pageSize);
-        List<BlogArticle> list = blogArticleMapper.selectUserArticles(userId, status);
+        String normalizedKeyword = keyword == null ? null : keyword.trim();
+        List<BlogArticle> list = blogArticleMapper.selectUserArticles(
+                userId, status, folderId, includeChildren, normalizedKeyword);
         list.forEach(blogUrlUtils::processUrls);
         return new PageInfo<>(list);
     }
@@ -173,6 +186,7 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Override
     @Transactional
     public boolean saveArticle(BlogArticle article, Long userId) {
+        article.setFolderId(normalizeFolderId(article.getFolderId(), userId));
         article.setUserId(userId);
         article.setCover(normalizeCover(article.getCover()));
         article.setViewCount(0L);
@@ -196,13 +210,17 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
      */
     @Override
     @Transactional
-    public boolean updateArticle(BlogArticle article) {
+    public boolean updateArticle(BlogArticle article, Long ownerId) {
         article.setUpdateTime(new Date());
         article.setCover(normalizeCover(article.getCover()));
+        Long folderId = normalizeFolderId(article.getFolderId(), ownerId);
         articleTagRelationMapper.deleteArticleTagRelationByArticleId(article.getId());
         // 关联修改标签
         saveArticleTags(article);
-        return blogArticleMapper.updateBlogArticle(article) > 0;
+        boolean updated = blogArticleMapper.updateBlogArticle(article) > 0;
+        blogArticleMapper.updateArticleFolder(
+                new Long[]{article.getId()}, folderId, ownerId, null);
+        return updated;
     }
 
     @Override
@@ -274,6 +292,17 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     private String normalizeCover(String cover) {
         String relativePath = blogUrlUtils.extractRelativePath(cover);
         return relativePath == null || relativePath.isBlank() ? null : relativePath;
+    }
+
+    private Long normalizeFolderId(Long folderId, Long userId) {
+        if (folderId == null || folderId <= 0) {
+            return null;
+        }
+        BlogArticleFolder folder = blogArticleFolderMapper.selectFolderById(folderId);
+        if (folder == null || !userId.equals(folder.getUserId())) {
+            throw new ServiceException("所属文件夹不存在或无权使用");
+        }
+        return folderId;
     }
 
     private void saveArticleTags(BlogArticle article) {

@@ -238,22 +238,85 @@
 
     <div v-else class="panel-body articles-body">
       <div class="list-toolbar">
-        <div v-if="view === 'articles'" class="filter-tabs" role="group" aria-label="文章状态">
-          <button
-            v-for="option in statusOptions"
-            :key="option.value"
-            type="button"
-            :class="{ active: filterStatus === option.value }"
-            @click="setFilter(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        </div>
-        <div v-else class="draft-hint">
-          <i class="el-icon-edit-outline"></i>
-          草稿不会出现在公开页面
+        <div class="toolbar-primary">
+          <div v-if="view === 'articles'" class="filter-tabs" role="group" aria-label="文章状态">
+            <button
+              v-for="option in statusOptions"
+              :key="option.value"
+              type="button"
+              :class="{ active: filterStatus === option.value }"
+              @click="setFilter(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          </div>
+          <div v-else class="draft-hint">
+            <i class="el-icon-edit-outline"></i>
+            草稿不会出现在公开页面
+          </div>
+          <div v-if="view === 'articles' && selectedArticleIds.length" class="selection-bar">
+            <span>已选 {{ selectedArticleIds.length }} 篇</span>
+            <button type="button" @click="openBulkMoveDialog">
+              <i class="el-icon-folder-opened"></i>
+              移动
+            </button>
+            <button type="button" class="muted" @click="clearSelection">取消选择</button>
+          </div>
         </div>
         <span class="list-count">共 {{ articleTotal }} 篇</span>
+      </div>
+
+      <div v-if="view === 'articles'" class="article-scope-bar">
+        <div class="folder-breadcrumb">
+          <button type="button" @click="goFolder(null)">文章库</button>
+          <template v-if="currentFolderId != null">
+            <i class="el-icon-arrow-right"></i>
+            <span>{{ currentFolderLabel }}</span>
+          </template>
+        </div>
+        <div class="scope-controls">
+          <div v-if="currentFolderId != null && currentFolderId > 0" class="scope-depth-switch" role="group" aria-label="文件夹范围">
+            <button
+              type="button"
+              :class="{ active: includeChildren }"
+              @click="setIncludeChildren(true)"
+            >
+              含子级
+            </button>
+            <button
+              type="button"
+              :class="{ active: !includeChildren }"
+              @click="setIncludeChildren(false)"
+            >
+              当前层
+            </button>
+          </div>
+          <el-select
+            :value="folderScopeValue"
+            class="folder-scope-select"
+            size="small"
+            @change="goFolder"
+          >
+            <el-option label="全部文章" :value="'all'" />
+            <el-option label="未归档" :value="'0'" />
+            <el-option
+              v-for="folder in folderRows"
+              :key="folder.id"
+              :label="folder.label"
+              :value="String(folder.id)"
+            />
+          </el-select>
+          <el-input
+            v-model="keyword"
+            class="article-search"
+            size="small"
+            clearable
+            prefix-icon="el-icon-search"
+            placeholder="搜索标题或摘要"
+            @keyup.enter.native="applyKeyword"
+            @clear="applyKeyword"
+          />
+        </div>
       </div>
 
       <ul v-if="articleList.length" class="article-list article-card-list">
@@ -261,10 +324,32 @@
           v-for="article in articleList"
           :key="article.id"
           class="article-row"
+          :class="{
+            selected: isArticleSelected(article.id),
+            dragging: isArticleDragging(article.id)
+          }"
+          :draggable="view === 'articles'"
           @click="openArticle(article)"
+          @dragstart="onArticleDragStart($event, article)"
+          @dragend="onArticleDragEnd"
         >
+          <el-checkbox
+            v-if="view === 'articles'"
+            class="row-select"
+            :value="isArticleSelected(article.id)"
+            @change="toggleArticleSelection(article.id, $event)"
+            @click.native.stop
+          />
           <div class="article-main">
             <div class="article-title-line">
+              <i
+                v-if="view === 'articles'"
+                class="el-icon-rank article-drag-handle"
+                title="拖动到左侧文件夹"
+                draggable="true"
+                @dragstart.stop="onArticleDragStart($event, article)"
+                @dragend.stop="onArticleDragEnd"
+              ></i>
               <button type="button" class="article-title" @click.stop="openArticle(article)">
                 {{ article.title }}
               </button>
@@ -276,6 +361,10 @@
                 <i class="el-icon-collection-tag"></i>
                 {{ categoryName(article) }}
               </span>
+                  <span>
+                    <i class="el-icon-folder"></i>
+                    {{ article.folderName || '未归档' }}
+                  </span>
               <span>
                 <i class="el-icon-time"></i>
                 创建于 {{ formatTime(article.createTime) }}
@@ -288,6 +377,10 @@
             <span><b>{{ article.commentCount || 0 }}</b>评论</span>
           </div>
           <div class="row-actions">
+            <button type="button" class="row-action" @click.stop="openMoveDialog(article)">
+              <i class="el-icon-folder-opened"></i>
+              移动
+            </button>
             <button type="button" class="row-action" @click.stop="editArticle(article.id)">
               <i class="el-icon-edit-outline"></i>
               {{ article.status === '1' ? '继续写' : '编辑' }}
@@ -326,14 +419,67 @@
         />
       </div>
     </div>
+
+    <el-dialog
+      title="移动文章"
+      :visible.sync="moveDialog.visible"
+      width="420px"
+      append-to-body
+      @closed="resetMoveDialog"
+    >
+      <div class="move-dialog-note">
+        将 {{ moveDialog.ids.length }} 篇文章移动到：
+      </div>
+      <el-select v-model="moveDialog.folderId" class="move-folder-select" filterable>
+        <el-option label="未归档" :value="0" />
+        <el-option
+          v-for="folder in folderRows"
+          :key="folder.id"
+          :label="folder.label"
+          :value="folder.id"
+        />
+      </el-select>
+      <span slot="footer" class="dialog-footer">
+        <el-button size="small" @click="moveDialog.visible = false">取消</el-button>
+        <el-button size="small" type="primary" :loading="moveDialog.saving" @click="submitMove">
+          移动
+        </el-button>
+      </span>
+    </el-dialog>
   </section>
 </template>
 
 <script>
-import { getMyArticles, getUserProfile } from '@/views/blog/api/article'
+import { getMyArticles, getUserProfile, moveArticles } from '@/views/blog/api/article'
+import { folderPathText } from '@/views/blog_new/utils/articleFolder'
+
+const ARTICLE_DRAG_TYPE = 'application/x-blog-article-ids'
+const ARTICLE_FOLDER_DRAG_TYPE = 'application/x-blog-article-source-folder'
 
 export default {
   name: 'BlogWorkspacePanel',
+  props: {
+    folders: {
+      type: Array,
+      default: () => []
+    },
+    folderRows: {
+      type: Array,
+      default: () => []
+    },
+    allCount: {
+      type: Number,
+      default: 0
+    },
+    unfiledCount: {
+      type: Number,
+      default: 0
+    },
+    refreshToken: {
+      type: Number,
+      default: 0
+    }
+  },
   data() {
     return {
       loading: false,
@@ -347,7 +493,17 @@ export default {
       draftArticles: [],
       articleList: [],
       articleTotal: 0,
+      selectedArticleIds: [],
+      draggingArticleIds: [],
+      keyword: '',
+      includeChildren: true,
       filterStatus: 'all',
+      moveDialog: {
+        visible: false,
+        saving: false,
+        ids: [],
+        folderId: 0
+      },
       queryParams: {
         pageNum: 1,
         pageSize: 8,
@@ -365,13 +521,16 @@ export default {
       return (this.$route.meta && this.$route.meta.workspaceView) || 'overview'
     },
     pageTitle() {
-      if (this.view === 'articles') return '文章库'
+      if (this.view === 'articles') return this.currentFolderId == null ? '文章库' : this.currentFolderLabel
       if (this.view === 'drafts') return '草稿箱'
       if (this.view === 'taxonomy') return '内容结构'
       return '博客文章'
     },
     pageSubtitle() {
-      if (this.view === 'articles') return '查找、编辑和回看已经发布的内容。'
+      if (this.view === 'articles') {
+        if (this.currentFolderId == null) return '按私有文件夹整理文章，公开分类和标签保持独立。'
+        return this.currentFolderPath
+      }
       if (this.view === 'drafts') return '把未完成的想法留在这里，之后再继续。'
       if (this.view === 'taxonomy') return '从分类和标签两个角度检查公开内容的组织方式。'
       return '写作、整理和发布，从一个安静的内容工作台开始。'
@@ -394,6 +553,27 @@ export default {
     topTags() {
       return this.tags.slice(0, 8)
     },
+    currentFolderId() {
+      const value = this.$route.query.folderId
+      if (value === undefined || value === '') return null
+      const folderId = Number(value)
+      return Number.isFinite(folderId) ? folderId : null
+    },
+    currentFolder() {
+      if (this.currentFolderId == null || this.currentFolderId <= 0) return null
+      return this.folderRows.find(folder => String(folder.id) === String(this.currentFolderId)) || null
+    },
+    currentFolderLabel() {
+      if (this.currentFolderId === 0) return '未归档'
+      return this.currentFolder ? this.currentFolder.name : '未知文件夹'
+    },
+    currentFolderPath() {
+      if (this.currentFolderId === 0) return '没有归入任何私有文件夹的文章。'
+      return this.currentFolder ? folderPathText(this.currentFolder) : '文件夹可能已被删除。'
+    },
+    folderScopeValue() {
+      return this.currentFolderId == null ? 'all' : String(this.currentFolderId)
+    },
     categoryMax() {
       return Math.max(1, ...this.categories.map(item => Number(item.articleCount || 0)))
     }
@@ -406,11 +586,17 @@ export default {
       if (to.name && String(to.name).indexOf('BlogWorkbench') === 0) {
         if (!from.meta || from.meta.workspaceView !== to.meta.workspaceView) {
           this.queryParams.pageNum = 1
+          this.selectedArticleIds = []
           if (to.meta.workspaceView === 'articles') {
             this.filterStatus = 'all'
           }
         }
         this.loadCurrentView()
+      }
+    },
+    refreshToken() {
+      if (this.view === 'articles' || this.view === 'drafts') {
+        this.loadArticleList()
       }
     }
   },
@@ -478,7 +664,10 @@ export default {
           getMyArticles({
             pageNum: this.queryParams.pageNum,
             pageSize: this.queryParams.pageSize,
-            status
+            status,
+            folderId: this.currentFolderId == null ? undefined : this.currentFolderId,
+            includeChildren: this.includeChildren,
+            keyword: this.keyword.trim() || undefined
           }),
           this.profile.statistics && this.profile.statistics.articleCount != null
             ? Promise.resolve(null)
@@ -486,6 +675,8 @@ export default {
         ])
         this.articleList = listRes.rows || []
         this.articleTotal = Number(listRes.total || 0)
+        const visibleIds = new Set(this.articleList.map(article => String(article.id)))
+        this.selectedArticleIds = this.selectedArticleIds.filter(id => visibleIds.has(String(id)))
         if (profileRes) this.applyProfile(profileRes)
       } catch (error) {
         console.error('加载文章列表失败:', error)
@@ -511,7 +702,12 @@ export default {
       this.loadArticleList()
     },
     createArticle(asDraft = false) {
-      const suffix = asDraft ? '?status=1' : ''
+      const query = []
+      if (asDraft) query.push('status=1')
+      if (this.currentFolderId != null && this.currentFolderId > 0) {
+        query.push('folderId=' + this.currentFolderId)
+      }
+      const suffix = query.length ? '?' + query.join('&') : ''
       window.open('/blog_manage/article-edit' + suffix, '_blank')
     },
     editArticle(id) {
@@ -545,6 +741,102 @@ export default {
     goTaxonomy() {
       this.$router.push({ name: 'BlogWorkbenchTaxonomy' }).catch(() => {})
     },
+    goFolder(value) {
+      const query = { ...this.$route.query }
+      if (value === 'all' || value == null || value === '') {
+        delete query.folderId
+      } else {
+        query.folderId = String(value)
+      }
+      this.$router.push({
+        name: 'BlogWorkbenchArticles',
+        query
+      }).catch(() => {})
+    },
+    applyKeyword() {
+      this.queryParams.pageNum = 1
+      this.loadArticleList()
+    },
+    setIncludeChildren(value) {
+      if (this.includeChildren === value) return
+      this.includeChildren = value
+      this.queryParams.pageNum = 1
+      this.loadArticleList()
+    },
+    isArticleSelected(id) {
+      return this.selectedArticleIds.some(item => String(item) === String(id))
+    },
+    toggleArticleSelection(id, checked) {
+      if (checked) {
+        if (!this.isArticleSelected(id)) this.selectedArticleIds.push(id)
+      } else {
+        this.selectedArticleIds = this.selectedArticleIds.filter(item => String(item) !== String(id))
+      }
+    },
+    clearSelection() {
+      this.selectedArticleIds = []
+    },
+    isArticleDragging(id) {
+      return this.draggingArticleIds.some(item => String(item) === String(id))
+    },
+    onArticleDragStart(event, article) {
+      if (!event.dataTransfer || !article || this.view !== 'articles') return
+      const ids = this.isArticleSelected(article.id)
+        ? this.selectedArticleIds
+        : [article.id]
+      const draggedArticles = this.articleList.filter(item => {
+        return ids.some(id => String(id) === String(item.id))
+      })
+      const sourceFolders = new Set(
+        draggedArticles.map(item => String(item.folderId || 0))
+      )
+      this.draggingArticleIds = ids
+      event.dataTransfer.effectAllowed = 'move'
+      event.dataTransfer.setData(ARTICLE_DRAG_TYPE, ids.join(','))
+      if (sourceFolders.size === 1) {
+        event.dataTransfer.setData(ARTICLE_FOLDER_DRAG_TYPE, [...sourceFolders][0])
+      }
+      event.dataTransfer.setData('text/plain', 'articles:' + ids.join(','))
+    },
+    onArticleDragEnd() {
+      this.draggingArticleIds = []
+    },
+    openMoveDialog(article) {
+      if (!article || !article.id) return
+      this.moveDialog.ids = [article.id]
+      this.moveDialog.folderId = article.folderId || 0
+      this.moveDialog.visible = true
+    },
+    openBulkMoveDialog() {
+      if (!this.selectedArticleIds.length) return
+      this.moveDialog.ids = [...this.selectedArticleIds]
+      this.moveDialog.folderId = 0
+      this.moveDialog.visible = true
+    },
+    async submitMove() {
+      if (!this.moveDialog.ids.length) return
+      this.moveDialog.saving = true
+      try {
+        const res = await moveArticles({
+          ids: this.moveDialog.ids,
+          folderId: this.moveDialog.folderId
+        })
+        if (res.code === 200) {
+          this.$modal.msgSuccess(res.msg || '文章已移动')
+          this.moveDialog.visible = false
+          this.clearSelection()
+          this.$emit('refresh-folders')
+          await this.loadArticleList()
+        }
+      } finally {
+        this.moveDialog.saving = false
+      }
+    },
+    resetMoveDialog() {
+      this.moveDialog.saving = false
+      this.moveDialog.ids = []
+      this.moveDialog.folderId = 0
+    },
     categoryName(article) {
       if (article.categoryName) return article.categoryName
       const category = this.categories.find(item => {
@@ -575,6 +867,7 @@ export default {
       if (event.origin !== window.location.origin) return
       if (event.data && event.data.type === 'blog-article-saved') {
         this.loadCurrentView()
+        this.$emit('refresh-folders')
       }
     }
   }
@@ -804,6 +1097,10 @@ export default {
   &:hover .article-title {
     color: $gk-accent-blue;
   }
+
+  &.dragging {
+    opacity: 0.45;
+  }
 }
 
 .article-main {
@@ -816,6 +1113,13 @@ export default {
   align-items: center;
   gap: 9px;
   min-width: 0;
+}
+
+.article-drag-handle {
+  flex-shrink: 0;
+  color: rgba(74, 124, 116, 0.46);
+  font-size: 14px;
+  cursor: grab;
 }
 
 .article-title {
@@ -1111,6 +1415,14 @@ export default {
   margin-bottom: 6px;
 }
 
+.toolbar-primary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+
 .filter-tabs {
   display: inline-flex;
   padding: 3px;
@@ -1139,6 +1451,112 @@ export default {
       font-weight: 600;
     }
   }
+}
+
+.selection-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(74, 124, 116, 0.16);
+  color: $gk-text-soft;
+  font-size: 12px;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $gk-accent-blue;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &.muted {
+      color: $gk-text-soft;
+    }
+  }
+}
+
+.article-scope-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(74, 124, 116, 0.12);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.folder-breadcrumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+  color: $gk-text-soft;
+  font-size: 12px;
+
+  button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $gk-accent-blue;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  span {
+    overflow: hidden;
+    color: $gk-text-main;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.scope-controls {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.scope-depth-switch {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid rgba(74, 124, 116, 0.14);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.28);
+
+  button {
+    min-height: 25px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: $gk-text-soft;
+    font-family: inherit;
+    font-size: 10px;
+    cursor: pointer;
+
+    &.active {
+      background: rgba(74, 124, 116, 0.14);
+      color: $gk-accent-blue;
+      font-weight: 600;
+    }
+  }
+}
+
+.folder-scope-select {
+  width: 170px;
+}
+
+.article-search {
+  width: 210px;
 }
 
 .draft-hint {
@@ -1178,6 +1596,26 @@ export default {
     background: rgba(255, 255, 255, 0.58);
     box-shadow: 0 5px 16px rgba(60, 80, 72, 0.07);
   }
+
+  &.selected {
+    border-color: rgba(74, 124, 116, 0.42);
+    background: rgba(74, 124, 116, 0.09);
+  }
+}
+
+.row-select {
+  flex-shrink: 0;
+  margin-right: -6px;
+}
+
+.move-dialog-note {
+  margin-bottom: 12px;
+  color: $gk-text-soft;
+  font-size: 13px;
+}
+
+.move-folder-select {
+  width: 100%;
 }
 
 .article-numbers {
@@ -1289,6 +1727,22 @@ export default {
 @media (max-width: 760px) {
   .bw-panel {
     min-height: calc(100vh - 112px);
+  }
+
+  .list-toolbar,
+  .article-scope-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .scope-controls {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .folder-scope-select,
+  .article-search {
+    width: 100%;
   }
 
   .panel-head {

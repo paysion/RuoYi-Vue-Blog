@@ -47,7 +47,13 @@ public interface IBlogArticleService {
      * @return 文章统计DTO
      */
     ArticleStatisticsDTO getStatistics(Long id);
-    PageInfo<BlogArticle> getUserArticles(Long userId, Integer pageNum, Integer pageSize, String status);
+    PageInfo<BlogArticle> getUserArticles(Long userId,
+                                          Integer pageNum,
+                                          Integer pageSize,
+                                          String status,
+                                          Long folderId,
+                                          boolean includeChildren,
+                                          String keyword);
 
     /**
      * 获取用户个人主页聚合数据（资料 + 统计 + 文章分类/标签聚合）
@@ -70,7 +76,7 @@ public interface IBlogArticleService {
      * @param article 文章
      * @return boolean
      */
-    boolean updateArticle(BlogArticle article);
+    boolean updateArticle(BlogArticle article, Long ownerId);
     boolean deleteArticles(Long[] ids, Long userId, boolean manageAll);
     void incrementViewCount(Long id);
     boolean toggleLike(Long id);

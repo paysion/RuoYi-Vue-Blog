@@ -4,7 +4,9 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
+import com.ruoyi.blog_article.domain.dto.MoveArticlesDTO;
 import com.ruoyi.blog_article.domain.dto.UserProfileVO;
+import com.ruoyi.blog_article.service.IBlogArticleFolderService;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
@@ -45,6 +47,7 @@ public class BlogArticleController extends BaseController {
     private static final Set<String> ALLOWED_SEX_VALUES = Set.of("0", "1", "2");
 
     private final IBlogArticleService blogArticleService;
+    private final IBlogArticleFolderService blogArticleFolderService;
     private final ISysUserService sysUserService;
     private final XssUtils xssUtils;
     private final TokenService tokenService;
@@ -94,9 +97,16 @@ public class BlogArticleController extends BaseController {
     @PreAuthorize("isAuthenticated()")
     public AjaxResult getMyArticles(@RequestParam(defaultValue = "1") Integer pageNum,
                                     @RequestParam(defaultValue = "10") Integer pageSize,
-                                    @RequestParam(required = false) String status) {
+                                    @RequestParam(required = false) String status,
+                                    @RequestParam(required = false) Long folderId,
+                                    @RequestParam(defaultValue = "true") boolean includeChildren,
+                                    @RequestParam(required = false) String keyword) {
         Long userId = SecurityUtils.getUserId();
-        PageInfo<BlogArticle> page = blogArticleService.getUserArticles(userId, pageNum, pageSize, status);
+        if (folderId != null && folderId > 0 && !blogArticleFolderService.folderBelongsToUser(folderId, userId)) {
+            return AjaxResult.error("文件夹不存在或无权访问");
+        }
+        PageInfo<BlogArticle> page = blogArticleService.getUserArticles(
+                userId, pageNum, pageSize, status, folderId, includeChildren, keyword);
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
@@ -259,8 +269,21 @@ public class BlogArticleController extends BaseController {
         article.setLikeCount(null);
         article.setCommentCount(null);
         article.setCreateTime(null);
-        boolean result = blogArticleService.updateArticle(article);
+        boolean result = blogArticleService.updateArticle(article, exist.getUserId());
         return result ? AjaxResult.success("更新成功") : AjaxResult.error("更新失败");
+    }
+
+    /**
+     * 批量移动当前用户的文章到私有文件夹，folderId 为 0/null 时移到未归档。
+     */
+    @PutMapping("/move")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult move(@RequestBody MoveArticlesDTO request) {
+        int count = blogArticleFolderService.moveArticles(
+                request.getIds(), request.getFolderId(), SecurityUtils.getUserId());
+        return count > 0
+                ? AjaxResult.success("已移动 " + count + " 篇文章")
+                : AjaxResult.error("文章未移动");
     }
 
     /**

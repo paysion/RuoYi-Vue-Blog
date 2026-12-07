@@ -84,6 +84,47 @@ export function getMyArticles(query) {
   })
 }
 
+/**
+ * 当前作者的私有文章文件夹树。
+ */
+export function getArticleFolderTree() {
+  return request({
+    url: '/blog/article/folder/tree',
+    method: 'get'
+  })
+}
+
+export function addArticleFolder(data) {
+  return request({
+    url: '/blog/article/folder',
+    method: 'post',
+    data
+  })
+}
+
+export function updateArticleFolder(data) {
+  return request({
+    url: '/blog/article/folder',
+    method: 'put',
+    data
+  })
+}
+
+export function deleteArticleFolder(id) {
+  return request({
+    url: '/blog/article/folder/' + id,
+    method: 'delete'
+  })
+}
+
+export function moveArticles(data) {
+  return request({
+    url: '/blog/article/move',
+    method: 'put',
+    data
+  })
+}
+
 
 // ==================== 操作接口（需要登录） ====================
 

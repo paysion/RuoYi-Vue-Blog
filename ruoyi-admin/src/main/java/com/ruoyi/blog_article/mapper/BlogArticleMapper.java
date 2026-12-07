@@ -86,7 +86,11 @@ public interface BlogArticleMapper {
      * @param status 状态
      * @return 文章集合
      */
-    List<BlogArticle> selectUserArticles(@Param("userId") Long userId, @Param("status") String status);
+    List<BlogArticle> selectUserArticles(@Param("userId") Long userId,
+                                         @Param("status") String status,
+                                         @Param("folderId") Long folderId,
+                                         @Param("includeChildren") boolean includeChildren,
+                                         @Param("keyword") String keyword);
 
     /**
      * 查询文章及作者信息
@@ -128,6 +132,14 @@ public interface BlogArticleMapper {
      * @return 影响行数
      */
     int softDeleteByIds(@Param("ids") Long[] ids, @Param("userId") Long userId);
+
+    /**
+     * 批量移动文章。ids 为空时按 folderIds 匹配文件夹，用于删除文件夹后兜底归档。
+     */
+    int updateArticleFolder(@Param("ids") Long[] ids,
+                            @Param("folderId") Long folderId,
+                            @Param("userId") Long userId,
+                            @Param("folderIds") List<Long> folderIds);
 
     /**
      * 更新文章评论数

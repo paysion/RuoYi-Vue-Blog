@@ -55,6 +55,9 @@ public class BlogArticle extends BaseEntity
     /** 分类id */
     private Long categoryId;
 
+    /** 作者私有文件夹id，null 表示未归档 */
+    private Long folderId;
+
     /** 浏览量 */
     @Excel(name = "浏览量")
     private Long viewCount;
@@ -90,6 +93,9 @@ public class BlogArticle extends BaseEntity
 
     /** 分类名称（非数据库字段，用于接收关联查询结果） */
     private String categoryName;
+
+    /** 私有文件夹名称（非数据库字段，用于接收关联查询结果） */
+    private String folderName;
 
     /** 分类编码（非数据库字段，用于接收关联查询结果） */
     private String categoryCode;

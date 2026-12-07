@@ -27,6 +27,40 @@ export function listManageArticle(query) {
   })
 }
 
+// 查询当前作者的私有文章文件夹树
+export function getArticleFolderTree() {
+  return request({
+    url: '/blog/article/folder/tree',
+    method: 'get'
+  })
+}
+
+// 新增私有文章文件夹
+export function addArticleFolder(data) {
+  return request({
+    url: '/blog/article/folder',
+    method: 'post',
+    data: data
+  })
+}
+
+// 修改私有文章文件夹
+export function updateArticleFolder(data) {
+  return request({
+    url: '/blog/article/folder',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除私有文章文件夹
+export function deleteArticleFolder(id) {
+  return request({
+    url: '/blog/article/folder/' + id,
+    method: 'delete'
+  })
+}
+
 // 查询博客文章详细
 export function getArticle(id) {
   return request({
