@@ -702,17 +702,24 @@ export default {
       this.loadArticleList()
     },
     createArticle(asDraft = false) {
-      const query = []
-      if (asDraft) query.push('status=1')
+      const query = {}
+      if (asDraft) query.status = '1'
       if (this.currentFolderId != null && this.currentFolderId > 0) {
-        query.push('folderId=' + this.currentFolderId)
+        query.folderId = String(this.currentFolderId)
       }
-      const suffix = query.length ? '?' + query.join('&') : ''
-      window.open('/blog-manage/articles/create' + suffix, '_blank')
+      const target = this.$router.resolve({
+        name: 'BlogArticleCreate',
+        query
+      })
+      window.open(target.href, '_blank', 'noopener')
     },
     editArticle(id) {
       if (!id) return
-      window.open('/blog-manage/articles/' + id + '/edit', '_blank')
+      const target = this.$router.resolve({
+        name: 'BlogArticleEdit',
+        params: { id }
+      })
+      window.open(target.href, '_blank', 'noopener')
     },
     openArticle(article) {
       if (!article || !article.id) return
