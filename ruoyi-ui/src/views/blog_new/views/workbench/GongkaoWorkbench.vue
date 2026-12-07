@@ -1,8 +1,28 @@
 <template>
-  <div class="workbench-page">
+  <div class="workbench-page" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
     <!-- ==================== 左侧菜单栏 ==================== -->
     <aside class="wb-sidebar">
-      <div class="sb-logo" @click="backToBlog">☁️ 阿胜の博客<span>行测申论工作台</span></div>
+      <div class="sb-header">
+        <div
+          class="sb-logo"
+          :title="sidebarCollapsed ? '返回博客首页' : ''"
+          @click="backToBlog">
+          <span class="sb-logo-mark">☁️</span>
+          <span class="sb-logo-copy">
+            阿胜の博客
+            <small>行测申论工作台</small>
+          </span>
+        </div>
+        <button
+          type="button"
+          class="sb-toggle"
+          :title="sidebarCollapsed ? '展开侧栏' : '收起侧栏'"
+          :aria-label="sidebarCollapsed ? '展开侧栏' : '收起侧栏'"
+          :aria-expanded="!sidebarCollapsed"
+          @click="sidebarCollapsed = !sidebarCollapsed">
+          <i :class="sidebarCollapsed ? 'el-icon-s-unfold' : 'el-icon-s-fold'"></i>
+        </button>
+      </div>
       <nav class="sb-scroll">
         <template v-for="item in visibleMenu">
           <!-- 分组标题（可折叠的是「数据」区，默认收起） -->
@@ -11,18 +31,21 @@
             :key="item.key"
             class="sb-group"
             :class="{ fold: item.fold, open: dataOpen }"
+            :data-short="item.name.slice(0, 1)"
             @click="item.fold && (dataOpen = !dataOpen)">
-            {{ item.name }}
+            <span class="sb-group-label">{{ item.name }}</span>
             <span v-if="item.fold" class="caret">▸</span>
           </div>
           <!-- 菜单项 -->
           <div
-            v-else-if="!item.underFold || dataOpen"
+            v-else-if="!item.underFold || dataOpen || sidebarCollapsed"
             :key="item.key"
             class="sb-item"
             :class="{ active: isActive(item), sub: item.underFold }"
+            :title="sidebarCollapsed ? item.name : null"
             @click="go(item)">
-            <span class="i">{{ item.icon }}</span>{{ item.name }}
+            <span class="i">{{ item.icon }}</span>
+            <span class="sb-item-label">{{ item.name }}</span>
             <i v-if="item.star" class="star">★</i>
           </div>
         </template>
@@ -48,6 +71,8 @@ export default {
     return {
       // 数据区默认折叠：题库管理/真题爬取/知识点大纲是「建设期」动作，不是每天要做的
       dataOpen: false,
+      // 侧栏默认展开，仅在当前工作台会话内记住收起状态
+      sidebarCollapsed: false,
       // 需要保状态的页面（组件 name）。套卷/长表单这类不缓存，避免白白占内存
       cachedNames: ['TodayPanel', 'FeynmanPanel', 'PracticePanel'],
       // 菜单的唯一事实来源。route 即路由 name，与 router/index.js 一一对应。
@@ -196,6 +221,7 @@ export default {
   height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   // 近实色，保证文字对比度（仍保留玻璃模糊质感）
   background: rgba(246, 244, 236, 0.94);
   backdrop-filter: blur(18px);
@@ -203,10 +229,24 @@ export default {
   border-right: 1px solid $gk-glass-border;
   box-shadow: 2px 0 24px rgba(60, 80, 72, 0.12);
   z-index: 2;
+  transition: width 0.22s ease;
+}
+
+.sb-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px 16px 18px;
+  border-bottom: 1px solid $gk-glass-border;
 }
 
 .sb-logo {
-  padding: 22px 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
   font-family: $blog-font-kaiti;
   font-size: 17px;
   font-weight: 700;
@@ -214,8 +254,20 @@ export default {
   letter-spacing: 2px;
   cursor: pointer;
   white-space: nowrap;
-  border-bottom: 1px solid $gk-glass-border;
-  span {
+}
+
+.sb-logo-mark {
+  flex-shrink: 0;
+  font-size: 17px;
+  letter-spacing: 0;
+}
+
+.sb-logo-copy {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  small {
     display: block;
     font-family: $blog-font-body;
     font-size: 11px;
@@ -223,6 +275,29 @@ export default {
     color: $gk-text-soft;
     letter-spacing: 3px;
     margin-top: 4px;
+  }
+}
+
+.sb-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid $gk-glass-border;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.44);
+  color: $gk-text-soft;
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    color: $gk-accent-blue;
+    border-color: rgba(74, 124, 116, 0.28);
+    background: rgba(255, 255, 255, 0.78);
   }
 }
 
@@ -263,6 +338,7 @@ export default {
   margin-bottom: 2px;
   transition: all 0.18s;
   user-select: none;
+  position: relative;
   .i { font-size: 16px; }
   .star { color: $gk-accent-coral; font-style: normal; font-size: 11px; }
   &:hover { background: $gk-accent-soft; }
@@ -274,6 +350,94 @@ export default {
   }
   // 折叠区里的子项缩进一级
   &.sub { padding-left: 22px; font-size: 13.5px; }
+}
+
+// 桌面端收起态：保留图标导航，内容区自动让出宽度
+@media (min-width: 901px) {
+  .workbench-page.sidebar-collapsed {
+    .wb-sidebar {
+      width: 72px;
+    }
+
+    .sb-header {
+      flex-direction: column;
+      gap: 9px;
+      padding: 15px 9px;
+    }
+
+    .sb-logo {
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .sb-logo-copy {
+      display: none;
+    }
+
+    .sb-scroll {
+      padding: 10px 8px 24px;
+    }
+
+    .sb-group {
+      display: block;
+      padding: 13px 0 5px;
+      text-align: center;
+      letter-spacing: 0;
+
+      &.fold {
+        display: block;
+        cursor: default;
+      }
+
+      &:hover {
+        background: transparent;
+      }
+    }
+
+    .sb-group-label,
+    .sb-group .caret {
+      display: none;
+    }
+
+    .sb-group::before {
+      content: attr(data-short);
+      color: rgba(90, 101, 96, 0.7);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .sb-item {
+      justify-content: center;
+      gap: 0;
+      padding: 11px 8px;
+      border-left-width: 0;
+
+      &.sub {
+        padding-left: 8px;
+        font-size: 14px;
+      }
+
+      &.active {
+        box-shadow: inset 3px 0 0 $gk-accent-blue;
+      }
+    }
+
+    .sb-item-label {
+      display: none;
+    }
+
+    .sb-item .i {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .sb-item .star {
+      position: absolute;
+      top: 5px;
+      right: 8px;
+      font-size: 8px;
+    }
+  }
 }
 
 // ==================== 内容区 ====================
@@ -307,7 +471,9 @@ export default {
     border-bottom: 1px solid $gk-glass-border;
     overflow-x: auto;
   }
-  .sb-logo { border-bottom: none; padding: 12px 16px; }
+  .sb-header { flex-shrink: 0; padding: 8px 10px; border-bottom: none; }
+  .sb-logo { padding: 0 8px; }
+  .sb-toggle { display: none; }
   .sb-scroll { display: flex; flex: 1; overflow-x: auto; padding: 8px; }
   .sb-group { display: none; }
   .sb-item { flex-shrink: 0; margin-bottom: 0; }

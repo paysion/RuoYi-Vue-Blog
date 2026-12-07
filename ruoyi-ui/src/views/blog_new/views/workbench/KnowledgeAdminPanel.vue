@@ -97,47 +97,51 @@
           </span>
         </div>
 
-        <el-table
-          v-loading="articleLoading"
-          :data="articleList"
-          class="article-table"
-          empty-text="当前模块暂无文章">
-          <el-table-column label="文章" min-width="300">
-            <template slot-scope="scope">
-              <button class="article-title" @click="previewArticle(scope.row)">{{ scope.row.title }}</button>
-              <div class="article-summary">{{ scope.row.summary || '暂无摘要' }}</div>
-            </template>
-          </el-table-column>
-          <el-table-column label="状态" width="92" align="center">
-            <template slot-scope="scope">
-              <span class="status-pill" :class="scope.row.status === '0' ? 'published' : 'draft'">
-                {{ scope.row.status === '0' ? '已发布' : '草稿' }}
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column label="作者" width="110" align="center">
-            <template slot-scope="scope">
-              <span class="author-name">{{ scope.row.authorName || '未知作者' }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="更新时间" width="140" align="center">
-            <template slot-scope="scope">
-              <span class="time-text">{{ formatTime(scope.row.updateTime || scope.row.createTime) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="150" align="right">
-            <template slot-scope="scope">
-              <button v-if="canEditArticle(scope.row)" class="row-action edit" @click="openEdit(scope.row)">
-                <i class="el-icon-edit"></i>
-                编辑
-              </button>
-              <button class="row-action" @click="previewArticle(scope.row)">
-                <i class="el-icon-view"></i>
-                预览
-              </button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div v-loading="articleLoading" class="article-list-wrap">
+          <ul v-if="articleList.length" class="knowledge-article-list">
+            <li
+              v-for="row in articleList"
+              :key="row.id"
+              class="knowledge-article-row"
+              @click="previewArticle(row)">
+              <div class="article-main">
+                <div class="article-title-line">
+                  <button type="button" class="article-title" @click.stop="previewArticle(row)">
+                    {{ row.title }}
+                  </button>
+                  <span class="status-pill" :class="row.status === '0' ? 'published' : 'draft'">
+                    {{ row.status === '0' ? '已发布' : '草稿' }}
+                  </span>
+                </div>
+                <p class="article-summary">{{ row.summary || '暂无摘要' }}</p>
+                <div class="article-meta">
+                  <span>
+                    <i class="el-icon-user"></i>
+                    {{ row.authorName || '未知作者' }}
+                  </span>
+                  <span>
+                    <i class="el-icon-time"></i>
+                    更新于 {{ formatTime(row.updateTime || row.createTime) }}
+                  </span>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button v-if="canEditArticle(row)" class="row-action edit" @click.stop="openEdit(row)">
+                  <i class="el-icon-edit"></i>
+                  编辑
+                </button>
+                <button class="row-action" @click.stop="previewArticle(row)">
+                  <i class="el-icon-view"></i>
+                  预览
+                </button>
+              </div>
+            </li>
+          </ul>
+          <div v-else-if="!articleLoading" class="article-empty">
+            <i class="el-icon-document"></i>
+            <span>当前模块暂无文章</span>
+          </div>
+        </div>
 
         <div class="ka-pagination">
           <el-pagination
@@ -792,47 +796,55 @@ export default {
   gap: 5px;
 }
 
-.article-table {
+.article-list-wrap {
   flex: 1;
   min-height: 0;
-  background: transparent;
+  overflow-y: auto;
+  padding: 12px 2px 4px;
+}
 
-  &::before {
-    display: none;
-  }
+.knowledge-article-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 
-  ::v-deep .el-table__header-wrapper th.el-table__cell {
-    height: 38px;
-    padding: 0;
-    border-bottom: 1px solid rgba(74, 124, 116, 0.12);
-    background: transparent;
-    color: $gk-text-soft;
-    font-size: 12px;
-    font-weight: 500;
-  }
+.knowledge-article-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(74, 124, 116, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.34);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 
-  ::v-deep .el-table__body-wrapper,
-  ::v-deep .el-table__header-wrapper {
-    background: transparent;
-  }
-
-  ::v-deep .el-table__body tr > td.el-table__cell {
-    padding: 12px 0;
-    border-bottom-color: rgba(74, 124, 116, 0.09);
-    background: transparent;
-  }
-
-  ::v-deep .el-table__body tr:hover > td.el-table__cell {
-    background: rgba(255, 255, 255, 0.38);
-  }
-
-  ::v-deep .el-table__empty-block {
-    background: transparent;
+  &:hover {
+    border-color: rgba(74, 124, 116, 0.3);
+    background: rgba(255, 255, 255, 0.58);
+    box-shadow: 0 5px 16px rgba(60, 80, 72, 0.07);
   }
 }
 
+.article-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.article-title-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
 .article-title {
-  display: block;
+  min-width: 0;
   max-width: 100%;
   overflow: hidden;
   padding: 0;
@@ -847,6 +859,7 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 0.16s ease;
 
   &:hover {
     color: $gk-accent-blue;
@@ -855,18 +868,33 @@ export default {
 
 .article-summary {
   overflow: hidden;
-  margin-top: 4px;
+  margin: 5px 0 8px;
   color: $gk-text-soft;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.65;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: $gk-text-soft;
+  font-size: 11px;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
 }
 
 .status-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   min-width: 52px;
   padding: 3px 8px;
   border-radius: 999px;
@@ -883,36 +911,48 @@ export default {
   }
 }
 
-.author-name,
-.time-text {
-  color: $gk-text-soft;
-  font-size: 12px;
-}
-
-.time-text {
-  font-family: $blog-font-mono;
+.row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
 }
 
 .row-action {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: $gk-text-soft;
+  gap: 4px;
+  min-height: 31px;
+  padding: 0 9px;
+  border: 1px solid rgba(74, 124, 116, 0.17);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.38);
+  color: $gk-accent-blue;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
 
   &:hover {
-    color: $gk-accent-blue;
-    background: $gk-accent-soft;
+    background: rgba(255, 255, 255, 0.72);
   }
 
   &.edit {
-    color: $gk-accent-blue;
+    border-color: rgba(74, 124, 116, 0.22);
+  }
+}
+
+.article-empty {
+  display: flex;
+  min-height: 180px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: $gk-text-soft;
+  font-size: 13px;
+
+  i {
+    font-size: 28px;
+    opacity: 0.55;
   }
 }
 
@@ -991,6 +1031,26 @@ export default {
 
   .article-panel {
     min-height: 520px;
+  }
+}
+
+@media (max-width: 760px) {
+  .knowledge-article-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .article-title-line {
+    align-items: flex-start;
+  }
+
+  .article-title {
+    white-space: normal;
+  }
+
+  .row-actions {
+    justify-content: flex-end;
   }
 }
 </style>
