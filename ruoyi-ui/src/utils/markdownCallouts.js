@@ -10,17 +10,17 @@ const CALLOUT_DEFINITIONS = {
     placeholder: '在此输入答案与解析'
   },
   tip: {
-    label: '提示',
+    label: 'tips',
     collapsible: false,
     placeholder: '在此输入提示内容'
   },
   warning: {
-    label: '注意',
+    label: 'warning',
     collapsible: false,
     placeholder: '在此输入需要注意的内容'
   },
   note: {
-    label: '说明',
+    label: 'note',
     collapsible: false,
     placeholder: '在此输入补充说明'
   },
