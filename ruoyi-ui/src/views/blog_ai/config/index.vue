@@ -80,49 +80,47 @@
         <div class="section-heading">
           <span>02</span>
           <div>
-            <h2>请求参数</h2>
-            <p>控制等待时间、文章上下文和模型输出规模。</p>
+            <h2>高级参数</h2>
+            <p>日常使用无需调整。只有排查超时或需要更长推理输出时再展开。</p>
           </div>
         </div>
 
-        <div class="field-grid">
-          <el-form-item label="连接超时（毫秒）" prop="connectTimeout">
-            <el-input-number v-model="form.connectTimeout" :min="1000" :max="30000" :step="1000" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="请求超时（毫秒）" prop="readTimeout">
-            <el-input-number v-model="form.readTimeout" :min="5000" :max="60000" :step="5000" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="最大文章上下文（字符）" prop="maxContextChars">
-            <el-input-number v-model="form.maxContextChars" :min="1000" :max="100000" :step="1000" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="最大历史消息数" prop="maxHistoryMessages">
-            <el-input-number v-model="form.maxHistoryMessages" :min="0" :max="20" controls-position="right" />
-          </el-form-item>
-        </div>
-      </section>
+        <div class="advanced-settings">
+          <el-collapse v-model="advancedPanels">
+            <el-collapse-item name="model">
+              <template slot="title">
+                <div class="advanced-title">
+                  <i class="el-icon-setting"></i>
+                  <span>模型请求与输出</span>
+                  <small>推理模型会先消耗推理 token，再生成最终回答</small>
+                </div>
+              </template>
 
-      <section class="settings-section">
-        <div class="section-heading">
-          <span>03</span>
-          <div>
-            <h2>输出与限流</h2>
-            <p>控制摘要、问答的输出上限和每用户请求频率。</p>
-          </div>
-        </div>
-
-        <div class="field-grid">
-          <el-form-item label="摘要最大 token" prop="summaryMaxTokens">
-            <el-input-number v-model="form.summaryMaxTokens" :min="100" :max="2000" :step="100" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="问答最大 token" prop="chatMaxTokens">
-            <el-input-number v-model="form.chatMaxTokens" :min="100" :max="8000" :step="100" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="摘要次数/分钟/用户" prop="summaryRequestsPerMinute">
-            <el-input-number v-model="form.summaryRequestsPerMinute" :min="1" :max="120" controls-position="right" />
-          </el-form-item>
-          <el-form-item label="问答次数/分钟/用户" prop="chatRequestsPerMinute">
-            <el-input-number v-model="form.chatRequestsPerMinute" :min="1" :max="120" controls-position="right" />
-          </el-form-item>
+              <div class="field-grid">
+                <el-form-item label="连接超时（毫秒）" prop="connectTimeout">
+                  <el-input-number v-model="form.connectTimeout" :min="1000" :max="30000" :step="1000" controls-position="right" />
+                </el-form-item>
+                <el-form-item label="请求超时（毫秒）" prop="readTimeout">
+                  <el-input-number v-model="form.readTimeout" :min="5000" :max="60000" :step="5000" controls-position="right" />
+                </el-form-item>
+                <el-form-item label="最大文章上下文（字符）" prop="maxContextChars">
+                  <el-input-number v-model="form.maxContextChars" :min="1000" :max="100000" :step="1000" controls-position="right" />
+                </el-form-item>
+                <el-form-item label="最大历史消息数" prop="maxHistoryMessages">
+                  <el-input-number v-model="form.maxHistoryMessages" :min="0" :max="20" controls-position="right" />
+                </el-form-item>
+                <el-form-item label="摘要最大 token" prop="summaryMaxTokens">
+                  <el-input-number v-model="form.summaryMaxTokens" :min="100" :max="2000" :step="100" controls-position="right" />
+                </el-form-item>
+                <el-form-item label="问答最大 token" prop="chatMaxTokens">
+                  <el-input-number v-model="form.chatMaxTokens" :min="100" :max="8000" :step="100" controls-position="right" />
+                </el-form-item>
+              </div>
+              <p class="advanced-hint">
+                `deepseek-flash` 等推理模型会产生 `reasoning_content`，问答输出建议保持在 3000 以上。
+              </p>
+            </el-collapse-item>
+          </el-collapse>
         </div>
       </section>
 
@@ -170,6 +168,7 @@ export default {
     return {
       loading: false,
       saving: false,
+      advancedPanels: [],
       apiKeyConfigured: false,
       apiKeyMasked: '',
       form: this.emptyForm(),
@@ -182,9 +181,7 @@ export default {
         maxContextChars: [{ required: true, message: '请输入最大上下文长度', trigger: 'change' }],
         maxHistoryMessages: [{ required: true, message: '请输入最大历史消息数', trigger: 'change' }],
         summaryMaxTokens: [{ required: true, message: '请输入摘要最大 token', trigger: 'change' }],
-        chatMaxTokens: [{ required: true, message: '请输入问答最大 token', trigger: 'change' }],
-        summaryRequestsPerMinute: [{ required: true, message: '请输入摘要限流次数', trigger: 'change' }],
-        chatRequestsPerMinute: [{ required: true, message: '请输入问答限流次数', trigger: 'change' }]
+        chatMaxTokens: [{ required: true, message: '请输入问答最大 token', trigger: 'change' }]
       }
     }
   },
@@ -215,10 +212,10 @@ export default {
         readTimeout: 60000,
         maxContextChars: 30000,
         maxHistoryMessages: 6,
-        summaryMaxTokens: 400,
-        chatMaxTokens: 1400,
-        summaryRequestsPerMinute: 5,
-        chatRequestsPerMinute: 10,
+        summaryMaxTokens: 1000,
+        chatMaxTokens: 4096,
+        summaryRequestsPerMinute: 60,
+        chatRequestsPerMinute: 60,
         updateBy: '',
         updateTime: ''
       }
@@ -405,8 +402,67 @@ export default {
 }
 
 .settings-section > .field-grid,
-.settings-section > .el-form-item {
+.settings-section > .el-form-item,
+.advanced-settings {
   grid-column: 2;
+}
+
+.advanced-settings {
+  min-width: 0;
+
+  ::v-deep .el-collapse {
+    border-top-color: #dfe7e2;
+    border-bottom-color: #dfe7e2;
+  }
+
+  ::v-deep .el-collapse-item__header {
+    height: 52px;
+    border-bottom-color: #e8eeea;
+    background: transparent;
+    color: #2b3934;
+  }
+
+  ::v-deep .el-collapse-item__wrap {
+    border-bottom-color: #e8eeea;
+    background: transparent;
+  }
+
+  ::v-deep .el-collapse-item__content {
+    padding: 16px 0 18px;
+  }
+}
+
+.advanced-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding-right: 14px;
+
+  i {
+    color: #b4633d;
+  }
+
+  span {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  small {
+    overflow: hidden;
+    color: #87928d;
+    font-size: 11px;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.advanced-hint {
+  margin: 4px 0 0;
+  color: #87928d;
+  font-size: 11px;
+  line-height: 1.7;
 }
 
 .field-grid {
@@ -507,7 +563,8 @@ export default {
   }
 
   .settings-section > .field-grid,
-  .settings-section > .el-form-item {
+  .settings-section > .el-form-item,
+  .advanced-settings {
     grid-column: 1;
   }
 

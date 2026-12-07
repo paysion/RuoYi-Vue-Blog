@@ -64,10 +64,10 @@ public class BlogAiConfig extends BaseEntity
         config.setReadTimeout(60000);
         config.setMaxContextChars(30000);
         config.setMaxHistoryMessages(6);
-        config.setSummaryMaxTokens(400);
-        config.setChatMaxTokens(1400);
-        config.setSummaryRequestsPerMinute(5);
-        config.setChatRequestsPerMinute(10);
+        config.setSummaryMaxTokens(1000);
+        config.setChatMaxTokens(4096);
+        config.setSummaryRequestsPerMinute(60);
+        config.setChatRequestsPerMinute(60);
         return config;
     }
 }

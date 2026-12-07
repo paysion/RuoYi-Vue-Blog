@@ -122,10 +122,10 @@ create table blog_ai_config (
   read_timeout                 int(11)      not null default 60000     comment '请求超时（毫秒）',
   max_context_chars            int(11)      not null default 30000     comment '最大上下文字符数',
   max_history_messages         int(11)      not null default 6         comment '最大历史消息数',
-  summary_max_tokens           int(11)      not null default 400       comment '摘要最大token数',
-  chat_max_tokens              int(11)      not null default 1400      comment '问答最大token数',
-  summary_requests_per_minute  int(11)      not null default 5         comment '摘要每分钟请求上限',
-  chat_requests_per_minute     int(11)      not null default 10        comment '问答每分钟请求上限',
+  summary_max_tokens           int(11)      not null default 1000      comment '摘要最大token数',
+  chat_max_tokens              int(11)      not null default 4096      comment '问答最大token数',
+  summary_requests_per_minute  int(11)      not null default 60        comment '摘要每分钟请求上限',
+  chat_requests_per_minute     int(11)      not null default 60        comment '问答每分钟请求上限',
   create_by                    varchar(64)  default ''                 comment '创建者',
   create_time                  datetime     default null               comment '创建时间',
   update_by                    varchar(64)  default ''                 comment '更新者',
@@ -141,7 +141,7 @@ insert into blog_ai_config (
 ) values (
   1, '0', '', 'https://api.deepseek.com', 'deepseek-chat',
   10000, 60000, 30000, 6,
-  400, 1400, 5, 10,
+  1000, 4096, 60, 60,
   'admin', sysdate()
 );
 
@@ -151,6 +151,9 @@ insert into sys_menu values('2048', 'AI助手配置修改', '2046', '2', '', '',
 insert into sys_role_menu values ('1', '2046');
 insert into sys_role_menu values ('1', '2047');
 insert into sys_role_menu values ('1', '2048');
+insert into sys_role_menu values ('3', '2046');
+insert into sys_role_menu values ('3', '2047');
+insert into sys_role_menu values ('3', '2048');
 
 -- ----------------------------
 -- 人民日报时评文章表（Phase 1：抓取只读内容，独立于 blog_article）

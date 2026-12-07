@@ -15,10 +15,10 @@ CREATE TABLE IF NOT EXISTS blog_ai_config (
     read_timeout                   int(11)      NOT NULL DEFAULT 60000 COMMENT '请求超时（毫秒）',
     max_context_chars              int(11)      NOT NULL DEFAULT 30000 COMMENT '最大上下文字符数',
     max_history_messages           int(11)      NOT NULL DEFAULT 6 COMMENT '最大历史消息数',
-    summary_max_tokens             int(11)      NOT NULL DEFAULT 400 COMMENT '摘要最大token数',
-    chat_max_tokens                int(11)      NOT NULL DEFAULT 1400 COMMENT '问答最大token数',
-    summary_requests_per_minute    int(11)      NOT NULL DEFAULT 5 COMMENT '摘要每分钟请求上限',
-    chat_requests_per_minute       int(11)      NOT NULL DEFAULT 10 COMMENT '问答每分钟请求上限',
+    summary_max_tokens             int(11)      NOT NULL DEFAULT 1000 COMMENT '摘要最大token数',
+    chat_max_tokens                int(11)      NOT NULL DEFAULT 4096 COMMENT '问答最大token数',
+    summary_requests_per_minute    int(11)      NOT NULL DEFAULT 60 COMMENT '摘要每分钟请求上限',
+    chat_requests_per_minute       int(11)      NOT NULL DEFAULT 60 COMMENT '问答每分钟请求上限',
     create_by                      varchar(64)  DEFAULT '' COMMENT '创建者',
     create_time                    datetime     DEFAULT NULL COMMENT '创建时间',
     update_by                      varchar(64)  DEFAULT '' COMMENT '更新者',
@@ -34,9 +34,15 @@ INSERT IGNORE INTO blog_ai_config (
 ) VALUES (
     1, '0', '', 'https://api.deepseek.com', 'deepseek-chat',
     10000, 60000, 30000, 6,
-    400, 1400, 5, 10,
+    1000, 4096, 60, 60,
     'admin', sysdate()
 );
+
+-- 推理模型会先消耗 reasoning token。旧默认值可能在生成最终回答前耗尽额度。
+UPDATE blog_ai_config SET summary_max_tokens = 1000 WHERE id = 1 AND summary_max_tokens = 400;
+UPDATE blog_ai_config SET chat_max_tokens = 4096 WHERE id = 1 AND chat_max_tokens = 1400;
+UPDATE blog_ai_config SET summary_requests_per_minute = 60 WHERE id = 1 AND summary_requests_per_minute = 5;
+UPDATE blog_ai_config SET chat_requests_per_minute = 60 WHERE id = 1 AND chat_requests_per_minute = 10;
 
 -- 博客管理目录下新增“AI 助手设置”菜单及按钮权限
 INSERT IGNORE INTO sys_menu (
@@ -57,7 +63,10 @@ INSERT IGNORE INTO sys_menu (
 INSERT IGNORE INTO sys_role_menu (role_id, menu_id) VALUES
     (1, 2046),
     (1, 2047),
-    (1, 2048);
+    (1, 2048),
+    (3, 2046),
+    (3, 2047),
+    (3, 2048);
 
 SELECT id, enabled, api_key, base_url, model FROM blog_ai_config WHERE id = 1;
 SELECT menu_id, menu_name, parent_id, path, component, perms

@@ -70,12 +70,7 @@ public class DeepSeekProvider
             }
 
             JsonNode root = OBJECT_MAPPER.readTree(response.body());
-            String content = root.path("choices").path(0).path("message").path("content").asText("");
-            if (StringUtils.isBlank(content))
-            {
-                throw new ServiceException("AI 没有返回有效内容，请稍后重试");
-            }
-            return content.trim();
+            return extractAnswer(root);
         }
         catch (ServiceException e)
         {
@@ -188,12 +183,7 @@ public class DeepSeekProvider
             }
 
             JsonNode root = OBJECT_MAPPER.readTree(response.body());
-            String content = root.path("choices").path(0).path("message").path("content").asText("");
-            if (StringUtils.isBlank(content))
-            {
-                throw new ServiceException("AI 没有返回有效内容，请稍后重试");
-            }
-            return content.trim();
+            return extractAnswer(root);
         }
         catch (ServiceException e)
         {
@@ -218,6 +208,64 @@ public class DeepSeekProvider
     private String buildChatUrl(String baseUrl)
     {
         return baseUrl.replaceAll("/+$", "") + "/chat/completions";
+    }
+
+    private String extractAnswer(JsonNode root)
+    {
+        JsonNode choice = root.path("choices").path(0);
+        JsonNode message = choice.path("message");
+        String content = extractText(message.path("content"));
+        if (StringUtils.isNotBlank(content))
+        {
+            return content.trim();
+        }
+
+        String finishReason = choice.path("finish_reason").asText("");
+        int reasoningLength = extractText(message.path("reasoning_content")).length();
+        long completionTokens = root.path("usage").path("completion_tokens").asLong(0);
+        log.warn("DeepSeek response has no final content: finishReason={}, contentLength={}, "
+                        + "reasoningLength={}, completionTokens={}",
+                finishReason, content.length(), reasoningLength, completionTokens);
+
+        if ("length".equals(finishReason))
+        {
+            String messageText = reasoningLength > 0
+                    ? "AI 推理过程已达到输出上限，未生成最终回答，请在后台提高最大 token 后重试"
+                    : "AI 回答已达到输出上限，请在后台提高最大 token 后重试";
+            throw new ServiceException(messageText);
+        }
+        throw new ServiceException("AI 没有返回有效内容，请稍后重试");
+    }
+
+    private String extractText(JsonNode node)
+    {
+        if (node == null || node.isMissingNode() || node.isNull())
+        {
+            return "";
+        }
+        if (node.isTextual())
+        {
+            return node.asText();
+        }
+        if (node.isArray())
+        {
+            StringBuilder text = new StringBuilder();
+            for (JsonNode part : node)
+            {
+                if (part.isTextual())
+                {
+                    text.append(part.asText());
+                    continue;
+                }
+                JsonNode partText = part.path("text");
+                if (partText.isTextual())
+                {
+                    text.append(partText.asText());
+                }
+            }
+            return text.toString();
+        }
+        return node.asText("");
     }
 
     private void validateConfig(BlogAiConfig config)
