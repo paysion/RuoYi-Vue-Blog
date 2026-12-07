@@ -645,7 +645,8 @@ export default {
           }
           query.status = desiredStatus
           this.$router.replace({
-            path: '/blog_manage/article-edit/' + this.form.id,
+            name: 'BlogArticleEdit',
+            params: { id: this.form.id },
             query
           }).catch(() => {})
         }

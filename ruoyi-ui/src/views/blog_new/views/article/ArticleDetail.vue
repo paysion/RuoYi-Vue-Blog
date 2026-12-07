@@ -199,7 +199,7 @@ export default {
         params.set('categoryId', this.article.categoryId)
       }
       const query = params.toString()
-      window.open('/blog_manage/article-edit/' + this.article.id + (query ? '?' + query : ''), '_blank')
+      window.open('/blog-manage/articles/' + this.article.id + '/edit' + (query ? '?' + query : ''), '_blank')
     },
     onChildMessage(e) {
       if (e.origin !== window.location.origin) return

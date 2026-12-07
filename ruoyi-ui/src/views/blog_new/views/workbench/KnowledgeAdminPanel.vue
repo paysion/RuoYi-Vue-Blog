@@ -339,14 +339,14 @@ export default {
         categoryId: this.currentModule.id,
         subject: this.subject
       })
-      const url = '/blog_manage/article-edit?' + params.toString()
+      const url = '/blog-manage/articles/create?' + params.toString()
       window.open(url, '_blank')
     },
 
     openEdit(row) {
       const params = new URLSearchParams({ subject: this.subject })
       if (row.categoryId) params.set('categoryId', row.categoryId)
-      window.open('/blog_manage/article-edit/' + row.id + '?' + params.toString(), '_blank')
+      window.open('/blog-manage/articles/' + row.id + '/edit?' + params.toString(), '_blank')
     },
 
     previewArticle(row) {

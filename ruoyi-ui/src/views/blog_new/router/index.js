@@ -27,7 +27,14 @@ const blogNewRouter = [
   },
   // 后台「编辑文章」独立页：不挂 Layout → 无侧边栏/导航栏，全屏专注写作，由列表页 window.open 打开
   {
-    path: '/blog_manage/article-edit/:id?',
+    path: '/blog-manage/articles/create',
+    name: 'BlogArticleCreate',
+    hidden: true,
+    component: () => import('@/views/blog_article/article/edit.vue'),
+    meta: { title: '新建文章' }
+  },
+  {
+    path: '/blog-manage/articles/:id/edit',
     name: 'BlogArticleEdit',
     hidden: true,
     component: () => import('@/views/blog_article/article/edit.vue'),

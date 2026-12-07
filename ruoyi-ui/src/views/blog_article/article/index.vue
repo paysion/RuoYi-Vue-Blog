@@ -265,8 +265,8 @@ export default {
     // 打开独立编辑窗口（无 id 即新增）；statusIntent 让「新增」默认落到当前列表的状态（草稿箱里新增即草稿）
     openEditorWindow(id, statusIntent) {
       const url = id
-        ? '/blog_manage/article-edit/' + id
-        : '/blog_manage/article-edit' + (statusIntent === '1' ? '?status=1' : '')
+        ? '/blog-manage/articles/' + id + '/edit'
+        : '/blog-manage/articles/create' + (statusIntent === '1' ? '?status=1' : '')
       window.open(url, '_blank')
     },
 

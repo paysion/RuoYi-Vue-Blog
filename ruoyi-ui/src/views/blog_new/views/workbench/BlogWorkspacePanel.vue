@@ -708,11 +708,11 @@ export default {
         query.push('folderId=' + this.currentFolderId)
       }
       const suffix = query.length ? '?' + query.join('&') : ''
-      window.open('/blog_manage/article-edit' + suffix, '_blank')
+      window.open('/blog-manage/articles/create' + suffix, '_blank')
     },
     editArticle(id) {
       if (!id) return
-      window.open('/blog_manage/article-edit/' + id, '_blank')
+      window.open('/blog-manage/articles/' + id + '/edit', '_blank')
     },
     openArticle(article) {
       if (!article || !article.id) return
