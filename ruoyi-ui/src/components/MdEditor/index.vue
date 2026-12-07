@@ -10,8 +10,14 @@
       :codemirror-config="codemirrorConfig"
       :upload-image-config="uploadImageConfig"
       :placeholder="placeholder"
+      @formula-toolbar="openFormulaPanel"
       @upload-image="handleUploadImage"
       @save="handleSave"
+    />
+    <formula-panel
+      ref="formulaPanel"
+      :visible.sync="formulaPanelVisible"
+      @insert="handleFormulaInsert"
     />
   </div>
 </template>
@@ -31,6 +37,7 @@ import {
   renderCalloutClose,
   renderCalloutOpen
 } from '@/utils/markdownCallouts'
+import FormulaPanel from './FormulaPanel'
 
 import '@kangc/v-md-editor/lib/style/codemirror-editor.css'
 import '@kangc/v-md-editor/lib/theme/style/github.css'
@@ -47,6 +54,7 @@ import 'prismjs/components/prism-python'
 import 'prismjs/components/prism-sql'
 
 const CALLOUT_COMMAND = 'callout'
+const FORMULA_TOOLBAR = 'formula'
 
 const calloutContainerPlugin = {
   install(VMdEditor) {
@@ -91,6 +99,13 @@ VMdEditor.toolbar(CALLOUT_COMMAND, {
     }
   }))
 })
+VMdEditor.toolbar(FORMULA_TOOLBAR, {
+  title: '插入数学公式',
+  text: '∑',
+  action(editor) {
+    editor.$emit('formula-toolbar')
+  }
+})
 VMdEditor.use(githubTheme, {
   Prism
 })
@@ -104,7 +119,8 @@ VMdEditor.use(calloutContainerPlugin)
 export default {
   name: 'MdEditor',
   components: {
-    VMdEditor
+    VMdEditor,
+    FormulaPanel
   },
   props: {
     value: { type: String, default: '' },
@@ -117,7 +133,8 @@ export default {
   data() {
     return {
       content: this.value,
-      leftToolbar: 'undo redo clear | h bold italic strikethrough quote callout | ul ol table hr | link image code | save',
+      formulaPanelVisible: false,
+      leftToolbar: 'undo redo clear | h bold italic strikethrough quote callout | ul ol table hr | link image code | formula | save',
       rightToolbar: 'preview toc sync-scroll fullscreen',
       codemirrorConfig: {
         scrollbarStyle: 'native'
@@ -151,6 +168,26 @@ export default {
   methods: {
     handleSave() {
       this.$emit('save')
+    },
+    openFormulaPanel() {
+      this.formulaPanelVisible = true
+    },
+    handleFormulaInsert({ latex, displayMode }) {
+      const editor = this.$refs.editor
+      if (!editor || !latex) return
+
+      const text = displayMode === 'block'
+        ? `$$\n${latex}\n$$`
+        : `$${latex}$`
+
+      editor.insert(() => ({
+        text,
+        selected: latex
+      }))
+      this.formulaPanelVisible = false
+      if (this.$refs.formulaPanel) {
+        this.$refs.formulaPanel.reset()
+      }
     },
     async handleUploadImage(event, insertImage, files) {
       const file = files && files[0]
