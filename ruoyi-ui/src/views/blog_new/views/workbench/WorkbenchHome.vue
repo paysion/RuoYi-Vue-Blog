@@ -1,5 +1,10 @@
 <template>
   <div class="workbench-page">
+    <button type="button" class="wb-home-back" aria-label="返回博客首页" @click="goBlogHome">
+      <i class="el-icon-back" aria-hidden="true"></i>
+      <span>返回首页</span>
+    </button>
+
     <div class="wb-wrap">
       <!-- ==================== 标题 ==================== -->
       <div class="home-head">
@@ -75,6 +80,9 @@ export default {
     }
   },
   methods: {
+    goBlogHome() {
+      this.$router.push('/blog/home').catch(() => {})
+    },
     // 进入博客文章工作台
     goBlog() {
       this.$router.push('/blog/workbench/blog')
@@ -116,6 +124,39 @@ export default {
 
 // 内容提到遮罩层之上
 .wb-wrap { position: relative; max-width: 1160px; margin: 0 auto; }
+
+.wb-home-back {
+  position: fixed;
+  top: 24px;
+  left: 28px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(74, 124, 116, 0.22);
+  border-radius: 8px;
+  background: rgba(246, 244, 236, 0.82);
+  box-shadow: 0 4px 18px rgba(60, 80, 72, 0.10);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: $gk-accent-blue;
+  font-family: $blog-font-body;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+
+  i { font-size: 15px; }
+
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+    background: $gk-accent-blue;
+    transform: translateY(-1px);
+    box-shadow: 0 7px 22px rgba(74, 124, 116, 0.22);
+  }
+}
 
 // ==================== 标题 ====================
 .home-head { text-align: center; margin-bottom: 42px; }
@@ -170,6 +211,7 @@ export default {
 // ==================== 响应式 ====================
 @media (max-width: 900px) {
   .workbench-page { padding: 96px 16px 60px; }
+  .wb-home-back { top: 18px; left: 16px; }
   .cards { grid-template-columns: 1fr; }
   .wb-title { font-size: 24px; letter-spacing: 2px; }
 }
