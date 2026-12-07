@@ -31,31 +31,24 @@
 
       <section class="formula-panel__section">
         <div class="formula-panel__heading">
-          <span>分式</span>
-          <small>填写分子和分母，自动生成 LaTeX</small>
+          <span>常用算式</span>
+          <small>点击插入到光标位置</small>
         </div>
-        <div class="formula-panel__fraction">
-          <el-input
-            v-model="numerator"
-            size="small"
-            placeholder="分子，例如：现期量"
-            @keyup.enter.native="applyFraction"
-          />
-          <span class="formula-panel__fraction-line"></span>
-          <el-input
-            v-model="denominator"
-            size="small"
-            placeholder="分母，例如：1 + 增长率"
-            @keyup.enter.native="applyFraction"
-          />
-          <el-button
-            class="formula-panel__fraction-button"
-            size="small"
-            :disabled="!canBuildFraction"
-            @click="applyFraction"
+        <div class="formula-panel__expressions">
+          <button
+            v-for="expression in expressions"
+            :key="expression.name"
+            type="button"
+            class="formula-panel__expression"
+            :title="expression.title"
+            @click="insertExpression(expression)"
           >
-            生成分式
-          </el-button>
+            <span class="formula-panel__fraction-mark" aria-hidden="true">
+              <span>a</span>
+              <span>b</span>
+            </span>
+            <span>{{ expression.name }}</span>
+          </button>
         </div>
       </section>
 
@@ -124,6 +117,7 @@
     <span slot="footer" class="formula-panel__footer">
       <el-button size="small" @click="closePanel">取消</el-button>
       <el-button
+        type="primary"
         size="small"
         :disabled="!canInsert"
         @click="$emit('insert', { latex: normalizedFormula, displayMode: 'inline' })"
@@ -131,7 +125,6 @@
         插入行内公式
       </el-button>
       <el-button
-        type="primary"
         size="small"
         :disabled="!canInsert"
         @click="$emit('insert', { latex: normalizedFormula, displayMode: 'block' })"
@@ -160,6 +153,15 @@ const SYMBOLS = [
   { label: 'x²', token: '^{2}', title: '平方' },
   { label: 'xₙ', token: '_{n}', title: '下标' },
   { label: '√', token: '\\sqrt{}', title: '平方根' }
+]
+
+const EXPRESSIONS = [
+  {
+    name: '分式',
+    title: '插入分式',
+    token: '\\frac{}{}',
+    cursorOffset: 6
+  }
 ]
 
 const TEMPLATES = [
@@ -206,9 +208,8 @@ export default {
   data() {
     return {
       formula: '',
-      numerator: '',
-      denominator: '',
       symbols: SYMBOLS,
+      expressions: EXPRESSIONS,
       templates: TEMPLATES,
       selectionStart: 0,
       selectionEnd: 0
@@ -217,9 +218,6 @@ export default {
   computed: {
     normalizedFormula() {
       return this.formula.trim()
-    },
-    canBuildFraction() {
-      return Boolean(this.numerator.trim() && this.denominator.trim())
     },
     previewResult() {
       if (!this.normalizedFormula) {
@@ -285,13 +283,13 @@ export default {
       textarea.focus()
       textarea.setSelectionRange(this.selectionStart, this.selectionEnd)
     },
-    insertToken(token) {
+    insertFragment(fragment, cursorOffset = fragment.length) {
       const value = this.formula
       const start = Math.min(this.selectionStart, value.length)
       const end = Math.min(this.selectionEnd, value.length)
-      const cursorPosition = start + token.length
+      const cursorPosition = start + cursorOffset
 
-      this.formula = value.slice(0, start) + token + value.slice(end)
+      this.formula = value.slice(0, start) + fragment + value.slice(end)
       this.$nextTick(() => {
         const textarea = this.getTextarea()
         if (!textarea) return
@@ -301,17 +299,25 @@ export default {
         textarea.setSelectionRange(cursorPosition, cursorPosition)
       })
     },
-    applyFraction() {
-      if (!this.canBuildFraction) return
-      this.setFormula(`\\frac{${this.numerator.trim()}}{${this.denominator.trim()}}`)
+    insertToken(token) {
+      this.insertFragment(token)
+    },
+    insertExpression(expression) {
+      const value = this.formula
+      const start = Math.min(this.selectionStart, value.length)
+      const end = Math.min(this.selectionEnd, value.length)
+      const selectedText = value.slice(start, end)
+      const fragment = expression.token.replace('{}{}', `{${selectedText}}{}`)
+      const cursorOffset = selectedText
+        ? fragment.length - 1
+        : expression.cursorOffset
+      this.insertFragment(fragment, cursorOffset)
     },
     useTemplate(item) {
       this.setFormula(item.latex)
     },
     reset() {
       this.formula = ''
-      this.numerator = ''
-      this.denominator = ''
       this.selectionStart = 0
       this.selectionEnd = 0
     }
@@ -441,23 +447,49 @@ export default {
   }
 }
 
-.formula-panel__fraction {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
+.formula-panel__expressions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.formula-panel__fraction-line {
-  height: 1px;
-  background: rgba(74, 124, 116, 0.35);
-}
-
-.formula-panel__fraction-button {
+.formula-panel__expression {
+  display: inline-flex;
+  min-width: 86px;
   height: 34px;
-  border-color: rgba(74, 124, 116, 0.28);
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid rgba(74, 124, 116, 0.18);
+  border-radius: 6px;
   background: #f8f7f1;
+  color: $gk-text-main;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  &:hover {
+    border-color: rgba(74, 124, 116, 0.42);
+    background: rgba(74, 124, 116, 0.09);
+    color: $gk-accent-blue;
+  }
+}
+
+.formula-panel__fraction-mark {
+  display: inline-flex;
+  min-width: 20px;
+  flex-direction: column;
   color: $gk-accent-blue;
+  font-family: $blog-font-mono;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+
+  span + span {
+    border-top: 1px solid rgba(74, 124, 116, 0.5);
+  }
 }
 
 .formula-panel__templates {
@@ -584,18 +616,6 @@ export default {
 
   .formula-panel__symbols {
     grid-template-columns: repeat(7, minmax(36px, 1fr));
-  }
-
-  .formula-panel__fraction {
-    grid-template-columns: 1fr auto;
-  }
-
-  .formula-panel__fraction-line {
-    display: none;
-  }
-
-  .formula-panel__fraction-button {
-    grid-column: 1 / -1;
   }
 
   .formula-panel__templates {
