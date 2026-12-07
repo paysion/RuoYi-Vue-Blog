@@ -46,6 +46,8 @@ import 'codemirror/lib/codemirror.css'
 import 'codemirror/mode/markdown/markdown'
 import 'codemirror/addon/edit/closebrackets'
 import 'codemirror/addon/edit/matchbrackets'
+import 'codemirror/addon/hint/show-hint'
+import 'codemirror/addon/hint/show-hint.css'
 import 'codemirror/addon/selection/active-line'
 import 'prismjs/components/prism-bash'
 import 'prismjs/components/prism-json'
@@ -55,6 +57,7 @@ import 'prismjs/components/prism-sql'
 
 const CALLOUT_COMMAND = 'callout'
 const FORMULA_TOOLBAR = 'formula'
+const CALLOUT_LINE_PATTERN = /^(\s*):::(\s*([\w-]*))?$/
 
 const calloutContainerPlugin = {
   install(VMdEditor) {
@@ -165,7 +168,102 @@ export default {
       this.$emit('input', val)
     }
   },
+  mounted() {
+    this.$nextTick(this.bindCalloutHint)
+  },
+  beforeDestroy() {
+    if (this._codemirror && this._handleCalloutInputRead) {
+      this._codemirror.off('inputRead', this._handleCalloutInputRead)
+    }
+  },
   methods: {
+    getCodeMirrorInstance() {
+      const editor = this.$refs.editor
+      return editor && editor.codemirrorInstance
+    },
+    bindCalloutHint() {
+      const codemirror = this.getCodeMirrorInstance()
+      if (!codemirror) return
+
+      this._codemirror = codemirror
+      this._handleCalloutInputRead = (instance, change) => {
+        if (change.origin !== '+input') return
+        this.showCalloutHint(instance)
+      }
+      codemirror.on('inputRead', this._handleCalloutInputRead)
+    },
+    isInsideFencedCode(codemirror, lineNumber) {
+      let fenceMarker = ''
+      for (let index = 0; index < lineNumber; index++) {
+        const match = codemirror.getLine(index).match(/^\s*(`{3,}|~{3,})/)
+        if (!match) continue
+        const marker = match[1].charAt(0)
+        if (!fenceMarker) {
+          fenceMarker = marker
+        } else if (fenceMarker === marker) {
+          fenceMarker = ''
+        }
+      }
+      return Boolean(fenceMarker)
+    },
+    showCalloutHint(codemirror) {
+      const getHints = () => {
+        const cursor = codemirror.getCursor()
+        const line = codemirror.getLine(cursor.line)
+        const match = line.match(CALLOUT_LINE_PATTERN)
+        if (!match || this.isInsideFencedCode(codemirror, cursor.line)) return null
+
+        const query = (match[3] || '').toLowerCase()
+        const list = CALLOUT_TYPES
+          .filter(type => type.includes(query))
+          .map(type => {
+            const definition = getCalloutDefinition(type)
+            return {
+              displayText: definition.label,
+              className: 'CodeMirror-callout-hint',
+              render(element) {
+                const label = document.createElement('span')
+                label.className = 'callout-hint-label'
+                label.textContent = definition.label
+
+                const syntax = document.createElement('span')
+                syntax.className = 'callout-hint-syntax'
+                syntax.textContent = `::: ${definition.type}`
+
+                element.appendChild(label)
+                element.appendChild(syntax)
+              },
+              hint(instance, data) {
+                const indentation = data.from.ch > 0
+                  ? instance.getLine(data.from.line).slice(0, data.from.ch)
+                  : ''
+                const text = `::: ${definition.type}\n${indentation}${definition.placeholder}\n${indentation}:::`
+                instance.replaceRange(text, data.from, data.to, 'complete')
+                instance.setSelection(
+                  { line: data.from.line + 1, ch: indentation.length },
+                  { line: data.from.line + 1, ch: indentation.length + definition.placeholder.length }
+                )
+                instance.focus()
+              }
+            }
+          })
+
+        if (!list.length) return null
+        return {
+          list,
+          from: { line: cursor.line, ch: match[1].length },
+          to: { line: cursor.line, ch: line.length }
+        }
+      }
+
+      if (!getHints()) return
+
+      codemirror.showHint({
+        hint: getHints,
+        completeSingle: false,
+        updateOnCursorActivity: true
+      })
+    },
     handleSave() {
       this.$emit('save')
     },
@@ -384,4 +482,45 @@ export default {
   border-color: rgba(74, 124, 116, 0.15);
 }
 
+</style>
+
+<style lang="scss">
+.CodeMirror-hints {
+  z-index: 3000;
+  min-width: 210px;
+  max-height: 320px;
+  padding: 6px;
+  border: 1px solid rgba(74, 124, 116, 0.18);
+  border-radius: 8px;
+  background: #FFFDF8;
+  box-shadow: 0 14px 34px rgba(47, 58, 54, 0.16);
+  font-family: $blog-font-mono;
+}
+
+.CodeMirror-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #2F3A36;
+  font-size: 13px;
+}
+
+.CodeMirror-hint-active {
+  background: rgba(74, 124, 116, 0.12);
+  color: #2F3A36;
+}
+
+.callout-hint-label {
+  font-family: $blog-font-wenkai;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.callout-hint-syntax {
+  color: #89928D;
+  font-size: 12px;
+}
 </style>
