@@ -552,12 +552,23 @@ export default {
   ::v-deep pre code { color: #2f3a36; background: transparent; font-size: 15px; line-height: 1.7; }
   ::v-deep .katex .cjk_fallback { font-family: $blog-font-wenkai; font-style: normal; }
   ::v-deep blockquote {
-    border-left: 4px solid #4f6ef2;
-    background: rgba(79, 110, 242, 0.05);
-    color: #5a6560;
-    padding: 10px 18px;
-    border-radius: 0 8px 8px 0;
-    margin: 0 0 14px;
+    margin: 14px 0 16px;
+    padding: 9px 14px;
+    color: #5d625e;
+    background: rgba(139, 155, 145, 0.075);
+    border-left: 3px solid #8b9b91;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.94em;
+    line-height: 1.72;
+  }
+  ::v-deep blockquote p {
+    margin: 0;
+  }
+  ::v-deep blockquote > :first-child {
+    margin-top: 0;
+  }
+  ::v-deep blockquote > :last-child {
+    margin-bottom: 0;
   }
   ::v-deep a { color: #4f6ef2; }
   ::v-deep table { display: block; overflow-x: auto; }

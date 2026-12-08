@@ -455,9 +455,26 @@ export default {
 }
 
 .md-editor-shell ::v-deep .github-markdown-body blockquote {
+  margin: 14px 0 16px;
+  padding: 9px 14px;
   color: $gk-text-soft;
-  border-left-color: $gk-accent-coral;
-  background: rgba(200, 121, 75, 0.06);
+  background: rgba(139, 155, 145, 0.075);
+  border-left: 3px solid #8B9B91;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.94em;
+  line-height: 1.72;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body blockquote p {
+  margin: 0;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body blockquote > :first-child {
+  margin-top: 0;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 .md-editor-shell ::v-deep .github-markdown-body code {
