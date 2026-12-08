@@ -4,7 +4,7 @@
       <!-- 顶部标题区：返回/归档 + 居中大标题 + 右下报纸印章 -->
       <header class="article-header">
         <div class="header-top">
-          <span class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
+          <button type="button" class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</button>
           <button v-if="article.id" type="button" class="archive-btn" @click="toggleArchive">
             <i :class="article.archived === '1' ? 'el-icon-folder-remove' : 'el-icon-folder-add'"></i>
             <span>{{ article.archived === '1' ? '取消归档' : '归档' }}</span>
@@ -406,31 +406,41 @@ export default {
   min-height: 24px;
 }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--rp-gold);
-  font-size: 13px;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-.back-link:hover { color: var(--rp-ink-dark); }
-
+.back-link,
 .archive-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border: 1px solid #cfc4ae;
+  min-height: 30px;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 1px solid rgba(64, 54, 38, 0.62);
   border-radius: 3px;
-  background: transparent;
-  color: #756a59;
-  font-size: 12px;
-  padding: 4px 10px;
+  background: rgba(251, 248, 239, 0.94);
+  color: var(--rp-ink-dark);
+  box-shadow: 0 1px 3px rgba(53, 42, 26, 0.12);
+  font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.archive-btn:hover { background: var(--rp-paper-deep); border-color: #b9a98d; }
+.back-link:hover,
+.archive-btn:hover {
+  background: #fffdf7;
+  border-color: var(--rp-gold);
+  box-shadow: 0 2px 5px rgba(53, 42, 26, 0.16);
+}
+.back-link:focus-visible,
+.archive-btn:focus-visible {
+  outline: 2px solid var(--rp-gold);
+  outline-offset: 2px;
+}
+
+.archive-btn {
+  font-size: 12px;
+}
 
 .article-heading {
   position: relative;
