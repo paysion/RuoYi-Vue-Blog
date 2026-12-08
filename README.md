@@ -99,7 +99,7 @@ ruoyi-admin/src/main/java/com.ruoyi/
 ## 🚀 快速启动
 
 ```bash
-# 1. 导入SQL文件
+# 1. 按 sql/README.md 的顺序导入 SQL
 # 2. 配置 application.yml（MySQL、Redis）
 # 3. 启动Redis，SQL
 # 4. 运行 RuoYiApplication.java

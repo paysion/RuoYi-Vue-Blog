@@ -49,7 +49,7 @@ npm run build:stage  # 预发环境构建
 
 ### 数据库
 
-- 先导入 `sql/ry_20260321.sql`（若依基础表结构），再导入 `sql/ry_blog_ai.sql`（博客相关表）。`sql/quartz.sql` 用于 quartz 调度器。
+- 数据库初始化与最新基线统一使用 `sql/ruoyi.sql`，导入说明见 `sql/README.md`。
 - 配置文件：`ruoyi-admin/src/main/resources/application.yml` —— 搜索 `【填写】` 标记定位必填项（数据库 url/用户名/密码、Redis、邮箱、上传路径）。
 - 默认管理员账号：`admin / admin123`。
 - 管理端接口通过 `application.yml` 末尾的 `admin.allowed-ips` 做 IP 白名单限制，只有白名单内的 IP 能访问管理端。
@@ -221,7 +221,7 @@ public interface SysDeptMapper {
 ### 3. 实现
 - 顺序：DDL 迁移脚本 → 实体/Mapper → Service → Controller → 前端
 - 每个 Controller 方法配单元测试或集成测试
-- DDL 单独放 src/main/resources/db/migration/，不要直接改库
+- 当前数据库基线统一维护在 `sql/ruoyi.sql`；新环境直接导入，已上线库只执行经过确认的必要变更
 
 ### 4. 验证
 - mvn test 通过

@@ -172,6 +172,6 @@ public class BlogAiConfigServiceImpl implements IBlogAiConfigService
 
     private ServiceException tableNotInitialized()
     {
-        return new ServiceException("AI 配置表尚未初始化，请先执行 sql/upgrade_blog_ai_config.sql");
+        return new ServiceException("AI 配置表尚未初始化，请先导入 sql/ruoyi.sql");
     }
 }
