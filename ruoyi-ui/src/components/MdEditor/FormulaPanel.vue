@@ -21,7 +21,7 @@
             :key="symbol.label"
             type="button"
             class="formula-panel__symbol"
-            :title="symbol.title"
+            :title="symbol.token.trim()"
             @click="insertToken(symbol.token)"
           >
             {{ symbol.label }}
@@ -125,6 +125,7 @@
         插入行内公式
       </el-button>
       <el-button
+        type="primary"
         size="small"
         :disabled="!canInsert"
         @click="$emit('insert', { latex: normalizedFormula, displayMode: 'block' })"
@@ -139,20 +140,20 @@
 import katex from 'katex'
 
 const SYMBOLS = [
-  { label: '+', token: '+', title: '加' },
-  { label: '−', token: '-', title: '减' },
-  { label: '×', token: '\\times ', title: '乘' },
-  { label: '÷', token: '\\div ', title: '除' },
-  { label: '=', token: '=', title: '等于' },
-  { label: '≈', token: '\\approx ', title: '约等于' },
-  { label: '≤', token: '\\le ', title: '小于等于' },
-  { label: '≥', token: '\\ge ', title: '大于等于' },
-  { label: '%', token: '\\%', title: '百分号' },
-  { label: '‰', token: '\\text{‰}', title: '千分号' },
-  { label: '( )', token: '\\left(\\right)', title: '括号' },
-  { label: 'x²', token: '^{2}', title: '平方' },
-  { label: 'xₙ', token: '_{n}', title: '下标' },
-  { label: '√', token: '\\sqrt{}', title: '平方根' }
+  { label: '+', token: '+' },
+  { label: '−', token: '-' },
+  { label: '×', token: '\\times ' },
+  { label: '÷', token: '\\div ' },
+  { label: '=', token: '=' },
+  { label: '≈', token: '\\approx ' },
+  { label: '≤', token: '\\le ' },
+  { label: '≥', token: '\\ge ' },
+  { label: '%', token: '\\%' },
+  { label: '‰', token: '\\text{‰}' },
+  { label: '( )', token: '\\left(\\right)' },
+  { label: 'x²', token: '^{2}' },
+  { label: 'xₙ', token: '_{n}' },
+  { label: '√', token: '\\sqrt{}' }
 ]
 
 const EXPRESSIONS = [

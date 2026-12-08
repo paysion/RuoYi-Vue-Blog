@@ -1,5 +1,8 @@
 <template>
-  <div class="md-editor-shell">
+  <div
+    class="md-editor-shell"
+    @keydown.capture="handleEditorShortcut"
+  >
     <v-md-editor
       ref="editor"
       v-model="content"
@@ -109,7 +112,7 @@ VMdEditor.toolbar(CALLOUT_COMMAND, {
   }))
 })
 VMdEditor.toolbar(FORMULA_TOOLBAR, {
-  title: '插入数学公式',
+  title: '插入数学公式（Alt+X）',
   text: '∑',
   action(editor) {
     editor.$emit('formula-toolbar')
@@ -275,6 +278,19 @@ export default {
     },
     openFormulaPanel() {
       this.formulaPanelVisible = true
+    },
+    handleEditorShortcut(event) {
+      if (
+        event.repeat ||
+        !event.altKey ||
+        event.key.toLowerCase() !== 'x' ||
+        this.formulaPanelVisible
+      ) {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      this.openFormulaPanel()
     },
     handleFormulaInsert({ latex, displayMode }) {
       const editor = this.$refs.editor
