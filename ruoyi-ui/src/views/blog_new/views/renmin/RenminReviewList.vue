@@ -382,9 +382,25 @@ export default {
 .renmin-arrow.is-disabled { color: #ccc; cursor: not-allowed; }
 .renmin-arrow.is-disabled:hover { color: #ccc; }
 
-.renmin-list { }
-.renmin-item { padding: 16px 0; border-bottom: 1px solid #e8e0cc; cursor: pointer; transition: background .2s; }
-.renmin-item:hover { background: #faf6ee; }
+.renmin-list {
+  display: grid;
+  gap: 10px;
+}
+.renmin-item {
+  padding: 16px 18px;
+  border: 1px solid rgba(138, 90, 0, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 2px 8px rgba(65, 52, 25, 0.04);
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.renmin-item:hover {
+  transform: translateY(-2px);
+  border-color: rgba(138, 90, 0, 0.32);
+  background: #fffaf0;
+  box-shadow: 0 7px 20px rgba(65, 52, 25, 0.09);
+}
 .item-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .item-title-row .item-title { flex: 1; }
 .item-title-row .ops-btn { flex-shrink: 0; }
@@ -396,7 +412,8 @@ export default {
 }
 .ops-btn i { font-size: 13px; }
 .ops-btn:hover { border-color: #8a5a00; color: #1a1a1a; }
-.item-title { font-size: 16px; font-weight: 600; color: #1a1a1a; line-height: 1.5; margin-bottom: 6px; }
+.item-title { font-size: 16px; font-weight: 600; color: #1a1a1a; line-height: 1.5; margin-bottom: 6px; transition: color .18s ease; }
+.renmin-item:hover .item-title { color: #8a5a00; }
 .item-meta { display: flex; gap: 14px; font-size: 12px; color: #8a8370; margin-bottom: 6px; }
 .item-summary { font-size: 13px; color: #6b7280; line-height: 1.7;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -417,6 +434,6 @@ export default {
 .archive-list { }
 .archive-year { margin-top: 16px; }
 .archive-year-title { font-family: 'STKaiti', 'KaiTi', serif; font-size: 20px; font-weight: 700; color: #1a1a1a; padding-bottom: 6px; border-bottom: 1px solid #d8cfb8; }
-.archive-month { margin: 8px 0 0 8px; }
-.archive-month-title { font-size: 14px; font-weight: 600; color: #8a5a00; margin: 8px 0 2px; }
+.archive-month { display: grid; gap: 10px; margin: 12px 0 0 8px; }
+.archive-month-title { font-size: 14px; font-weight: 600; color: #8a5a00; margin: 0; }
 </style>

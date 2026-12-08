@@ -1,40 +1,62 @@
 <template>
   <div class="module-article-detail-page">
-    <div v-loading="loading" class="detail-inner">
+    <div v-loading="loading" class="detail-inner" :class="{ 'detail-inner-with-toc': tocItems.length }">
       <div class="detail-toolbar">
         <span class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</span>
-        <el-button
-          v-if="canEditArticle"
-          class="edit-article-btn"
-          size="small"
-          icon="el-icon-edit"
-          @click="openEditor">
-          编辑文章
-        </el-button>
       </div>
 
-      <div v-if="article" class="reader-card">
-        <h1 class="reader-title">{{ article.title }}</h1>
-        <div class="reader-meta">
-          <span class="meta-tag">👤 {{ article.authorName || '匿名' }}</span>
-          <span class="meta-tag green">🕐 {{ (article.createTime || '').slice(0, 10) }}</span>
-          <span class="meta-tag">👁 {{ article.viewCount || 0 }}</span>
-          <span class="meta-tag">★ {{ article.likeCount || 0 }}</span>
-        </div>
-        <aside v-if="articleSummary" class="reader-summary" aria-labelledby="article-summary-heading">
-          <div class="summary-heading">
-            <span id="article-summary-heading" class="summary-label">文章摘要</span>
-            <span class="summary-rule" aria-hidden="true"></span>
-          </div>
-          <div class="summary-copy">
-            <p class="summary-text summary-placeholder" aria-hidden="true">{{ articleSummary }}</p>
-            <p class="summary-text summary-output" aria-hidden="true">
-              <span>{{ summaryTypingText }}</span><span v-if="summaryTyping" class="summary-cursor"></span>
-            </p>
-            <p class="summary-accessible">{{ articleSummary }}</p>
-          </div>
+      <div v-if="article" class="article-shell" :class="tocLayoutClass">
+        <aside v-if="tocItems.length" class="reader-toc reader-toc-rail">
+          <ArticleTableOfContents
+            variant="rail"
+            :headings="tocItems"
+            :active-id="activeHeadingId"
+            :progress="readingProgress"
+            @navigate="scrollToHeading" />
         </aside>
-        <div class="reader-content markdown-body" v-html="renderedContent"></div>
+
+        <div class="reader-card">
+          <div class="reader-heading">
+            <h1 class="reader-title">{{ article.title }}</h1>
+            <el-button
+              v-if="canEditArticle"
+              class="edit-article-btn"
+              size="small"
+              icon="el-icon-edit"
+              @click="openEditor">
+              编辑文章
+            </el-button>
+          </div>
+          <div class="reader-meta">
+            <span class="meta-tag">👤 {{ article.authorName || '匿名' }}</span>
+            <span class="meta-tag green">🕐 {{ (article.createTime || '').slice(0, 10) }}</span>
+            <span class="meta-tag">👁 {{ article.viewCount || 0 }}</span>
+            <span class="meta-tag">★ {{ article.likeCount || 0 }}</span>
+          </div>
+          <aside v-if="articleSummary" class="reader-summary" aria-labelledby="article-summary-heading">
+            <div class="summary-heading">
+              <span id="article-summary-heading" class="summary-label">文章摘要</span>
+              <span class="summary-rule" aria-hidden="true"></span>
+            </div>
+            <div class="summary-copy">
+              <p class="summary-text summary-placeholder" aria-hidden="true">{{ articleSummary }}</p>
+              <p class="summary-text summary-output" aria-hidden="true">
+                <span>{{ summaryTypingText }}</span><span v-if="summaryTyping" class="summary-cursor"></span>
+              </p>
+              <p class="summary-accessible">{{ articleSummary }}</p>
+            </div>
+          </aside>
+          <div ref="readerContent" class="reader-content markdown-body" v-html="renderedContent"></div>
+        </div>
+
+        <div v-if="tocItems.length" class="toc-mobile">
+          <ArticleTableOfContents
+            variant="drawer"
+            :headings="tocItems"
+            :active-id="activeHeadingId"
+            :progress="readingProgress"
+            @navigate="scrollToHeading" />
+        </div>
       </div>
 
       <div v-else-if="!loading" class="empty-state">
@@ -50,10 +72,14 @@
 import { getArticle } from '@/api/blog_article/article'
 import { renderMarkdown } from '@/utils/markdown'
 import { checkPermi } from '@/utils/permission'
+import ArticleTableOfContents from '@/views/blog_new/components/ArticleTableOfContents.vue'
 import 'github-markdown-css/github-markdown.css'
 
 export default {
   name: 'ArticleDetail',
+  components: {
+    ArticleTableOfContents
+  },
   props: {
     articleId: {
       type: [String, Number],
@@ -67,7 +93,10 @@ export default {
       summaryTypingText: '',
       summaryTyping: false,
       summaryTypingTimer: null,
-      loadSequence: 0
+      loadSequence: 0,
+      tocItems: [],
+      activeHeadingId: '',
+      readingProgress: 0
     }
   },
   computed: {
@@ -98,6 +127,9 @@ export default {
       }
       const userId = this.$store.state.user.id
       return this.article.userId != null && String(this.article.userId) === String(userId)
+    },
+    tocLayoutClass() {
+      return this.tocItems.length ? 'article-shell-rail' : ''
     }
   },
   watch: {
@@ -111,12 +143,14 @@ export default {
   },
   beforeDestroy() {
     this.stopSummaryTyping()
+    this.teardownToc()
     window.removeEventListener('message', this.onChildMessage)
   },
   methods: {
     async load() {
       if (!this.articleId) return
       const requestSequence = ++this.loadSequence
+      this.teardownToc()
       this.stopSummaryTyping()
       this.summaryTypingText = ''
       this.loading = true
@@ -126,6 +160,7 @@ export default {
         if (requestSequence !== this.loadSequence) return
         this.article = res.data || null
         this.startSummaryTyping(this.articleSummary)
+        this.$nextTick(this.setupToc)
       } catch (e) {
         if (requestSequence !== this.loadSequence) return
         console.error('加载文章详情失败:', e)
@@ -172,6 +207,82 @@ export default {
         this.summaryTypingTimer = null
       }
       this.summaryTyping = false
+    },
+    setupToc() {
+      this.teardownToc()
+      this.tocItems = []
+      this.activeHeadingId = ''
+      this.readingProgress = 0
+
+      const content = this.$refs.readerContent
+      if (!content) return
+
+      const headingNodes = Array.from(content.querySelectorAll('h2, h3, h4'))
+      headingNodes.forEach((heading, index) => {
+        if (!heading.id) {
+          heading.id = 'article-section-' + (index + 1)
+        }
+      })
+
+      this._tocHeadings = headingNodes
+      this.tocItems = headingNodes.map(heading => ({
+        id: heading.id,
+        text: heading.textContent.trim(),
+        level: Number(heading.tagName.slice(1))
+      }))
+      this.activeHeadingId = this.tocItems.length ? this.tocItems[0].id : ''
+
+      window.addEventListener('scroll', this.handleTocScroll, { passive: true })
+      window.addEventListener('resize', this.handleTocScroll)
+      this.handleTocScroll()
+      this.$nextTick(this.handleTocScroll)
+    },
+    teardownToc() {
+      window.removeEventListener('scroll', this.handleTocScroll)
+      window.removeEventListener('resize', this.handleTocScroll)
+      if (this._tocScrollFrame) {
+        window.cancelAnimationFrame(this._tocScrollFrame)
+        this._tocScrollFrame = 0
+      }
+      this._tocHeadings = []
+    },
+    handleTocScroll() {
+      if (!this._tocHeadings || !this._tocHeadings.length) return
+      if (this._tocScrollFrame) return
+
+      this._tocScrollFrame = window.requestAnimationFrame(() => {
+        this._tocScrollFrame = 0
+        const content = this.$refs.readerContent
+        if (!content) return
+
+        const marker = 150
+        let currentId = this._tocHeadings[0].id
+        this._tocHeadings.forEach(heading => {
+          if (heading.getBoundingClientRect().top <= marker) {
+            currentId = heading.id
+          }
+        })
+        this.activeHeadingId = currentId
+
+        const contentRect = content.getBoundingClientRect()
+        const contentTop = window.pageYOffset + contentRect.top
+        const readableDistance = Math.max(content.scrollHeight - window.innerHeight * 0.45, 1)
+        const passed = window.pageYOffset + window.innerHeight * 0.28 - contentTop
+        this.readingProgress = Math.min(100, Math.max(0, Math.round(passed / readableDistance * 100)))
+      })
+    },
+    scrollToHeading(item) {
+      const heading = document.getElementById(item.id)
+      if (!heading) return
+
+      const reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const top = window.pageYOffset + heading.getBoundingClientRect().top - 28
+      window.scrollTo({
+        top,
+        behavior: reduceMotion ? 'auto' : 'smooth'
+      })
+      this.activeHeadingId = item.id
     },
     // 根据文章所属频道返回对应列表
     goBack() {
@@ -222,18 +333,24 @@ export default {
   max-width: 860px;
   margin: 0 auto;
   min-height: 200px;
+  transition: max-width 0.24s ease;
+}
+
+.detail-inner-with-toc {
+  max-width: 1112px;
 }
 
 .detail-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
   margin-bottom: 16px;
 }
 
-.detail-toolbar ::v-deep .edit-article-btn {
+.reader-heading ::v-deep .edit-article-btn {
+  flex: none;
   height: 34px;
+  margin-top: 4px;
   padding: 0 15px;
   border: 1px solid rgba(74, 124, 116, 0.28);
   border-radius: 8px;
@@ -262,6 +379,35 @@ export default {
   &:hover { color: $gk-accent-blue; }
 }
 
+.article-shell {
+  width: 100%;
+}
+
+.article-shell-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 860px) 220px;
+  gap: 32px;
+  align-items: start;
+
+  .reader-card {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+}
+
+.reader-toc-rail {
+  position: sticky;
+  top: 24px;
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 220px;
+}
+
+.toc-mobile {
+  display: none;
+}
+
 .reader-card {
   padding: 32px 40px 40px;
   background: rgba(255, 255, 255, 0.72);
@@ -271,7 +417,15 @@ export default {
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
 }
 
+.reader-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
 .reader-title {
+  min-width: 0;
   margin: 0 0 14px;
   font-size: 26px;
   font-weight: 600;
@@ -428,9 +582,37 @@ export default {
 @media (max-width: 760px) {
   .module-article-detail-page { padding: 16px 12px 60px; }
   .reader-card { padding: 22px 18px 26px; }
+  .reader-heading { gap: 12px; }
+  .reader-heading ::v-deep .edit-article-btn { padding: 0 10px; margin-top: 1px; }
   .reader-title { font-size: 21px; }
   .reader-summary { padding: 16px 16px 17px; margin-bottom: 24px; }
   .summary-text { font-size: 14px; line-height: 1.9; }
+}
+
+@media (max-width: 1120px) {
+  .detail-inner-with-toc {
+    max-width: 860px;
+  }
+
+  .article-shell-rail {
+    display: block;
+  }
+
+  .reader-toc-rail {
+    display: none;
+  }
+
+  .toc-mobile {
+    position: fixed;
+    right: 18px;
+    bottom: 20px;
+    z-index: 20;
+    display: block;
+
+    .toc-drawer {
+      position: relative;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

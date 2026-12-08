@@ -56,3 +56,6 @@ ruoyi-admin/src/main/resources/application-druid.yml
 
 # Superpowers 头脑风暴视觉伴侣草稿（本地原型，勿提交）
 .superpowers/
+
+# 腾讯云部署发布包（包含数据库导出和服务器配置，勿提交）
+release/
