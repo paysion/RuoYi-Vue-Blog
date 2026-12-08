@@ -2,7 +2,15 @@
   <div class="blog-home">
     <!-- ==================== Hero 静态背景首屏 ==================== -->
     <section class="hero-section">
-      <div class="hero-bg-single" :style="{ backgroundImage: `url(${shouyeBg})` }"></div>
+      <img
+        class="hero-bg-single"
+        :src="shouyeBg"
+        alt=""
+        aria-hidden="true"
+        fetchpriority="high"
+        decoding="async"
+        draggable="false"
+      >
       <div class="hero-overlay"></div>
       <div class="hero-content">
         <h1 class="hero-title">阿胜の小站</h1>
@@ -41,7 +49,7 @@
 
 <script>
 import axios from 'axios'
-import shouyeBg from '@/views/blog_new/img/shouye_bg_01.png'
+import shouyeBg from '@/views/blog_new/img/shouye_bg_01.webp'
 
 export default {
   name: 'BlogHome',
@@ -141,9 +149,9 @@ export default {
 }
 
 .hero-section { position: relative; width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  .hero-bg-single { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; z-index: 0; }
+  .hero-bg-single { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; z-index: 0; }
   .hero-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom,rgba(0,0,0,0.22) 0%,rgba(0,0,0,0.05) 30%,rgba(0,0,0,0.18) 75%,rgba(0,0,0,0.38) 100%); z-index: 1; }
-  .hero-content { position: relative; z-index: 2; width: 100%; text-align: center; padding: 0 24px; }
+  .hero-content { position: relative; z-index: 2; width: 100%; box-sizing: border-box; text-align: center; padding: 0 24px; }
   .hero-title { font-size: 56px; font-weight: 800; color: #fff; margin: 0 0 20px; letter-spacing: 10px; font-family: 'STKaiti','KaiTi',serif; text-shadow: 0 4px 30px rgba(0,0,0,0.5); }
   .hero-subtitle { font-size: 36px; color: rgba(255,255,255,0.9); letter-spacing: 4px; font-family: 'STKaiti','KaiTi',serif; min-height: 48px; }
   .typing-cursor { font-weight: 300; color: $blog-accent-coral-deep; animation: blink 0.8s infinite; }
@@ -154,6 +162,7 @@ export default {
 /* 毛玻璃名言卡（借鉴 chortle.asia） */
 .hero-section .hero-quote {
   position: relative; margin: 32px auto 0; width: 480px; text-align: left;
+  max-width: calc(100% - 48px); box-sizing: border-box;
   background: rgba(255,255,255,0.18); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255,255,255,0.3); border-radius: 16px; padding: 16px 48px 16px 20px; color: #fff;
   transition: transform 0.3s, box-shadow 0.3s, opacity 0.3s;
@@ -188,7 +197,8 @@ export default {
 
 @media (max-width: 1024px) { .hero-section .hero-title { font-size: 40px; } }
 @media (max-width: 768px) {
-  .hero-section { min-height: 70vh; .hero-title { font-size: 28px; letter-spacing: 4px; } .hero-subtitle { font-size: 24px; letter-spacing: 2px; }
-    .hero-quote { width: 90%; margin-top: 24px; padding: 14px 40px 14px 16px; .quote-text { font-size: 14px; } } }
+  .hero-section { min-height: 70vh; .hero-title { font-size: 28px; letter-spacing: 4px; }
+    .hero-subtitle { font-size: 20px; line-height: 1.6; letter-spacing: 1px; }
+    .hero-quote { width: calc(100% - 32px); max-width: none; margin-top: 24px; padding: 14px 40px 14px 16px; .quote-text { font-size: 14px; } } }
 }
 </style>
