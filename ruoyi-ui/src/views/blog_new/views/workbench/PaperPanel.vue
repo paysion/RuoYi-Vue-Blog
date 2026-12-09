@@ -14,28 +14,104 @@
         <div v-if="!papers.length && !papersLoading" class="empty-line">
           题库里还没有真题卷 · 去「数据 → 真题爬取」同步
         </div>
-        <table v-else class="tbl">
-          <thead>
-            <tr><th>真题卷</th><th>题量</th><th>建议时限</th><th>操作</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="p in papers" :key="p.id">
-              <td class="p-title">{{ p.title }}</td>
-              <td>{{ p.questionCount || 0 }} 题</td>
-              <td>
-                <span>{{ effectiveDuration(p) }} 分钟</span>
-                <span v-if="!p.duration" class="duration-note">默认模拟时限</span>
-              </td>
-              <td>
-                <button class="btn mini" :disabled="!(p.questionCount > 0)" @click="startExam(p)">开始作答</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <div v-if="papers.length" class="notice">
-          <b>关于时限：</b>真题卷配置了建议时限时按配置执行；尚未配置的卷统一使用 120 分钟模拟时限。
-          倒计时结束会自动交卷，未作答题目按空题处理。
-        </div>
+        <template v-else>
+          <div class="paper-filters">
+            <label class="filter-field">
+              <span class="filter-label">地区</span>
+              <el-select
+                v-model="filterProvince"
+                size="small"
+                class="filter-select"
+                @change="handleProvinceFilterChange">
+                <el-option label="全部地区" value="" />
+                <el-option
+                  v-for="province in provinceOptions"
+                  :key="province"
+                  :label="province"
+                  :value="province"
+                />
+              </el-select>
+            </label>
+            <label class="filter-field">
+              <span class="filter-label">年份</span>
+              <el-select
+                v-model="filterYear"
+                size="small"
+                class="filter-select"
+                @change="handleFilterChange">
+                <el-option label="全部年份" value="" />
+                <el-option
+                  v-for="year in yearOptions"
+                  :key="year"
+                  :label="year + ' 年'"
+                  :value="year"
+                />
+              </el-select>
+            </label>
+            <div class="filter-summary">
+              当前显示 <b>{{ filteredPapers.length }}</b> 套
+            </div>
+          </div>
+
+          <div v-if="!filteredPapers.length" class="empty-line filter-empty">
+            当前筛选条件下暂无试卷，请调整地区或年份。
+          </div>
+          <template v-else>
+            <ul class="paper-list">
+              <li v-for="p in pagedPapers" :key="p.id" class="paper-row">
+                <div class="paper-main">
+                  <div class="paper-title-line">
+                    <button
+                      type="button"
+                      class="paper-title"
+                      :disabled="!(p.questionCount > 0)"
+                      @click="startExam(p)">
+                      {{ p.title }}
+                    </button>
+                    <span class="status-pill" :class="p.questionCount > 0 ? 'ready' : 'draft'">
+                      {{ p.questionCount > 0 ? '可作答' : '待补题' }}
+                    </span>
+                  </div>
+                  <div class="paper-meta">
+                    <span>
+                      <i class="el-icon-document"></i>
+                      {{ p.questionCount || 0 }} 题
+                    </span>
+                    <span>
+                      <i class="el-icon-time"></i>
+                      {{ effectiveDuration(p) }} 分钟
+                    </span>
+                    <span v-if="!p.duration" class="meta-note">未配置时限，按默认模拟</span>
+                  </div>
+                </div>
+                <div class="paper-actions">
+                  <button
+                    type="button"
+                    class="paper-action"
+                    :disabled="!(p.questionCount > 0)"
+                    @click="startExam(p)">
+                    <i class="el-icon-video-play"></i>
+                    开始作答
+                  </button>
+                </div>
+              </li>
+            </ul>
+            <div class="paper-pagination">
+              <el-pagination
+                background
+                layout="total, prev, pager, next"
+                :current-page="listPageNum"
+                :page-size="listPageSize"
+                :total="filteredPapers.length"
+                @current-change="handleListPageChange"
+              />
+            </div>
+          </template>
+          <div class="notice">
+            <b>关于时限：</b>真题卷配置了建议时限时按配置执行；尚未配置的卷统一使用 120 分钟模拟时限。
+            倒计时结束会自动交卷，未作答题目按空题处理。
+          </div>
+        </template>
       </div>
     </template>
 
@@ -224,6 +300,10 @@ export default {
       papers: [],
       papersLoading: false,
       papersError: false,
+      listPageNum: 1,
+      listPageSize: 10,
+      filterProvince: '',
+      filterYear: '',
       // 作答
       paper: null,
       questions: [],
@@ -242,6 +322,34 @@ export default {
   computed: {
     currentQ() {
       return this.questions[this.index] || {}
+    },
+    provinceOptions() {
+      const provinces = Array.from(new Set(this.papers.map(p => p.province).filter(Boolean)))
+      const preferredOrder = { '国考': 0, '江西': 1 }
+      return provinces.sort((a, b) => {
+        const orderDiff = (preferredOrder[a] ?? 99) - (preferredOrder[b] ?? 99)
+        return orderDiff || a.localeCompare(b, 'zh-CN')
+      })
+    },
+    provincePapers() {
+      if (!this.filterProvince) {
+        return this.papers
+      }
+      return this.papers.filter(p => p.province === this.filterProvince)
+    },
+    yearOptions() {
+      const years = this.provincePapers.map(p => p.year).filter(Boolean).map(String)
+      return Array.from(new Set(years)).sort((a, b) => b.localeCompare(a))
+    },
+    filteredPapers() {
+      if (!this.filterYear) {
+        return this.provincePapers
+      }
+      return this.provincePapers.filter(p => String(p.year) === this.filterYear)
+    },
+    pagedPapers() {
+      const start = (this.listPageNum - 1) * this.listPageSize
+      return this.filteredPapers.slice(start, start + this.listPageSize)
     },
     optionList() {
       return parseOptions(this.currentQ.options)
@@ -295,6 +403,7 @@ export default {
           if (res.code === 0 || res.code === 200) {
             // 题量由列表接口的相关子查询一并带出（questionCount），不再逐卷请求整卷题目
             this.papers = res.data || []
+            this.listPageNum = 1
           } else {
             this.papersError = true
           }
@@ -305,6 +414,21 @@ export default {
         .finally(() => {
           this.papersLoading = false
         })
+    },
+
+    handleListPageChange(page) {
+      this.listPageNum = page
+    },
+
+    handleProvinceFilterChange() {
+      this.listPageNum = 1
+      if (this.filterYear && !this.yearOptions.includes(this.filterYear)) {
+        this.filterYear = ''
+      }
+    },
+
+    handleFilterChange() {
+      this.listPageNum = 1
     },
 
     // ---------- 开始作答 ----------
@@ -577,31 +701,226 @@ export default {
 }
 
 // ---------- 列表 ----------
-.tbl {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13.5px;
-  th {
-    text-align: left;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: $gk-text-soft;
-    padding: 10px 12px;
-    border-bottom: 1px solid $gk-glass-border;
-  }
-  td {
-    padding: 12px;
-    border-bottom: 1px solid rgba(74, 124, 116, 0.1);
+.paper-filters {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(74, 124, 116, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-label {
+  flex-shrink: 0;
+  color: $gk-text-soft;
+  font-size: 12.5px;
+}
+
+.filter-select {
+  width: 132px;
+
+  ::v-deep .el-input__inner {
+    height: 32px;
+    line-height: 32px;
+    border-color: rgba(74, 124, 116, 0.17);
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.58);
     color: $gk-text-main;
+    font-size: 13px;
   }
-  tr:hover td { background: rgba(74, 124, 116, 0.05); }
-  .p-title { font-family: $blog-font-kaiti; }
-  .soft { color: $gk-text-soft; }
-  .duration-note {
-    display: block;
-    margin-top: 3px;
+}
+
+.filter-summary {
+  margin-left: auto;
+  color: $gk-text-soft;
+  font-size: 12.5px;
+
+  b {
+    color: $gk-accent-blue;
+    font-size: 14px;
+  }
+}
+
+.filter-empty {
+  padding: 28px 4px 18px;
+  text-align: center;
+}
+
+.paper-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paper-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(74, 124, 116, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.34);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+
+  &:hover {
+    border-color: rgba(74, 124, 116, 0.3);
+    background: rgba(255, 255, 255, 0.58);
+    box-shadow: 0 5px 16px rgba(60, 80, 72, 0.07);
+  }
+}
+
+.paper-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.paper-title-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.paper-title {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $gk-text-main;
+  font-family: $blog-font-wenkai;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease;
+
+  &:hover:not(:disabled) {
+    color: $gk-accent-blue;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 52px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+
+  &.ready {
+    color: #3E7169;
+    background: rgba(74, 124, 116, 0.12);
+  }
+
+  &.draft {
+    color: #9A6039;
+    background: rgba(200, 121, 75, 0.13);
+  }
+}
+
+.paper-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  color: $gk-text-soft;
+  font-size: 12.5px;
+  line-height: 1.6;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  i {
+    font-size: 13px;
+  }
+
+  .meta-note {
+    color: #9A6039;
+    font-size: 12px;
+  }
+}
+
+.paper-actions {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.paper-pagination {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 14px;
+  font-size: 13px;
+
+  ::v-deep .el-pagination.is-background .btn-next,
+  ::v-deep .el-pagination.is-background .btn-prev,
+  ::v-deep .el-pagination.is-background .el-pager li {
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.46);
     color: $gk-text-soft;
-    font-size: 11px;
+  }
+
+  ::v-deep .el-pagination.is-background .el-pager li:not(.disabled).active {
+    background: $gk-accent-blue;
+    color: #fff;
+  }
+
+  ::v-deep .el-pagination__total {
+    color: $gk-text-soft;
+  }
+}
+
+.paper-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid rgba(74, 124, 116, 0.17);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.38);
+  color: $gk-accent-blue;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(74, 124, 116, 0.32);
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 }
 
@@ -1010,10 +1329,54 @@ export default {
     font-size: 22px;
   }
 
-  .tbl {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
+  .paper-filters {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .filter-field {
+    flex: 1 1 140px;
+  }
+
+  .filter-select {
+    flex: 1;
+    width: auto;
+  }
+
+  .filter-summary {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .paper-row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .paper-title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .paper-title-line {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .paper-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .paper-action {
+    width: 100%;
+  }
+
+  .paper-pagination {
+    justify-content: center;
   }
 
   .exam-bar {
