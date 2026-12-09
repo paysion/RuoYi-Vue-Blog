@@ -40,7 +40,8 @@ public interface IBlogArticleService {
      * @param userId 作者id（为空时不限制作者）
      * @return PageInfo<BlogArticle>
      */
-    PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status, Long userId);
+    PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId,
+                                         String status, Long userId, String title);
     BlogArticle getArticleWithAuthor(Long id);
 
     /**

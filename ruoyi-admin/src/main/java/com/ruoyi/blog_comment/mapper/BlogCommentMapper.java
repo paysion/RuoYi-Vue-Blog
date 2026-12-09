@@ -58,4 +58,12 @@ public interface BlogCommentMapper
      * @return 结果
      */
     public int deleteBlogCommentByIds(Long[] ids);
+
+    /**
+     * 删除评论下的直接回复，避免管理端物理删除父评论后产生孤儿数据。
+     *
+     * @param ids 父评论主键集合
+     * @return 结果
+     */
+    public int deleteBlogCommentByParentIds(Long[] ids);
 }

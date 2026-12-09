@@ -523,9 +523,7 @@ export default {
         const res = await addComment({ articleId: Number(this.articleId), content })
         if (res.code === 0 || res.code === 200) {
           this.commentContent = ''
-          this.commentPageNum = 1
-          await this.loadComments()
-          this.$message.success('评论已发布')
+          this.$message.success(res.msg || '评论已提交，审核通过后展示')
         } else {
           this.$message.error(res.msg || '评论发布失败')
         }
@@ -557,13 +555,7 @@ export default {
         })
         if (res.code === 0 || res.code === 200) {
           this.cancelReply()
-          await this.loadComments()
-          const refreshed = this.comments.find(item => String(item.id) === String(comment.id))
-          if (refreshed) {
-            refreshed.repliesExpanded = true
-            await this.loadReplies(refreshed)
-          }
-          this.$message.success('回复已发布')
+          this.$message.success(res.msg || '回复已提交，审核通过后展示')
         } else {
           this.$message.error(res.msg || '回复发布失败')
         }

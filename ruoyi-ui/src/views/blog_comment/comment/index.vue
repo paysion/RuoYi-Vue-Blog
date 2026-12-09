@@ -1,5 +1,7 @@
 <template>
-  <div class="app-container">
+  <div class="comment-page-entry">
+    <comment-workspace />
+    <div class="app-container" v-if="false">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="68px">
       <el-form-item label="文章ID" prop="articleId">
         <el-input
@@ -172,14 +174,17 @@
         <el-button @click="cancel">取 消</el-button>
       </div>
     </el-dialog>
+    </div>
   </div>
 </template>
 
 <script>
 import { listComment, getComment, delComment, addComment, updateComment } from "@/api/blog_comment/comment"
+import CommentWorkspace from './CommentWorkspace.vue'
 
 export default {
   name: "Comment",
+  components: { CommentWorkspace },
   data() {
     return {
       // 遮罩层
@@ -229,7 +234,7 @@ export default {
     }
   },
   created() {
-    this.getList()
+    // 新评论工作台自行加载数据，保留旧模板仅用于兼容历史代码。
   },
   methods: {
     /** 查询博客评论列表 */

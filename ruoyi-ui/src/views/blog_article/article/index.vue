@@ -1,5 +1,7 @@
 <template>
-  <div class="app-container">
+  <div class="article-page-entry">
+    <article-workspace :status="status" />
+    <div class="app-container" v-if="false">
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="68px">
       <el-form-item label="文章标题" prop="title">
         <el-input
@@ -97,7 +99,8 @@
     <el-table v-loading="loading" :data="articleList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="50" align="center" />
       <el-table-column label="编号" align="center" prop="id" width="75" />
-      <el-table-column label="封面" align="center" width="75">
+      <!-- 封面功能暂停：管理表格不再展示封面列 -->
+      <!-- <el-table-column label="封面" align="center" width="75">
         <template slot-scope="scope">
           <el-popover placement="right" title="封面大图" trigger="hover" v-if="scope.row.cover">
             <img :src="scope.row.cover" style="max-width: 300px; max-height: 200px;" />
@@ -105,7 +108,7 @@
           </el-popover>
           <span v-else>-</span>
         </template>
-      </el-table-column>
+      </el-table-column> -->
       <el-table-column label="文章标题" align="center" min-width="120" show-overflow-tooltip>
         <template slot-scope="scope">
           <span class="title-cell">{{ scope.row.title }}</span>
@@ -188,6 +191,7 @@
       @pagination="getList"
     />
 
+    </div>
   </div>
 </template>
 
@@ -195,12 +199,14 @@
 import { listManageArticle, delArticle } from "@/api/blog_article/article"
 import { listCategory } from "@/api/blog_article/category"
 import {parseTime} from "../../../utils/ruoyi";
+import ArticleWorkspace from './ArticleWorkspace.vue'
 
 export default {
   name: "Article",
-  // 文章管理传 '0'（默认，行为不变）；草稿箱薄包装 draft.vue 传 '1'；'' 表示全部
+  components: { ArticleWorkspace },
+  // 文章管理默认展示全部；草稿箱薄包装 draft.vue 传 '1'
   props: {
-    status: { type: String, default: '0' }
+    status: { type: String, default: '' }
   },
   data() {
     return {
@@ -218,21 +224,17 @@ export default {
         title: null,
         category: null,
         userId: null,
-        status: '0'
+        status: ''
       },
       // 分类列表（筛选与表格回显共用）
       categoryList: []
     }
   },
   created() {
-    // 由 props 决定看哪个状态的文章（文章管理='0'，草稿箱='1'）
-    this.queryParams.status = this.status
-    this.getList()
-    this.getCategoryList()
+    // 新工作台在子组件中独立加载数据，旧代码生成模板不参与渲染。
   },
   mounted() {
-    // 独立编辑窗口保存后会 postMessage 通知本页，避免列表停留在旧数据
-    window.addEventListener('message', this.onChildMessage)
+    // 刷新通知由 ArticleWorkspace 处理。
   },
   beforeDestroy() {
     window.removeEventListener('message', this.onChildMessage)

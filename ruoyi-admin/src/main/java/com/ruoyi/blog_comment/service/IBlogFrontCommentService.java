@@ -17,4 +17,5 @@ public interface IBlogFrontCommentService {
     BlogCommentLikeResult likeComment(String commentId);
     boolean deleteComment(String commentId, Long userId);
     void updateArticleCommentCount(Long articleId);
+    void notifyCommentApproved(Long commentId);
 }

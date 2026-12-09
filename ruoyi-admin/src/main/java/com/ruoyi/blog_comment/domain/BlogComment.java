@@ -44,9 +44,27 @@ public class BlogComment extends BaseEntity
     @Excel(name = "点赞数")
     private Long likeCount;
 
-    /** 状态（0正常 1隐藏 2删除） */
-    @Excel(name = "状态", readConverterExp = "0=正常,1=隐藏,2=删除")
+    /** 状态（0正常 1隐藏 2删除 3待审核） */
+    @Excel(name = "状态", readConverterExp = "0=正常,1=隐藏,2=删除,3=待审核")
     private String status;
+
+    /** 后台审核列表关键词（评论内容 / 用户昵称 / 文章标题） */
+    private String keyword;
+
+    /** 评论用户昵称（关联 sys_user） */
+    private String userNickName;
+
+    /** 评论用户头像（关联 sys_user） */
+    private String userAvatar;
+
+    /** 评论所在文章标题（关联 blog_article） */
+    private String articleTitle;
+
+    /** 评论所在文章摘要（关联 blog_article） */
+    private String articleSummary;
+
+    /** 可见子回复数 */
+    private Long replyCount;
 
     @Override
     public String toString() {

@@ -8,47 +8,50 @@
       <logo v-show="showLogo" :collapse="false"></logo>
       <top-bar id="topbar-container" class="topbar-container" />
     </template>
+
+    <label v-if="navType == 1 && device !== 'mobile'" class="workspace-search">
+      <i class="el-icon-search" aria-hidden="true"></i>
+      <input
+        v-model="globalQuery"
+        type="search"
+        placeholder="搜索文章标题或评论内容"
+        @keyup.enter="submitGlobalSearch"
+      >
+      <kbd>Enter</kbd>
+    </label>
+
     <div class="right-menu">
       <template v-if="device!=='mobile'">
-        <search id="header-search" class="right-menu-item" />
-
-        <el-tooltip content="源码地址" effect="dark" placement="bottom">
-          <ruo-yi-git id="ruoyi-git" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <el-tooltip content="文档地址" effect="dark" placement="bottom">
-          <ruo-yi-doc id="ruoyi-doc" class="right-menu-item hover-effect" />
-        </el-tooltip>
-
-        <screenfull id="screenfull" class="right-menu-item hover-effect" />
-
-        <el-tooltip content="布局大小" effect="dark" placement="bottom">
-          <size-select id="size-select" class="right-menu-item hover-effect" />
-        </el-tooltip>
+        <a class="topbar-site-link" href="/blog/home" target="_blank" rel="noopener">
+          <i class="el-icon-top-right"></i>
+          <span>访问网站</span>
+        </a>
 
         <el-tooltip content="消息通知" effect="dark" placement="bottom">
           <header-notice id="header-notice" class="right-menu-item hover-effect" />
         </el-tooltip>
 
+        <screenfull id="screenfull" class="right-menu-item hover-effect" />
       </template>
 
       <el-dropdown class="avatar-container right-menu-item hover-effect" trigger="hover">
         <div class="avatar-wrapper">
           <img :src="avatar" class="user-avatar">
-          <span class="user-nickname"> {{ nickName }} </span>
+          <span class="user-nickname">{{ nickName }}</span>
+          <i class="el-icon-arrow-down user-arrow"></i>
         </div>
         <el-dropdown-menu slot="dropdown">
           <router-link to="/user/profile">
-            <el-dropdown-item>个人中心</el-dropdown-item>
+            <el-dropdown-item icon="el-icon-user">个人中心</el-dropdown-item>
           </router-link>
-          <el-dropdown-item @click.native="setLayout" v-if="setting">
-            <span>布局设置</span>
+          <el-dropdown-item icon="el-icon-setting" @click.native="setLayout" v-if="setting">
+            布局设置
           </el-dropdown-item>
-          <el-dropdown-item @click.native="lockScreen">
-            <span>锁定屏幕</span>
+          <el-dropdown-item icon="el-icon-lock" @click.native="lockScreen">
+            锁定屏幕
           </el-dropdown-item>
-          <el-dropdown-item divided @click.native="logout">
-            <span>退出登录</span>
+          <el-dropdown-item divided icon="el-icon-switch-button" @click.native="logout">
+            退出登录
           </el-dropdown-item>
         </el-dropdown-menu>
       </el-dropdown>
@@ -64,10 +67,6 @@ import TopBar from './TopBar'
 import Logo from './Sidebar/Logo'
 import Hamburger from '@/components/Hamburger'
 import Screenfull from '@/components/Screenfull'
-import SizeSelect from '@/components/SizeSelect'
-import Search from '@/components/HeaderSearch'
-import RuoYiGit from '@/components/RuoYi/Git'
-import RuoYiDoc from '@/components/RuoYi/Doc'
 import HeaderNotice from './HeaderNotice'
 
 export default {
@@ -78,11 +77,12 @@ export default {
     TopBar,
     Hamburger,
     Screenfull,
-    SizeSelect,
-    Search,
-    RuoYiGit,
-    RuoYiDoc,
     HeaderNotice
+  },
+  data() {
+    return {
+      globalQuery: ''
+    }
   },
   computed: {
     ...mapGetters([
@@ -108,6 +108,17 @@ export default {
     }
   },
   methods: {
+    submitGlobalSearch() {
+      const keyword = this.globalQuery.trim()
+      if (!keyword) {
+        this.$router.push('/blog_manage/article').catch(() => {})
+        return
+      }
+      const target = this.$route.path.includes('/comment')
+        ? { path: '/blog_manage/comment', query: { keyword } }
+        : { path: '/blog_manage/article', query: { keyword } }
+      this.$router.push(target).catch(() => {})
+    },
     toggleSideBar() {
       this.$store.dispatch('app/toggleSideBar')
     },
@@ -143,18 +154,20 @@ export default {
 }
 
 .navbar {
-  height: 50px;
+  height: 60px;
   overflow: hidden;
   position: relative;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0,21,41,.08);
+  background: rgba(255, 255, 255, .96);
+  border-bottom: 1px solid #e6ece8;
+  box-shadow: 0 2px 10px rgba(26, 60, 50, .04);
   display: flex;
   align-items: center;
-  // padding: 0 8px;
+  padding: 0 22px 0 10px;
   box-sizing: border-box;
+  backdrop-filter: blur(12px);
 
   .hamburger-container {
-    line-height: 46px;
+    line-height: 58px;
     height: 100%;
     cursor: pointer;
     transition: background .3s;
@@ -162,7 +175,8 @@ export default {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    margin-right: 8px;
+    margin-right: 10px;
+    border-radius: 7px;
 
     &:hover {
       background: rgba(0, 0, 0, .025)
@@ -171,6 +185,73 @@ export default {
 
   .breadcrumb-container {
     flex-shrink: 0;
+  }
+
+  ::v-deep .el-breadcrumb {
+    font-size: 13px;
+
+    .el-breadcrumb__inner,
+    .el-breadcrumb__inner a {
+      color: #7b8b85;
+      font-weight: 400;
+    }
+
+    .el-breadcrumb__item:last-child .el-breadcrumb__inner {
+      color: #243d35;
+      font-weight: 600;
+    }
+  }
+
+  .workspace-search {
+    display: flex;
+    align-items: center;
+    width: min(360px, 30vw);
+    height: 36px;
+    margin-left: auto;
+    padding: 0 10px 0 12px;
+    border: 1px solid #dfe7e3;
+    border-radius: 8px;
+    background: #f7f9f7;
+    color: #82928c;
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+
+    &:focus-within {
+      border-color: #8aae9f;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(47, 111, 94, .08);
+    }
+
+    i {
+      flex-shrink: 0;
+      font-size: 14px;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      padding: 0 9px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: #2b433b;
+      font-size: 12px;
+
+      &::placeholder {
+        color: #9aa8a3;
+      }
+    }
+
+    kbd {
+      flex-shrink: 0;
+      padding: 2px 5px;
+      border: 1px solid #d8e1dd;
+      border-radius: 4px;
+      background: #fff;
+      color: #8b9994;
+      font-family: inherit;
+      font-size: 9px;
+    }
   }
 
   .topmenu-container {
@@ -189,7 +270,7 @@ export default {
 
   .right-menu {
     height: 100%;
-    line-height: 50px;
+    line-height: 60px;
     display: flex;
     align-items: center;
     margin-left: auto;
@@ -202,9 +283,10 @@ export default {
       display: inline-block;
       padding: 0 8px;
       height: 100%;
-      font-size: 18px;
-      color: #5a5e66;
-      vertical-align: text-bottom;
+      font-size: 17px;
+      color: #53675f;
+      vertical-align: middle;
+      border-radius: 7px;
 
       &.hover-effect {
         cursor: pointer;
@@ -216,39 +298,70 @@ export default {
       }
     }
 
+    .topbar-site-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      margin-right: 10px;
+      padding: 0 11px;
+      border: 1px solid #dfe7e3;
+      border-radius: 7px;
+      color: #50675f;
+      font-size: 12px;
+      transition: color .16s ease, border-color .16s ease, background .16s ease;
+
+      &:hover {
+        border-color: #b9cdc5;
+        background: #f5f8f6;
+        color: #245b4b;
+      }
+    }
+
     .avatar-container {
       margin-right: 0px;
       padding-right: 0px;
 
       .avatar-wrapper {
-        margin-top: 10px;
-        right: 8px;
+        margin-top: 0;
+        right: 4px;
         position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
 
         .user-avatar {
           cursor: pointer;
-          width: 30px;
-          height: 30px;
+          width: 32px;
+          height: 32px;
           border-radius: 50%;
         }
 
         .user-nickname{
-          position: relative;
-          bottom: 10px;
-          left: 2px;
-          font-size: 14px;
-          font-weight: bold;
+          font-size: 12px;
+          font-weight: 600;
+          color: #31473f;
         }
 
-        .el-icon-caret-bottom {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
+        .user-arrow {
+          color: #8c9b95;
+          font-size: 10px;
         }
       }
     }
+  }
+}
+
+@media (max-width: 1100px) {
+  .workspace-search {
+    width: 220px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    height: 54px;
+    padding-right: 10px;
   }
 }
 </style>

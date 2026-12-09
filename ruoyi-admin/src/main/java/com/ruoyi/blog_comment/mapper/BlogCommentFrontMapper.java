@@ -24,6 +24,9 @@ public interface BlogCommentFrontMapper {
     @Select("SELECT COUNT(*) FROM blog_comment WHERE article_id = #{articleId} AND status != #{status}")
     Long countByArticleIdExcludeStatus(@Param("articleId") Long articleId, @Param("status") String status);
 
+    @Select("SELECT COUNT(*) FROM blog_comment WHERE article_id = #{articleId} AND status = #{status}")
+    Long countByArticleIdAndStatus(@Param("articleId") Long articleId, @Param("status") String status);
+
     @Update("UPDATE blog_comment SET status = #{status}, update_time = NOW() WHERE parent_id = #{parentId} AND status != '2'")
     int updateStatusByParentId(@Param("parentId") String parentId, @Param("status") String status);
 

@@ -68,7 +68,7 @@ public class BlogArticleController extends BaseController {
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "5") Integer pageSize,
                            @RequestParam(required = false) Long categoryId) {
-        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, "0", null);
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, "0", null, null);
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
@@ -138,11 +138,14 @@ public class BlogArticleController extends BaseController {
     public AjaxResult manageList(@RequestParam(defaultValue = "1") Integer pageNum,
                                  @RequestParam(defaultValue = "10") Integer pageSize,
                                  @RequestParam(required = false) Long categoryId,
-                                 @RequestParam(required = false) String status) {
+                                 @RequestParam(required = false) String status,
+                                 @RequestParam(required = false) String title) {
         // 空串不能透传：mapper 用 <if test="status != null">，空串会拼成 status = '' 从而匹配 0 行
         String normalized = (status == null || status.isEmpty()) ? null : status;
+        String normalizedTitle = (title == null || title.trim().isEmpty()) ? null : title.trim();
         Long ownerId = SecurityUtils.hasRole("editor") ? null : SecurityUtils.getUserId();
-        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(pageNum, pageSize, categoryId, normalized, ownerId);
+        PageInfo<BlogArticle> page = blogArticleService.getArticlePage(
+                pageNum, pageSize, categoryId, normalized, ownerId, normalizedTitle);
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());

@@ -82,7 +82,7 @@ public class BlogFrontCommentController extends BaseController {
         try {
             BlogFrontComment savedComment = commentService.addComment(comment);
             //
-            return AjaxResult.success("评论成功", savedComment);
+            return AjaxResult.success("评论已提交，审核通过后展示", savedComment);
         } catch (Exception e) {
             return AjaxResult.error("评论失败：" + e.getMessage());
         }

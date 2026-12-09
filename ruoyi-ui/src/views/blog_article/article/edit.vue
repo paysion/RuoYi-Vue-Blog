@@ -573,7 +573,6 @@ export default {
         title: this.form.title || '',
         summary: this.form.summary || '',
         content: this.form.content || '',
-        cover: this.form.cover || null,
         categoryId: this.form.categoryId || null,
         folderId: this.form.folderId || null,
         tagIds,
@@ -615,6 +614,8 @@ export default {
         status: desiredStatus,
         tagIds: [...this.form.tagIds]
       }
+      // 封面功能暂停期间不提交该字段，已有文章的封面数据保持不变。
+      delete payload.cover
 
       this.saving = true
       this.savingAction = mode

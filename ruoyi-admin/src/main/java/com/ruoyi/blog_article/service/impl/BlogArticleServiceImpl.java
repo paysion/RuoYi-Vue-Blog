@@ -105,9 +105,10 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
      * @return PageInfo<BlogArticle>
      */
     @Override
-    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId, String status, Long userId) {
+    public PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId,
+                                                String status, Long userId, String title) {
         PageHelper.startPage(pageNum, pageSize);
-        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, categoryId, userId);
+        List<BlogArticle> list = blogArticleMapper.selectArticlePage(status, categoryId, userId, title);
         // 查询标签 根据文章ids查询博客标签
         Map<Long, List<BlogTagVO>> tagMap = new HashMap<>();
         List<Long> ids = list.stream().map(BlogArticle::getId).toList();

@@ -100,7 +100,7 @@ public class BlogFrontCommentServiceImpl implements IBlogFrontCommentService {
         comment.setId(idGenerator.nextId());
         comment.setUserId(SecurityUtils.getUserId());
         comment.setLikeCount(0);
-        comment.setStatus("0");
+        comment.setStatus("3");
         comment.setCreateTime(LocalDateTime.now());
         comment.setUpdateTime(LocalDateTime.now());
         comment.setIsLiked(false);
@@ -121,9 +121,27 @@ public class BlogFrontCommentServiceImpl implements IBlogFrontCommentService {
         }
 
         commentMapper.insert(comment);
-        updateArticleCommentCount(comment.getArticleId());
-        notifyCommentCreated(article, comment, parent);
         return comment;
+    }
+
+    @Override
+    public void notifyCommentApproved(Long commentId) {
+        if (commentId == null) {
+            return;
+        }
+        BlogFrontComment comment = commentMapper.selectById(String.valueOf(commentId));
+        if (comment == null || !"0".equals(comment.getStatus())) {
+            return;
+        }
+        BlogArticle article = blogArticleMapper.selectBlogArticleById(comment.getArticleId());
+        if (article == null) {
+            return;
+        }
+        BlogFrontComment parent = null;
+        if (comment.getParentId() != null && !"0".equals(comment.getParentId())) {
+            parent = commentMapper.selectById(comment.getParentId());
+        }
+        notifyCommentCreated(article, comment, parent);
     }
 
     @Override
@@ -168,8 +186,8 @@ public class BlogFrontCommentServiceImpl implements IBlogFrontCommentService {
         if (articleId == null) {
             return;
         }
-        Long commentCount = commentMapper.countByArticleIdExcludeStatus(articleId, "2");
-        blogArticleMapper.updateCommentCount(articleId, commentCount);
+        Long commentCount = commentMapper.countByArticleIdAndStatus(articleId, "0");
+        blogArticleMapper.updateCommentCount(articleId, commentCount == null ? 0L : commentCount);
     }
 
     @Override

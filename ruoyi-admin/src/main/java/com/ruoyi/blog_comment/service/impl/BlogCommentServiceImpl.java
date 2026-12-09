@@ -1,12 +1,18 @@
 package com.ruoyi.blog_comment.service.impl;
 
 import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import com.ruoyi.blog_article.mapper.BlogArticleMapper;
 import com.ruoyi.common.utils.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.blog_comment.mapper.BlogCommentMapper;
+import com.ruoyi.blog_comment.mapper.BlogCommentFrontMapper;
 import com.ruoyi.blog_comment.domain.BlogComment;
 import com.ruoyi.blog_comment.service.IBlogCommentService;
+import com.ruoyi.blog_comment.service.IBlogFrontCommentService;
 
 /**
  * 博客评论Service业务层处理
@@ -19,6 +25,12 @@ public class BlogCommentServiceImpl implements IBlogCommentService
 {
     @Autowired
     private BlogCommentMapper blogCommentMapper;
+    @Autowired
+    private BlogCommentFrontMapper blogCommentFrontMapper;
+    @Autowired
+    private BlogArticleMapper blogArticleMapper;
+    @Autowired
+    private IBlogFrontCommentService blogFrontCommentService;
 
     /**
      * 查询博客评论
@@ -53,8 +65,19 @@ public class BlogCommentServiceImpl implements IBlogCommentService
     @Override
     public int insertBlogComment(BlogComment blogComment)
     {
+        if (blogComment.getStatus() == null || blogComment.getStatus().isEmpty()) {
+            blogComment.setStatus("3");
+        }
+        if (blogComment.getParentId() == null) {
+            blogComment.setParentId(0L);
+        }
+        if (blogComment.getLikeCount() == null) {
+            blogComment.setLikeCount(0L);
+        }
         blogComment.setCreateTime(DateUtils.getNowDate());
-        return blogCommentMapper.insertBlogComment(blogComment);
+        int rows = blogCommentMapper.insertBlogComment(blogComment);
+        refreshArticleCommentCount(blogComment.getArticleId());
+        return rows;
     }
 
     /**
@@ -64,10 +87,23 @@ public class BlogCommentServiceImpl implements IBlogCommentService
      * @return 结果
      */
     @Override
+    @Transactional
     public int updateBlogComment(BlogComment blogComment)
     {
+        BlogComment existing = blogCommentMapper.selectBlogCommentById(blogComment.getId());
         blogComment.setUpdateTime(DateUtils.getNowDate());
-        return blogCommentMapper.updateBlogComment(blogComment);
+        int rows = blogCommentMapper.updateBlogComment(blogComment);
+        if (existing != null) {
+            refreshArticleCommentCount(existing.getArticleId());
+            if (!"0".equals(existing.getStatus()) && "0".equals(blogComment.getStatus())) {
+                blogFrontCommentService.notifyCommentApproved(blogComment.getId());
+            }
+        }
+        if (blogComment.getArticleId() != null
+                && (existing == null || !blogComment.getArticleId().equals(existing.getArticleId()))) {
+            refreshArticleCommentCount(blogComment.getArticleId());
+        }
+        return rows;
     }
 
     /**
@@ -77,9 +113,20 @@ public class BlogCommentServiceImpl implements IBlogCommentService
      * @return 结果
      */
     @Override
+    @Transactional
     public int deleteBlogCommentByIds(Long[] ids)
     {
-        return blogCommentMapper.deleteBlogCommentByIds(ids);
+        Set<Long> articleIds = new LinkedHashSet<>();
+        for (Long id : ids) {
+            BlogComment comment = blogCommentMapper.selectBlogCommentById(id);
+            if (comment != null && comment.getArticleId() != null) {
+                articleIds.add(comment.getArticleId());
+            }
+        }
+        blogCommentMapper.deleteBlogCommentByParentIds(ids);
+        int rows = blogCommentMapper.deleteBlogCommentByIds(ids);
+        articleIds.forEach(this::refreshArticleCommentCount);
+        return rows;
     }
 
     /**
@@ -89,8 +136,24 @@ public class BlogCommentServiceImpl implements IBlogCommentService
      * @return 结果
      */
     @Override
+    @Transactional
     public int deleteBlogCommentById(Long id)
     {
-        return blogCommentMapper.deleteBlogCommentById(id);
+        BlogComment comment = blogCommentMapper.selectBlogCommentById(id);
+        blogCommentMapper.deleteBlogCommentByParentIds(new Long[] { id });
+        int rows = blogCommentMapper.deleteBlogCommentById(id);
+        if (comment != null) {
+            refreshArticleCommentCount(comment.getArticleId());
+        }
+        return rows;
+    }
+
+    private void refreshArticleCommentCount(Long articleId)
+    {
+        if (articleId == null) {
+            return;
+        }
+        Long count = blogCommentFrontMapper.countByArticleIdAndStatus(articleId, "0");
+        blogArticleMapper.updateCommentCount(articleId, count == null ? 0L : count);
     }
 }

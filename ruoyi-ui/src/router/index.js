@@ -74,6 +74,13 @@ export const constantRoutes = [
         component: () => import('@/views/index'),
         name: 'Index',
         meta: { title: '首页', icon: 'dashboard', affix: true }
+      },
+      {
+        path: 'learning',
+        component: () => import('@/views/learning/index'),
+        name: 'AdminLearning',
+        hidden: true,
+        meta: { title: '学习中心', icon: 'education' }
       }
     ]
   },

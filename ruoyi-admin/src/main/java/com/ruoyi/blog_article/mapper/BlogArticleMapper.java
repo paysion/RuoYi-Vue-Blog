@@ -77,7 +77,8 @@ public interface BlogArticleMapper {
      */
     List<BlogArticle> selectArticlePage(@Param("status") String status,
                                         @Param("categoryId") Long categoryId,
-                                        @Param("userId") Long userId);
+                                        @Param("userId") Long userId,
+                                        @Param("title") String title);
 
     /**
      * 查询用户文章列表（含作者信息）

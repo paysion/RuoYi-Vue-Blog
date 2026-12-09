@@ -35,7 +35,7 @@ export default {
       sideTheme: state => state.settings.sideTheme,
       sidebar: state => state.app.sidebar,
       device: state => state.app.device,
-      needTagsView: state => state.settings.tagsView,
+    tagsViewSetting: state => state.settings.tagsView,
       fixedHeader: state => state.settings.fixedHeader
     }),
     classObj() {
@@ -45,6 +45,17 @@ export default {
         withoutAnimation: this.sidebar.withoutAnimation,
         mobile: this.device === 'mobile'
       }
+    },
+    isWorkspaceRoute() {
+      const path = this.$route.path
+      return path === '/index' ||
+        path === '/learning' ||
+        path.startsWith('/blog_manage') ||
+        path.startsWith('/article_tool') ||
+        path === '/tool/migrate'
+    },
+    needTagsView() {
+      return this.tagsViewSetting && !this.isWorkspaceRoute
     },
     variables() {
       return variables
@@ -102,7 +113,7 @@ export default {
   }
 
   .hideSidebar .fixed-header {
-    width: calc(100% - 54px);
+    width: calc(100% - 72px);
   }
 
   .sidebarHide .fixed-header {

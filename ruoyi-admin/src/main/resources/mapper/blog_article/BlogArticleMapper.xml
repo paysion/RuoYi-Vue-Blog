@@ -138,6 +138,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="userId != null">
                 AND a.user_id = #{userId}
             </if>
+            <if test="title != null and title != ''">
+                AND (a.title LIKE CONCAT('%', #{title}, '%')
+                     OR a.summary LIKE CONCAT('%', #{title}, '%'))
+            </if>
         </where>
         ORDER BY a.create_time DESC
     </select>
