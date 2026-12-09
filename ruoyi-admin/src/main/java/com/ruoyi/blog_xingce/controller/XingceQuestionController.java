@@ -16,6 +16,7 @@ import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.blog_xingce.domain.XingceQuestion;
 import com.ruoyi.blog_xingce.service.IXingceModuleService;
 import com.ruoyi.blog_xingce.service.IXingceQuestionService;
@@ -47,6 +48,12 @@ public class XingceQuestionController extends BaseController
     {
         PageHelper.startPage(pageNum, pageSize);
         List<XingceQuestion> list = xingceQuestionService.selectXingceQuestionList(query);
+        if (!canMaintainQuestions()) {
+            list.forEach(question -> {
+                question.setAnswer(null);
+                question.setAnalysis(null);
+            });
+        }
         PageInfo<XingceQuestion> page = new PageInfo<>(list);
         return AjaxResult.success()
                 .put("rows", page.getList())
@@ -71,13 +78,18 @@ public class XingceQuestionController extends BaseController
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable Long id)
     {
-        return success(xingceQuestionService.selectXingceQuestionById(id));
+        XingceQuestion question = xingceQuestionService.selectXingceQuestionById(id);
+        if (question != null && !canMaintainQuestions()) {
+            question.setAnswer(null);
+            question.setAnalysis(null);
+        }
+        return success(question);
     }
 
     /**
      * 新增行测题目
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasAnyRoles('admin,editor')")
     @PostMapping
     public AjaxResult add(@RequestBody XingceQuestion xingceQuestion)
     {
@@ -87,7 +99,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 修改行测题目
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasAnyRoles('admin,editor')")
     @PutMapping
     public AjaxResult edit(@RequestBody XingceQuestion xingceQuestion)
     {
@@ -97,10 +109,15 @@ public class XingceQuestionController extends BaseController
     /**
      * 删除行测题目
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasAnyRoles('admin,editor')")
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
         return toAjax(xingceQuestionService.deleteXingceQuestionByIds(ids));
+    }
+
+    private boolean canMaintainQuestions()
+    {
+        return SecurityUtils.hasRole("admin") || SecurityUtils.hasRole("editor");
     }
 }

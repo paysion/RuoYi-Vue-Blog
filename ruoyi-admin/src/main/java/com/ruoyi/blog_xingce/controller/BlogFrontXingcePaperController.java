@@ -46,13 +46,12 @@ public class BlogFrontXingcePaperController extends BaseController
     /**
      * 查询行测真题卷详情（卷信息 + 按卷内题号排序的整卷题目，含答案/解析与资料分析材料）
      *
-     * @param withAnswer 是否带出答案与解析。套卷模拟作答时必须传 false ——
-     *                   这个接口是免登录的，默认带答案意味着答案就在浏览器里，
-     *                   作答就变成了走形式。阅卷浏览页才需要 true。
+     * @param withAnswer 是否带出答案与解析。该接口免登录，默认不返回答案；
+     *                   只有阅卷浏览页显式传 true。
      */
     @GetMapping("/{id}/questions")
     public AjaxResult questions(@PathVariable Long id,
-                                @RequestParam(defaultValue = "true") boolean withAnswer)
+                                @RequestParam(defaultValue = "false") boolean withAnswer)
     {
         XingcePaper paper = xingcePaperService.selectXingcePaperById(id);
         if (paper == null)

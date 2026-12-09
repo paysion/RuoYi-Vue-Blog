@@ -114,4 +114,7 @@ public class BlogArticle extends BaseEntity
 
     /** 标签ids */
     private List<Long> tagIds;
+
+    /** 收藏时间（个人收藏列表联表带出，不入库） */
+    private Date favoriteTime;
 }

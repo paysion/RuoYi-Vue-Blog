@@ -23,8 +23,8 @@
               <td class="p-title">{{ p.title }}</td>
               <td>{{ p.questionCount || 0 }} 题</td>
               <td>
-                <span v-if="p.duration">{{ p.duration }} 分钟</span>
-                <span v-else class="soft">未设置</span>
+                <span>{{ effectiveDuration(p) }} 分钟</span>
+                <span v-if="!p.duration" class="duration-note">默认模拟时限</span>
               </td>
               <td>
                 <button class="btn mini" :disabled="!(p.questionCount > 0)" @click="startExam(p)">开始作答</button>
@@ -33,8 +33,8 @@
           </tbody>
         </table>
         <div v-if="papers.length" class="notice">
-          <b>关于时限：</b>库里 62 套卷的 `duration` 全部为 0（爬虫没回填），所以时限显示「未设置」。
-          作答不计时到点自动交卷，只统计已用时间 —— 想严格计时请自己看着表。
+          <b>关于时限：</b>真题卷配置了建议时限时按配置执行；尚未配置的卷统一使用 120 分钟模拟时限。
+          倒计时结束会自动交卷，未作答题目按空题处理。
         </div>
       </div>
     </template>
@@ -45,17 +45,24 @@
         <span class="ttl">{{ paper && paper.title }}</span>
         <span class="tag">共 {{ questions.length }} 题</span>
         <span class="tag lav">已答 {{ answeredCount }}</span>
-        <span class="timer">⏱ {{ formatTime(elapsed) }}</span>
-        <button class="btn mini ghost" @click="confirmLeave">退出</button>
-        <button class="btn mini" :disabled="submitting" @click="confirmSubmit">
+        <span class="timer" :class="{ urgent: remaining <= 300 }">⏱ 剩余 {{ formatTime(remaining) }}</span>
+        <span class="used-time">已用 {{ formatTime(elapsed) }}</span>
+        <button class="btn mini ghost sheet-toggle" @click="sheetOpen = true">答题卡</button>
+        <button class="btn mini ghost exit-btn" @click="confirmLeave">退出</button>
+        <button class="btn mini submit-btn" :disabled="submitting" @click="confirmSubmit">
           {{ submitting ? '交卷中…' : '交卷判分' }}
         </button>
       </div>
 
       <div class="exam-cols">
+        <div v-if="sheetOpen" class="sheet-mask" @click="sheetOpen = false"></div>
         <!-- 左：答题卡 -->
-        <aside class="exam-side">
+        <aside class="exam-side" :class="{ 'mobile-open': sheetOpen }">
           <div class="col-body sheet">
+            <div class="mobile-sheet-head">
+              <span>答题卡</span>
+              <button type="button" aria-label="关闭答题卡" @click="sheetOpen = false">×</button>
+            </div>
             <template v-for="g in grouped">
               <div class="as-group">{{ g.moduleName }} · {{ g.items.length }}</div>
               <div class="as-grid">
@@ -130,6 +137,7 @@
             <div class="stat-row"><span>未答</span><b>{{ questions.length - answeredCount }}</b></div>
             <div class="stat-row"><span>已标记</span><b>{{ flagCount }}</b></div>
             <div class="stat-row"><span>已用时间</span><b>{{ formatTime(elapsed) }}</b></div>
+            <div class="stat-row"><span>剩余时间</span><b :class="{ 'time-warning': remaining <= 300 }">{{ formatTime(remaining) }}</b></div>
             <div class="save-hint">
               作答状态实时保存在本地；交卷前可随时退出，下次进来自动恢复。
             </div>
@@ -145,9 +153,9 @@
 
       <div class="score-card">
         <div class="score-num">{{ result.score }}</div>
-        <div class="score-label">百分制参考分</div>
+        <div class="score-label">模块权重参考分</div>
         <div class="score-note">
-          行测真实计分有模块权重差异，这里只是「答对比例」的直观换算，不冒充官方分数
+          {{ result.scoreBasis || '按已作答题目的模块正确率与相对权重计算' }}，不冒充官方分数
         </div>
       </div>
 
@@ -158,9 +166,26 @@
         <div class="rbox"><div class="rn soft">{{ result.blankCount }}</div><div class="rl">未作答</div></div>
       </div>
 
+      <div v-if="result.moduleDetails && result.moduleDetails.length" class="module-score-card">
+        <div class="module-score-title">
+          <span>模块表现</span>
+          <span>等权正确率 {{ result.rawScore }} · 已作答 {{ result.answered }} 题</span>
+        </div>
+        <div class="module-score-head">
+          <span>模块</span><span>权重</span><span>答对 / 已答</span><span>正确率</span>
+        </div>
+        <div v-for="item in result.moduleDetails" :key="item.moduleId" class="module-score-row">
+          <span class="module-name">{{ item.moduleName }}</span>
+          <span>{{ item.weight }}</span>
+          <span>{{ item.rightCount }} / {{ item.answered }}</span>
+          <span :class="{ muted: !item.answered }">{{ item.answered ? item.accuracy + '%' : '未作答' }}</span>
+        </div>
+      </div>
+
       <div class="notice">
         <b>空题已按「没做」处理：</b>不写做题记录、不计入正确率、不进错题本。
         这次 {{ result.blankCount }} 道没作答，所以只落了 {{ result.answered }} 条记录。
+        本次用时 {{ formatTime(elapsed) }}。
       </div>
 
       <div class="actions">
@@ -178,6 +203,7 @@ import { parseOptions } from '../../utils/xingce'
 
 /** 本地保存草稿的 key 前缀（仅用于恢复答题卡，最终判分以服务端记录为准） */
 const DRAFT_KEY = 'wb-paper-draft-'
+const DEFAULT_EXAM_DURATION_MINUTES = 120
 
 /**
  * 工作台 · 套卷模拟
@@ -205,8 +231,10 @@ export default {
       answers: {},
       flags: {},
       elapsed: 0,
+      remaining: 0,
       timerId: null,
       submitting: false,
+      sheetOpen: false,
       // 结果
       result: null
     }
@@ -228,6 +256,13 @@ export default {
       return this.questions.length
         ? Math.round(this.answeredCount * 100 / this.questions.length)
         : 0
+    },
+    examDurationMinutes() {
+      const configured = this.paper && Number(this.paper.duration)
+      return configured > 0 ? configured : DEFAULT_EXAM_DURATION_MINUTES
+    },
+    examDurationSeconds() {
+      return this.examDurationMinutes * 60
     },
     // 按模块分组做答题卡。整卷题序本来就是按模块连续排的，这里只是切段
     grouped() {
@@ -287,7 +322,9 @@ export default {
           this.answers = {}
           this.flags = {}
           this.elapsed = 0
+          this.remaining = this.examDurationSeconds
           this.result = null
+          this.sheetOpen = false
           this.view = 'exam'
           this.restoreDraft(paper.id)
           this.startTimer()
@@ -314,7 +351,14 @@ export default {
               .then(() => {
                 this.answers = draft.answers || {}
                 this.flags = draft.flags || {}
-                this.elapsed = draft.elapsed || 0
+                const restoredRemaining = Number.isFinite(Number(draft.remaining))
+                  ? Number(draft.remaining)
+                  : this.examDurationSeconds - (draft.elapsed || 0)
+                this.remaining = Math.max(0, Math.min(this.examDurationSeconds, restoredRemaining))
+                this.elapsed = this.examDurationSeconds - this.remaining
+                if (this.remaining <= 0) {
+                  this.$nextTick(() => this.doSubmit(true))
+                }
               })
               .catch(() => {
                 this.clearDraft(paperId)
@@ -348,7 +392,7 @@ export default {
       try {
         window.localStorage.setItem(
           DRAFT_KEY + this.paper.id,
-          JSON.stringify({ answers: this.answers, flags: this.flags, elapsed: this.elapsed })
+          JSON.stringify({ answers: this.answers, flags: this.flags, elapsed: this.elapsed, remaining: this.remaining })
         )
       } catch (e) {
         // 隐私模式或配额满：草稿存不上不影响作答
@@ -363,7 +407,18 @@ export default {
     startTimer() {
       this.stopTimer()
       this.timerId = setInterval(() => {
+        if (this.remaining <= 0) {
+          this.stopTimer()
+          this.doSubmit(true)
+          return
+        }
+        this.remaining = Math.max(0, this.remaining - 1)
         this.elapsed++
+        if (this.remaining === 0) {
+          this.stopTimer()
+          this.doSubmit(true)
+          return
+        }
         if (this.elapsed % 10 === 0) {
           this.saveDraft()
         }
@@ -393,6 +448,7 @@ export default {
       const i = this.indexOf(qid)
       if (i >= 0) {
         this.index = i
+        this.sheetOpen = false
       }
     },
 
@@ -424,8 +480,12 @@ export default {
         .catch(() => {})
     },
 
-    doSubmit() {
+    doSubmit(autoSubmit = false) {
+      if (this.submitting) return
       this.submitting = true
+      if (autoSubmit) {
+        this.$message.warning('作答时间已到，系统正在自动交卷')
+      }
       const answers = this.questions.map(q => ({
         questionId: q.id,
         userAnswer: this.answers[q.id] || ''
@@ -455,6 +515,7 @@ export default {
         .then(() => {
           this.saveDraft()
           this.stopTimer()
+          this.sheetOpen = false
           this.view = 'list'
         })
         .catch(() => {})
@@ -465,10 +526,16 @@ export default {
       this.questions = []
       this.paper = null
       this.result = null
+      this.remaining = 0
+      this.sheetOpen = false
     },
 
     gotoFeynman() {
       this.$router.push({ name: 'GongkaoWorkbenchFeynman' }).catch(() => {})
+    },
+    effectiveDuration(paper) {
+      const configured = paper && Number(paper.duration)
+      return configured > 0 ? configured : DEFAULT_EXAM_DURATION_MINUTES
     }
   }
 }
@@ -530,6 +597,12 @@ export default {
   tr:hover td { background: rgba(74, 124, 116, 0.05); }
   .p-title { font-family: $blog-font-kaiti; }
   .soft { color: $gk-text-soft; }
+  .duration-note {
+    display: block;
+    margin-top: 3px;
+    color: $gk-text-soft;
+    font-size: 11px;
+  }
 }
 
 // ---------- 作答顶栏 ----------
@@ -558,7 +631,22 @@ export default {
     font-weight: 700;
     color: $gk-accent-blue;
     font-family: $blog-font-mono;
+
+    &.urgent {
+      color: $gk-accent-coral;
+      animation: timer-pulse 1.2s ease-in-out infinite;
+    }
   }
+  .used-time {
+    color: $gk-text-soft;
+    font-family: $blog-font-mono;
+    font-size: 12px;
+  }
+}
+.sheet-toggle,
+.sheet-mask,
+.mobile-sheet-head {
+  display: none;
 }
 
 // ---------- 三栏 ----------
@@ -750,7 +838,11 @@ export default {
   color: $gk-text-main;
   padding: 9px 0;
   border-bottom: 1px dashed rgba(74, 124, 116, 0.16);
-  b { font-size: 16px; }
+  b {
+    font-size: 16px;
+
+    &.time-warning { color: $gk-accent-coral; }
+  }
 }
 .save-hint {
   margin-top: 18px;
@@ -784,6 +876,56 @@ export default {
   grid-template-columns: repeat(4, 1fr);
   gap: 14px;
   margin-bottom: 18px;
+}
+
+.module-score-card {
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border: 1px solid $gk-glass-border;
+  border-radius: $blog-radius;
+  background: rgba(255, 255, 255, 0.45);
+}
+.module-score-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: $gk-text-main;
+  font-size: 13px;
+  font-weight: 700;
+
+  span:last-child {
+    color: $gk-text-soft;
+    font-size: 11.5px;
+    font-weight: 400;
+  }
+}
+.module-score-head,
+.module-score-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.4fr) 64px minmax(90px, 1fr) 76px;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  font-size: 12.5px;
+  text-align: right;
+
+  span:first-child {
+    text-align: left;
+  }
+}
+.module-score-head {
+  color: $gk-text-soft;
+  font-size: 11.5px;
+  border-bottom: 1px solid rgba(74, 124, 116, 0.14);
+}
+.module-score-row {
+  color: $gk-text-main;
+  border-bottom: 1px dashed rgba(74, 124, 116, 0.12);
+
+  &:last-child { border-bottom: 0; }
+  .module-name { font-weight: 600; }
+  .muted { color: $gk-text-soft; }
 }
 .rbox {
   text-align: center;
@@ -852,5 +994,180 @@ export default {
   &:disabled { opacity: 0.45; cursor: default; }
   &.ghost { background: transparent; color: $gk-accent-blue; border: 1px solid $gk-accent-blue; }
   &.mini { padding: 6px 13px; font-size: 13px; border-radius: 8px; }
+}
+
+@keyframes timer-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.58; }
+}
+
+@media (max-width: 900px) {
+  .paper-page.is-card {
+    padding: 18px 14px;
+  }
+
+  .view-title {
+    font-size: 22px;
+  }
+
+  .tbl {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .exam-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+
+    .ttl {
+      flex: 1 0 100%;
+      max-width: none;
+      white-space: normal;
+      line-height: 1.4;
+    }
+
+    .tag,
+    .used-time {
+      display: none;
+    }
+
+    .timer {
+      margin-left: 0;
+      font-size: 15px;
+    }
+  }
+
+  .sheet-toggle {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .exam-cols {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
+
+  .sheet-mask {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    background: rgba(31, 43, 40, 0.28);
+    backdrop-filter: blur(2px);
+  }
+
+  .exam-side:not(.right) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: min(82vw, 300px);
+    height: 100%;
+    border-right: 1px solid $gk-glass-border;
+    box-shadow: 12px 0 28px rgba(31, 43, 40, 0.16);
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+
+    &.mobile-open {
+      transform: translateX(0);
+    }
+  }
+
+  .exam-side.right {
+    display: none;
+  }
+
+  .mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid $gk-glass-border;
+    color: $gk-text-main;
+    font-size: 14px;
+    font-weight: 700;
+
+    button {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid $gk-glass-border;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.58);
+      color: $gk-text-soft;
+      font-size: 20px;
+      line-height: 1;
+    }
+  }
+
+  .as-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .exam-main {
+    height: 100%;
+  }
+
+  .exam-main .col-body.pad {
+    padding: 14px 14px 24px;
+    overflow-y: auto;
+  }
+
+  .q-head {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .material {
+    padding: 12px 13px;
+  }
+
+  .stem {
+    font-size: 14.5px;
+  }
+
+  .opt {
+    gap: 9px;
+    padding: 11px 12px;
+  }
+
+  .q-foot {
+    position: sticky;
+    bottom: -24px;
+    z-index: 5;
+    flex-wrap: wrap;
+    margin-right: -14px;
+    margin-left: -14px;
+    padding: 11px 14px 14px;
+    background: rgba(246, 244, 236, 0.94);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid $gk-glass-border;
+  }
+
+  .result-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .module-score-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .module-score-head,
+  .module-score-row {
+    grid-template-columns: minmax(68px, 1.2fr) 42px 74px 60px;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
 }
 </style>

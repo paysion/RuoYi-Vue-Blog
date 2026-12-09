@@ -125,6 +125,35 @@ public interface BlogArticleMapper {
     int incrementLikeCount(@Param("id") Long id);
 
     /**
+     * 点赞数 -1，最低保留为 0。
+     */
+    int decrementLikeCount(@Param("id") Long id);
+
+    int insertArticleLike(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    int deleteArticleLike(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    int existsArticleLike(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    Long countArticleLikes(@Param("articleId") Long articleId);
+
+    int insertArticleFavorite(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    int deleteArticleFavorite(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    int existsArticleFavorite(@Param("articleId") Long articleId, @Param("userId") Long userId);
+
+    Long countArticleFavorites(@Param("articleId") Long articleId);
+
+    List<BlogArticle> selectFavoriteArticles(@Param("userId") Long userId);
+
+    List<BlogArticle> selectLatestPublished(@Param("limit") int limit);
+
+    List<BlogArticle> selectPopularPublished(@Param("limit") int limit);
+
+    Long countPublishedArticles();
+
+    /**
      * 批量删除文章。userId 为空时表示管理员/编辑全量删除。
      *
      * @param ids    文章ID数组

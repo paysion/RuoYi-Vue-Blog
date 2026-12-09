@@ -5,6 +5,8 @@ import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.BlogArticleFolder;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
+import com.ruoyi.blog_article.domain.dto.BlogArticleInteractionDTO;
+import com.ruoyi.blog_article.domain.dto.BlogHomeFeedDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.domain.dto.UserProfileDTO;
 import com.ruoyi.blog_article.domain.vo.BlogTagVO;
@@ -13,6 +15,7 @@ import com.ruoyi.blog_article.mapper.BlogArticleMapper;
 import com.ruoyi.blog_article.mapper.BlogArticleFolderMapper;
 import com.ruoyi.blog_article.service.IBlogArticleService;
 import com.ruoyi.blog_article.storage.ArticleImageStorageService;
+import com.ruoyi.blog_notification.service.IBlogNotificationService;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.utils.BlogUrlUtils;
@@ -38,6 +41,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     private ArticleImageStorageService articleImageStorageService;
     @Autowired
     private BlogArticleFolderMapper blogArticleFolderMapper;
+    @Autowired
+    private IBlogNotificationService notificationService;
 
     @Override
     public BlogArticle selectBlogArticleById(Long id) {
@@ -161,6 +166,14 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         return new PageInfo<>(list);
     }
 
+    @Override
+    public PageInfo<BlogArticle> getFavoriteArticles(Long userId, Integer pageNum, Integer pageSize) {
+        PageHelper.startPage(pageNum, pageSize);
+        List<BlogArticle> list = blogArticleMapper.selectFavoriteArticles(userId);
+        attachTagsAndUrls(list);
+        return new PageInfo<>(list);
+    }
+
     /**
      * 获取用户个人主页聚合数据（资料 + 统计 + 文章分类/标签聚合）
      *
@@ -237,8 +250,76 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
 
     @Override
     @Transactional
-    public boolean toggleLike(Long id) {
-        return blogArticleMapper.incrementLikeCount(id) > 0;
+    public BlogArticleInteractionDTO getInteraction(Long articleId, Long userId) {
+        assertPublishedArticle(articleId);
+        BlogArticleInteractionDTO interaction = new BlogArticleInteractionDTO();
+        interaction.setLiked(blogArticleMapper.existsArticleLike(articleId, userId) > 0);
+        interaction.setFavorited(blogArticleMapper.existsArticleFavorite(articleId, userId) > 0);
+        interaction.setLikeCount(blogArticleMapper.countArticleLikes(articleId));
+        interaction.setFavoriteCount(blogArticleMapper.countArticleFavorites(articleId));
+        return interaction;
+    }
+
+    @Override
+    @Transactional
+    public BlogArticleInteractionDTO toggleLike(Long articleId, Long userId) {
+        BlogArticle article = requirePublishedArticle(articleId);
+        // Do not use the affected row count of INSERT ... ON DUPLICATE KEY UPDATE
+        // to decide whether the relation existed: some MySQL drivers report 1
+        // even when the duplicate row is unchanged.
+        if (blogArticleMapper.existsArticleLike(articleId, userId) > 0) {
+            blogArticleMapper.deleteArticleLike(articleId, userId);
+            blogArticleMapper.decrementLikeCount(articleId);
+        } else {
+            blogArticleMapper.insertArticleLike(articleId, userId);
+            blogArticleMapper.incrementLikeCount(articleId);
+            notificationService.createNotification(
+                    article.getUserId(),
+                    userId,
+                    "ARTICLE_LIKE",
+                    "article",
+                    String.valueOf(articleId),
+                    articleId,
+                    null,
+                    "赞了你的文章《" + excerpt(article.getTitle(), 32) + "》"
+            );
+        }
+        return getInteraction(articleId, userId);
+    }
+
+    @Override
+    @Transactional
+    public BlogArticleInteractionDTO toggleFavorite(Long articleId, Long userId) {
+        BlogArticle article = requirePublishedArticle(articleId);
+        if (blogArticleMapper.existsArticleFavorite(articleId, userId) > 0) {
+            blogArticleMapper.deleteArticleFavorite(articleId, userId);
+        } else {
+            blogArticleMapper.insertArticleFavorite(articleId, userId);
+            notificationService.createNotification(
+                    article.getUserId(),
+                    userId,
+                    "ARTICLE_FAVORITE",
+                    "article",
+                    String.valueOf(articleId),
+                    articleId,
+                    null,
+                    "收藏了你的文章《" + excerpt(article.getTitle(), 32) + "》"
+            );
+        }
+        return getInteraction(articleId, userId);
+    }
+
+    @Override
+    public BlogHomeFeedDTO getHomeFeed(int latestLimit, int popularLimit) {
+        int safeLatestLimit = Math.max(1, Math.min(latestLimit, 20));
+        int safePopularLimit = Math.max(1, Math.min(popularLimit, 20));
+        BlogHomeFeedDTO feed = new BlogHomeFeedDTO();
+        feed.setTotalArticles(blogArticleMapper.countPublishedArticles());
+        feed.setLatestArticles(blogArticleMapper.selectLatestPublished(safeLatestLimit));
+        feed.setPopularArticles(blogArticleMapper.selectPopularPublished(safePopularLimit));
+        attachTagsAndUrls(feed.getLatestArticles());
+        attachTagsAndUrls(feed.getPopularArticles());
+        return feed;
     }
 
     @Override
@@ -313,5 +394,38 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
 
         articleTagRelationMapper.batchInsertArticleTagRelation(article.getId(), tagIds);
 
+    }
+
+    private void assertPublishedArticle(Long articleId) {
+        requirePublishedArticle(articleId);
+    }
+
+    private BlogArticle requirePublishedArticle(Long articleId) {
+        BlogArticle article = blogArticleMapper.selectArticleWithAuthor(articleId);
+        if (article == null || !"0".equals(article.getStatus())) {
+            throw new ServiceException("文章不存在或未发布");
+        }
+        return article;
+    }
+
+    private String excerpt(String value, int maxLength) {
+        String text = value == null ? "" : value.trim();
+        return text.length() <= maxLength ? text : text.substring(0, maxLength) + "...";
+    }
+
+    private void attachTagsAndUrls(List<BlogArticle> articles) {
+        if (articles == null || articles.isEmpty()) {
+            return;
+        }
+        List<Long> ids = articles.stream().map(BlogArticle::getId).toList();
+        Map<Long, List<BlogTagVO>> tagMap = articleTagRelationMapper.selectTagsByArticleIds(ids)
+                .stream()
+                .collect(Collectors.groupingBy(BlogTagVO::getArticleId));
+        for (BlogArticle article : articles) {
+            List<BlogTagVO> tags = tagMap.getOrDefault(article.getId(), List.of());
+            article.setTags(tags);
+            article.setTagIds(tags.stream().map(BlogTagVO::getId).toList());
+            blogUrlUtils.processUrls(article);
+        }
     }
 }

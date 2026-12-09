@@ -69,6 +69,48 @@ export function getArticle(id) {
   })
 }
 
+// 首页内容流：最新 / 热门文章与最新评论
+export function getHomeFeed(params) {
+  return request({
+    url: '/blog/article/home',
+    method: 'get',
+    params
+  })
+}
+
+// 当前用户对文章的点赞、收藏状态
+export function getArticleInteraction(id) {
+  return request({
+    url: '/blog/article/interaction/' + id,
+    method: 'get'
+  })
+}
+
+// 切换点赞
+export function toggleArticleLike(id) {
+  return request({
+    url: '/blog/article/toggleLike/' + id,
+    method: 'put'
+  })
+}
+
+// 切换收藏
+export function toggleArticleFavorite(id) {
+  return request({
+    url: '/blog/article/toggleFavorite/' + id,
+    method: 'put'
+  })
+}
+
+// 我的收藏
+export function listFavoriteArticles(query) {
+  return request({
+    url: '/blog/article/favorites',
+    method: 'get',
+    params: query
+  })
+}
+
 // 后台编辑用：读取单篇文章（不增加浏览量，且能看到草稿）
 export function getArticleForEdit(id) {
   return request({

@@ -150,6 +150,41 @@
         </div>
       </section>
 
+      <section class="favorites-card">
+        <h3 class="card-title">
+          <span><i class="el-icon-collection-tag"></i> 我的收藏</span>
+          <span class="title-note">{{ favoriteTotal }} 篇</span>
+        </h3>
+        <div v-loading="favoriteLoading" class="favorite-list">
+          <article
+            v-for="article in favoriteArticles"
+            :key="article.id"
+            class="favorite-item"
+            tabindex="0"
+            role="link"
+            @click="goArticle(article.id)"
+            @keydown.enter="goArticle(article.id)"
+          >
+            <div class="favorite-main">
+              <div class="favorite-meta">
+                <span>{{ article.categoryName || '未分类' }}</span>
+                <span>收藏于 {{ formatDate(article.favoriteTime) }}</span>
+              </div>
+              <h4>{{ article.title }}</h4>
+              <p>{{ article.summary || '暂无摘要' }}</p>
+            </div>
+            <button type="button" class="favorite-remove" title="取消收藏" @click.stop="removeFavorite(article)">
+              <i class="el-icon-delete"></i>
+            </button>
+          </article>
+          <el-empty
+            v-if="!favoriteLoading && !favoriteArticles.length"
+            description="还没有收藏文章"
+            :image-size="76"
+          />
+        </div>
+      </section>
+
       <div class="agg-grid">
         <!-- 文章分类聚合 -->
         <section class="agg-card">
@@ -196,6 +231,7 @@
 
 <script>
 import { getUserProfile, updateUserProfile } from '@/views/blog/api/article'
+import { listFavoriteArticles, toggleArticleFavorite } from '@/api/blog_article/article'
 import { uploadAvatar } from '@/api/system/user'
 import BlogPasswordDialog from '@/views/blog_new/components/BlogPasswordDialog'
 import { resolveResourceUrl } from '@/utils/blogResource'
@@ -215,6 +251,9 @@ export default {
       bioDialog: { visible: false, nickName: '', sex: '2', email: '', phonenumber: '', remark: '', saving: false },
       passwordDialog: { visible: false, mode: 'change' },
       loading: false,
+      favoriteLoading: false,
+      favoriteArticles: [],
+      favoriteTotal: 0,
       loadError: '',
       avatarUploading: false,
       bioRules: {
@@ -332,11 +371,46 @@ export default {
           categories: data.categories || [],
           tags: data.tags || []
         }
+        this.getFavorites()
       } catch (error) {
         this.loadError = error && error.message ? error.message : '加载个人主页失败，请稍后重试'
       } finally {
         this.loading = false
       }
+    },
+    async getFavorites() {
+      if (!this.loggedIn) return
+      this.favoriteLoading = true
+      try {
+        const res = await listFavoriteArticles({ pageNum: 1, pageSize: 6 })
+        if (res.code === 0 || res.code === 200) {
+          this.favoriteArticles = res.rows || []
+          this.favoriteTotal = res.total || 0
+        }
+      } catch (error) {
+        console.error('加载收藏文章失败:', error)
+      } finally {
+        this.favoriteLoading = false
+      }
+    },
+    goArticle(id) {
+      this.$router.push({ name: 'ArticleDetail', params: { id } }).catch(() => {})
+    },
+    async removeFavorite(article) {
+      try {
+        const res = await toggleArticleFavorite(article.id)
+        if ((res.code === 0 || res.code === 200) && !res.data.favorited) {
+          this.favoriteArticles = this.favoriteArticles.filter(item => item.id !== article.id)
+          this.favoriteTotal = Math.max(0, this.favoriteTotal - 1)
+          Message.success('已取消收藏')
+        }
+      } catch (error) {
+        Message.error('取消收藏失败')
+      }
+    },
+    formatDate(value) {
+      if (!value) return ''
+      return String(value).replace('T', ' ').slice(0, 10)
     },
     /** 未登录（/blog/** 可匿名进入，本页需登录）：原地弹登录框，关掉不登就回首页 */
     goLogin() {
@@ -525,6 +599,92 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
 .accent-red { color: $accent-red; } .accent-orange { color: $accent-orange; }
 .accent-purple { color: $accent-purple; } .accent-slate { color: #64748B; }
 
+.favorites-card {
+  overflow: hidden;
+  border-radius: $radius;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+.favorite-list {
+  min-height: 100px;
+  padding: 4px 20px 12px;
+}
+
+.favorite-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 4px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: padding 0.18s ease, background 0.18s ease;
+
+  &:last-child { border-bottom: 0; }
+
+  &:hover,
+  &:focus-visible {
+    padding-right: 10px;
+    padding-left: 10px;
+    outline: none;
+    background: rgba($accent-blue, 0.04);
+
+    h4 { color: $accent-blue; }
+  }
+
+  .favorite-main {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .favorite-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    color: #9a9aa2;
+    font-size: 11px;
+  }
+
+  h4 {
+    margin: 7px 0 5px;
+    color: #33343d;
+    font-size: 15px;
+    line-height: 1.5;
+    transition: color 0.18s ease;
+  }
+
+  p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    color: #81818b;
+    font-size: 12px;
+    line-height: 1.65;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+}
+
+.favorite-remove {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #ececf0;
+  border-radius: 7px;
+  background: #fff;
+  color: #a0a0a8;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+
+  &:hover {
+    border-color: rgba($accent-red, 0.25);
+    background: rgba($accent-red, 0.06);
+    color: $accent-red;
+  }
+}
+
 /* 分类/标签聚合两栏 */
 .agg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .agg-card { border-radius: $radius; background: #fff; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); min-height: 200px; }
@@ -554,6 +714,8 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
   .card-title { padding: 16px; }
   .title-note { display: none; }
   .agg-grid { grid-template-columns: 1fr; }
+  .favorite-list { padding-right: 14px; padding-left: 14px; }
+  .favorite-item p { -webkit-line-clamp: 2; }
   .stats-grid { padding: 12px; flex-wrap: wrap;
     .stat-item { flex: 0 0 33.33%; border-right: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; padding: 12px 4px;
       &:nth-child(3n) { border-right: none; }

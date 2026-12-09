@@ -8,10 +8,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="id"   column="id"   />
         <result property="name" column="name" />
         <result property="sort" column="sort" />
+        <result property="scoreWeight" column="score_weight" />
     </resultMap>
 
     <sql id="selectXingceModuleVo">
-        select id, name, sort from blog_xingce_module
+        select id, name, sort, score_weight from blog_xingce_module
     </sql>
 
     <!-- 查询全部行测模块（按排序号升序，供工作台模块 chips 数据驱动） -->

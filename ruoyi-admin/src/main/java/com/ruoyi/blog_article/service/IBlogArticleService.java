@@ -3,6 +3,8 @@ package com.ruoyi.blog_article.service;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
+import com.ruoyi.blog_article.domain.dto.BlogArticleInteractionDTO;
+import com.ruoyi.blog_article.domain.dto.BlogHomeFeedDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.domain.dto.UserProfileDTO;
 import org.springframework.web.multipart.MultipartFile;
@@ -55,6 +57,8 @@ public interface IBlogArticleService {
                                           boolean includeChildren,
                                           String keyword);
 
+    PageInfo<BlogArticle> getFavoriteArticles(Long userId, Integer pageNum, Integer pageSize);
+
     /**
      * 获取用户个人主页聚合数据（资料 + 统计 + 文章分类/标签聚合）
      *
@@ -79,7 +83,10 @@ public interface IBlogArticleService {
     boolean updateArticle(BlogArticle article, Long ownerId);
     boolean deleteArticles(Long[] ids, Long userId, boolean manageAll);
     void incrementViewCount(Long id);
-    boolean toggleLike(Long id);
+    BlogArticleInteractionDTO getInteraction(Long articleId, Long userId);
+    BlogArticleInteractionDTO toggleLike(Long articleId, Long userId);
+    BlogArticleInteractionDTO toggleFavorite(Long articleId, Long userId);
+    BlogHomeFeedDTO getHomeFeed(int latestLimit, int popularLimit);
     String uploadImage(MultipartFile file);
 
     /**

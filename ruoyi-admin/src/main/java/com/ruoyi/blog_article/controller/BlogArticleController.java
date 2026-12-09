@@ -3,11 +3,14 @@ package com.ruoyi.blog_article.controller;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.blog_article.domain.BlogArticle;
 import com.ruoyi.blog_article.domain.dto.ArticleStatisticsDTO;
+import com.ruoyi.blog_article.domain.dto.BlogArticleInteractionDTO;
+import com.ruoyi.blog_article.domain.dto.BlogHomeFeedDTO;
 import com.ruoyi.blog_article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog_article.domain.dto.MoveArticlesDTO;
 import com.ruoyi.blog_article.domain.dto.UserProfileVO;
 import com.ruoyi.blog_article.service.IBlogArticleFolderService;
 import com.ruoyi.blog_article.service.IBlogArticleService;
+import com.ruoyi.blog_comment.service.IBlogFrontCommentService;
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
@@ -48,6 +51,7 @@ public class BlogArticleController extends BaseController {
 
     private final IBlogArticleService blogArticleService;
     private final IBlogArticleFolderService blogArticleFolderService;
+    private final IBlogFrontCommentService blogFrontCommentService;
     private final ISysUserService sysUserService;
     private final XssUtils xssUtils;
     private final TokenService tokenService;
@@ -78,6 +82,18 @@ public class BlogArticleController extends BaseController {
         BlogArticle article = blogArticleService.getArticleWithAuthor(id);
         if (article == null) return AjaxResult.error("文章不存在或已删除");
         return AjaxResult.success(article);
+    }
+
+    /**
+     * 首页内容流：最新文章、热门文章与最新评论。
+     */
+    @GetMapping("/home")
+    @Anonymous
+    public AjaxResult home(@RequestParam(defaultValue = "6") Integer latestLimit,
+                           @RequestParam(defaultValue = "5") Integer popularLimit) {
+        BlogHomeFeedDTO feed = blogArticleService.getHomeFeed(latestLimit, popularLimit);
+        feed.setLatestComments(blogFrontCommentService.getLatestComments(6));
+        return AjaxResult.success(feed);
     }
 
     /**
@@ -152,6 +168,20 @@ public class BlogArticleController extends BaseController {
     @PreAuthorize("isAuthenticated()")
     public AjaxResult getProfile() {
         return AjaxResult.success(blogArticleService.getUserProfile(SecurityUtils.getUserId()));
+    }
+
+    /**
+     * 当前用户收藏的文章。
+     */
+    @GetMapping("/favorites")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult favorites(@RequestParam(defaultValue = "1") Integer pageNum,
+                                @RequestParam(defaultValue = "6") Integer pageSize) {
+        PageInfo<BlogArticle> page = blogArticleService.getFavoriteArticles(
+                SecurityUtils.getUserId(), pageNum, pageSize);
+        return AjaxResult.success()
+                .put("rows", page.getList())
+                .put("total", page.getTotal());
     }
 
     /**
@@ -307,8 +337,26 @@ public class BlogArticleController extends BaseController {
     @PutMapping("/toggleLike/{id}")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult like(@PathVariable Long id) {
-        boolean result = blogArticleService.toggleLike(id);
-        return result ? AjaxResult.success("操作成功") : AjaxResult.error("操作失败");
+        return AjaxResult.success(blogArticleService.toggleLike(id, SecurityUtils.getUserId()));
+    }
+
+    /**
+     * 切换文章收藏状态。
+     */
+    @PutMapping("/toggleFavorite/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult favorite(@PathVariable Long id) {
+        return AjaxResult.success(blogArticleService.toggleFavorite(id, SecurityUtils.getUserId()));
+    }
+
+    /**
+     * 当前用户的点赞、收藏状态。
+     */
+    @GetMapping("/interaction/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public AjaxResult interaction(@PathVariable Long id) {
+        BlogArticleInteractionDTO interaction = blogArticleService.getInteraction(id, SecurityUtils.getUserId());
+        return AjaxResult.success(interaction);
     }
 
     @PostMapping("/upload")

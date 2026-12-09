@@ -49,7 +49,6 @@ public class BlogFrontCommentController extends BaseController {
     public AjaxResult getChildren(@PathVariable String parentId,
                                   @RequestParam(defaultValue = "1") Integer pageNum,
                                   @RequestParam(defaultValue = "5") Integer pageSize) {
-        System.out.println("parentId: " + parentId + ", pageNum: " + pageNum + ", pageSize: " + pageSize);
         List<BlogFrontComment> children = commentService.getMoreChildComments(parentId, pageNum, pageSize);
         return AjaxResult.success(children);
     }
@@ -66,10 +65,19 @@ public class BlogFrontCommentController extends BaseController {
     }
 
     /**
-     * 发表评论（暂支持匿名，后续接入登录后恢复鉴权）
+     * 全站最新评论（首页内容流使用）。
+     */
+    @GetMapping("/latest")
+    @Anonymous
+    public AjaxResult latest(@RequestParam(defaultValue = "6") Integer limit) {
+        return AjaxResult.success(commentService.getLatestComments(limit));
+    }
+
+    /**
+     * 发表评论。
      */
     @PostMapping("/add")
-    @Anonymous
+    @PreAuthorize("isAuthenticated()")
     public AjaxResult add(@RequestBody BlogFrontComment comment) {
         try {
             BlogFrontComment savedComment = commentService.addComment(comment);
@@ -86,8 +94,7 @@ public class BlogFrontCommentController extends BaseController {
     @PostMapping("/like/{commentId}")
     @PreAuthorize("isAuthenticated()")
     public AjaxResult like(@PathVariable String commentId) {
-        boolean success = commentService.likeComment(commentId);
-        return success ? AjaxResult.success("点赞成功") : AjaxResult.error("点赞失败");
+        return AjaxResult.success(commentService.likeComment(commentId));
     }
 
     /**

@@ -182,6 +182,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
         paper.setSource(meta.id);
         paper.setDescription("公开真题库导入（源：粉笔）");
         paper.setProvince(province);
+        paper.setDuration(120);
         paperService.insertXingcePaper(paper);
 
         List<Long> materialIds = new ArrayList<>();

@@ -29,4 +29,7 @@ public class XingceModule implements Serializable
 
     /** 排序号（工作台模块 chips 显示顺序） */
     private Integer sort;
+
+    /** 模块相对权重（用于套卷模块加权参考分，不冒充官方计分） */
+    private Integer scoreWeight;
 }

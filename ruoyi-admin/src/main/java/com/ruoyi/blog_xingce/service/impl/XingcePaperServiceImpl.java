@@ -65,6 +65,10 @@ public class XingcePaperServiceImpl implements IXingcePaperService
     @Override
     public int insertXingcePaper(XingcePaper xingcePaper)
     {
+        if (xingcePaper.getDuration() == null || xingcePaper.getDuration() <= 0)
+        {
+            xingcePaper.setDuration(120);
+        }
         xingcePaper.setCreateTime(DateUtils.getNowDate());
         return xingcePaperMapper.insertXingcePaper(xingcePaper);
     }

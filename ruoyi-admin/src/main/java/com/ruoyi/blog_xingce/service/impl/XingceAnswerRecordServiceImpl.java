@@ -3,6 +3,7 @@ package com.ruoyi.blog_xingce.service.impl;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,9 +16,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.ruoyi.blog_xingce.mapper.XingceAnswerRecordMapper;
+import com.ruoyi.blog_xingce.mapper.XingceModuleMapper;
+import com.ruoyi.blog_xingce.mapper.XingcePaperQuestionMapper;
 import com.ruoyi.blog_xingce.mapper.XingceQuestionMapper;
 import com.ruoyi.blog_xingce.mapper.XingceWrongBookMapper;
 import com.ruoyi.blog_xingce.domain.XingceAnswerRecord;
+import com.ruoyi.blog_xingce.domain.XingceModule;
 import com.ruoyi.blog_xingce.domain.XingcePaperSubmit;
 import com.ruoyi.blog_xingce.domain.XingceQuestion;
 import com.ruoyi.blog_xingce.service.IXingceAnswerRecordService;
@@ -39,6 +43,12 @@ public class XingceAnswerRecordServiceImpl implements IXingceAnswerRecordService
 
     @Autowired
     private XingceWrongBookMapper xingceWrongBookMapper;
+
+    @Autowired
+    private XingcePaperQuestionMapper xingcePaperQuestionMapper;
+
+    @Autowired
+    private XingceModuleMapper xingceModuleMapper;
 
     /**
      * 查询行测做题记录列表
@@ -157,23 +167,61 @@ public class XingceAnswerRecordServiceImpl implements IXingceAnswerRecordService
             throw new ServiceException("没有可提交的作答");
         }
 
-        // 一次批量查题：逐题 selectById 会打 100+ 次数据库
-        List<Long> ids = new ArrayList<>();
+        // 先取套卷内全部题目，用于校验「提交的题确实属于这张卷」以及按模块聚合。
+        List<XingceQuestion> paperQuestions =
+                xingcePaperQuestionMapper.selectQuestionListByPaperId(submit.getPaperId());
+        if (paperQuestions == null || paperQuestions.isEmpty())
+        {
+            throw new ServiceException("套卷不存在或没有题目");
+        }
+        Map<Long, XingceQuestion> paperQuestionMap = new LinkedHashMap<>();
+        Map<Long, ModuleScore> moduleScores = new LinkedHashMap<>();
+        Map<Long, XingceModule> moduleMap = new HashMap<>();
+        for (XingceModule module : xingceModuleMapper.selectXingceModuleList())
+        {
+            moduleMap.put(module.getId(), module);
+        }
+        for (XingceQuestion question : paperQuestions)
+        {
+            if (question == null || question.getId() == null)
+            {
+                continue;
+            }
+            paperQuestionMap.put(question.getId(), question);
+            Long moduleId = question.getModuleId() == null ? 0L : question.getModuleId();
+            XingceModule module = moduleMap.get(moduleId);
+            int weight = module == null || module.getScoreWeight() == null
+                    ? 10 : Math.max(0, module.getScoreWeight());
+            moduleScores.computeIfAbsent(moduleId, ignored ->
+                    new ModuleScore(moduleId,
+                            module == null ? "未分类" : module.getName(),
+                            weight));
+        }
+        if (paperQuestionMap.isEmpty())
+        {
+            throw new ServiceException("套卷没有有效题目");
+        }
+
+        // 重复题目会让统计分母和错题本都失真，直接在落库前拒绝。
+        Set<Long> submittedQuestionIds = new HashSet<>();
         for (XingceAnswerRecord item : answers)
         {
-            if (item.getQuestionId() != null)
+            if (item == null || item.getQuestionId() == null)
             {
-                ids.add(item.getQuestionId());
+                continue;
+            }
+            if (!submittedQuestionIds.add(item.getQuestionId()))
+            {
+                throw new ServiceException("作答中存在重复题目");
+            }
+            if (!paperQuestionMap.containsKey(item.getQuestionId()))
+            {
+                throw new ServiceException("作答包含不属于当前套卷的题目");
             }
         }
-        if (ids.isEmpty())
+        if (submittedQuestionIds.isEmpty())
         {
             throw new ServiceException("作答里没有有效的题目ID");
-        }
-        Map<Long, XingceQuestion> questionMap = new HashMap<>();
-        for (XingceQuestion question : xingceQuestionMapper.selectXingceQuestionByIds(ids))
-        {
-            questionMap.put(question.getId(), question);
         }
 
         Date now = DateUtils.getNowDate();
@@ -187,12 +235,11 @@ public class XingceAnswerRecordServiceImpl implements IXingceAnswerRecordService
 
         for (XingceAnswerRecord item : answers)
         {
-            XingceQuestion question = questionMap.get(item.getQuestionId());
-            if (question == null)
+            if (item == null || item.getQuestionId() == null)
             {
-                // 题目在作答期间被删了：跳过而不整卷失败，否则用户白考一次
                 continue;
             }
+            XingceQuestion question = paperQuestionMap.get(item.getQuestionId());
             valid++;
             String mine = normalize(item.getUserAnswer());
             if (mine.isEmpty())
@@ -225,6 +272,11 @@ public class XingceAnswerRecordServiceImpl implements IXingceAnswerRecordService
                 wrongQuestionIds.add(question.getId());
             }
 
+            Long moduleId = question.getModuleId() == null ? 0L : question.getModuleId();
+            moduleScores.computeIfAbsent(moduleId,
+                    ignored -> new ModuleScore(moduleId, question.getModuleName(), 10))
+                    .record(isCorrect);
+
             Map<String, Object> detail = new LinkedHashMap<>();
             detail.put("questionId", question.getId());
             detail.put("userAnswer", mine);
@@ -252,13 +304,46 @@ public class XingceAnswerRecordServiceImpl implements IXingceAnswerRecordService
         int wrongCount = wrongQuestionIds.size();
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("paperId", submit.getPaperId());
-        result.put("total", valid);
+        result.put("total", paperQuestionMap.size());
         result.put("answered", answered);
         result.put("rightCount", rightCount);
         result.put("wrongCount", wrongCount);
-        result.put("blankCount", blank);
-        // 百分制参考分：行测真实计分有模块权重差异，这里只做「答对比例」的直观换算，不冒充官方分数
-        result.put("score", valid == 0 ? 0f : Math.round(rightCount * 1000.0f / valid) / 10.0f);
+        result.put("blankCount", Math.max(0, paperQuestionMap.size() - answered));
+
+        List<Map<String, Object>> moduleDetails = new ArrayList<>();
+        double weightedSum = 0D;
+        int activeWeight = 0;
+        for (ModuleScore moduleScore : moduleScores.values())
+        {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("moduleId", moduleScore.moduleId);
+            item.put("moduleName", moduleScore.moduleName);
+            item.put("weight", moduleScore.weight);
+            item.put("answered", moduleScore.answered);
+            item.put("rightCount", moduleScore.rightCount);
+            item.put("wrongCount", moduleScore.wrongCount);
+            item.put("accuracy", moduleScore.accuracy());
+            moduleDetails.add(item);
+
+            if (moduleScore.answered > 0 && moduleScore.weight > 0)
+            {
+                weightedSum += (moduleScore.rightCount * 1D / moduleScore.answered) * moduleScore.weight;
+                activeWeight += moduleScore.weight;
+            }
+        }
+        float weightedScore = activeWeight == 0
+                ? 0F
+                : Math.round(weightedSum * 1000D / activeWeight) / 10F;
+        float rawScore = answered == 0
+                ? 0F
+                : Math.round(rightCount * 1000D / answered) / 10F;
+
+        result.put("score", weightedScore);
+        result.put("rawScore", rawScore);
+        result.put("activeWeight", activeWeight);
+        result.put("moduleDetails", moduleDetails);
+        result.put("scoreBasis", "按各模块已作答题目的正确率与模块相对权重计算，未作答题目不计入正确率");
+        result.put("officialScore", false);
         result.put("list", details);
         return result;
     }
@@ -272,5 +357,45 @@ public class XingceAnswerRecordServiceImpl implements IXingceAnswerRecordService
     private String normalize(String value)
     {
         return value == null ? "" : value.trim().toUpperCase();
+    }
+
+    /**
+     * 套卷评分过程中的模块聚合值。
+     */
+    private static class ModuleScore
+    {
+        private final Long moduleId;
+        private final String moduleName;
+        private final int weight;
+        private int answered;
+        private int rightCount;
+        private int wrongCount;
+
+        private ModuleScore(Long moduleId, String moduleName, int weight)
+        {
+            this.moduleId = moduleId;
+            this.moduleName = StringUtils.isEmpty(moduleName) ? "未分类" : moduleName;
+            this.weight = weight;
+        }
+
+        private void record(boolean correct)
+        {
+            answered++;
+            if (correct)
+            {
+                rightCount++;
+            }
+            else
+            {
+                wrongCount++;
+            }
+        }
+
+        private float accuracy()
+        {
+            return answered == 0
+                    ? 0F
+                    : Math.round(rightCount * 1000D / answered) / 10F;
+        }
     }
 }

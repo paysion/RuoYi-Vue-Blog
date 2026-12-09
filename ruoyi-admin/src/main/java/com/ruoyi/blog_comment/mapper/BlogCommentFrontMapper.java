@@ -28,7 +28,10 @@ public interface BlogCommentFrontMapper {
     int updateStatusByParentId(@Param("parentId") String parentId, @Param("status") String status);
 
     @Select("SELECT c.*, u.user_name as user_name, u.avatar as user_avatar, " +
-            "COALESCE(t.reply_count, 0) as reply_count " +
+            "COALESCE(t.reply_count, 0) as reply_count, " +
+            "CASE WHEN #{viewerId} IS NULL THEN 0 ELSE EXISTS(" +
+            "  SELECT 1 FROM blog_comment_like cl WHERE cl.comment_id = c.id AND cl.user_id = #{viewerId}" +
+            ") END as is_liked " +
             "FROM blog_comment c " +
             "LEFT JOIN sys_user u ON c.user_id = u.user_id " +
             "LEFT JOIN ( " +
@@ -41,11 +44,15 @@ public interface BlogCommentFrontMapper {
             "ORDER BY c.create_time DESC " +
             "LIMIT #{offset}, #{limit}")
     List<BlogFrontComment> selectTopLevelComments(@Param("articleId") Long articleId,
+                                                  @Param("viewerId") Long viewerId,
                                                   @Param("offset") Integer offset,
                                                   @Param("limit") Integer limit);
 
     @Select("SELECT c.*, u.user_name as user_name, u.avatar as user_avatar, " +
-            "ru.user_name as reply_to_user_name " +
+            "ru.user_name as reply_to_user_name, " +
+            "CASE WHEN #{viewerId} IS NULL THEN 0 ELSE EXISTS(" +
+            "  SELECT 1 FROM blog_comment_like cl WHERE cl.comment_id = c.id AND cl.user_id = #{viewerId}" +
+            ") END as is_liked " +
             "FROM blog_comment c " +
             "LEFT JOIN sys_user u ON c.user_id = u.user_id " +
             "LEFT JOIN sys_user ru ON c.reply_to_user_id = ru.user_id " +
@@ -53,6 +60,7 @@ public interface BlogCommentFrontMapper {
             "ORDER BY c.create_time ASC " +
             "LIMIT #{offset}, #{pageSize}")
     List<BlogFrontComment> selectChildCommentsByParentId(@Param("parentId") String parentId,
+                                                         @Param("viewerId") Long viewerId,
                                                          @Param("offset") int offset,
                                                          @Param("pageSize") int pageSize);
 
@@ -66,4 +74,30 @@ public interface BlogCommentFrontMapper {
             "LIMIT #{limit}")
     List<BlogFrontComment> selectLatestByCategoryId(@Param("categoryId") Long categoryId,
                                                     @Param("limit") int limit);
+
+    @Select("SELECT c.*, u.user_name as user_name, u.avatar as user_avatar, " +
+            "a.title as article_title " +
+            "FROM blog_comment c " +
+            "INNER JOIN blog_article a ON c.article_id = a.id AND a.status = '0' " +
+            "LEFT JOIN sys_user u ON c.user_id = u.user_id " +
+            "WHERE c.status = '0' " +
+            "ORDER BY c.create_time DESC " +
+            "LIMIT #{limit}")
+    List<BlogFrontComment> selectLatestComments(@Param("limit") int limit);
+
+    @Select("SELECT COUNT(1) FROM blog_comment_like WHERE comment_id = #{commentId} AND user_id = #{userId}")
+    int existsCommentLike(@Param("commentId") String commentId, @Param("userId") Long userId);
+
+    @Insert("INSERT INTO blog_comment_like(comment_id, user_id, create_time) " +
+            "VALUES(#{commentId}, #{userId}, NOW()) ON DUPLICATE KEY UPDATE create_time = create_time")
+    int insertCommentLike(@Param("commentId") String commentId, @Param("userId") Long userId);
+
+    @Delete("DELETE FROM blog_comment_like WHERE comment_id = #{commentId} AND user_id = #{userId}")
+    int deleteCommentLike(@Param("commentId") String commentId, @Param("userId") Long userId);
+
+    @Select("SELECT COUNT(1) FROM blog_comment_like WHERE comment_id = #{commentId}")
+    Long countCommentLikes(@Param("commentId") String commentId);
+
+    @Update("UPDATE blog_comment SET like_count = #{likeCount}, update_time = NOW() WHERE id = #{commentId}")
+    int updateCommentLikeCount(@Param("commentId") String commentId, @Param("likeCount") Long likeCount);
 }

@@ -222,8 +222,92 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <!-- 点赞数 +1 -->
     <update id="incrementLikeCount">
-        UPDATE blog_article SET like_count = like_count + 1 WHERE id = #{id}
+        UPDATE blog_article SET like_count = IFNULL(like_count, 0) + 1 WHERE id = #{id}
     </update>
+
+    <update id="decrementLikeCount">
+        UPDATE blog_article SET like_count = GREATEST(IFNULL(like_count, 0) - 1, 0) WHERE id = #{id}
+    </update>
+
+    <insert id="insertArticleLike">
+        INSERT INTO blog_article_like (article_id, user_id, create_time)
+        VALUES (#{articleId}, #{userId}, NOW())
+        ON DUPLICATE KEY UPDATE create_time = create_time
+    </insert>
+
+    <delete id="deleteArticleLike">
+        DELETE FROM blog_article_like
+        WHERE article_id = #{articleId} AND user_id = #{userId}
+    </delete>
+
+    <select id="existsArticleLike" resultType="int">
+        SELECT COUNT(1)
+        FROM blog_article_like
+        WHERE article_id = #{articleId} AND user_id = #{userId}
+    </select>
+
+    <select id="countArticleLikes" resultType="long">
+        SELECT COUNT(1) FROM blog_article_like WHERE article_id = #{articleId}
+    </select>
+
+    <insert id="insertArticleFavorite">
+        INSERT INTO blog_article_favorite (article_id, user_id, create_time)
+        VALUES (#{articleId}, #{userId}, NOW())
+        ON DUPLICATE KEY UPDATE create_time = create_time
+    </insert>
+
+    <delete id="deleteArticleFavorite">
+        DELETE FROM blog_article_favorite
+        WHERE article_id = #{articleId} AND user_id = #{userId}
+    </delete>
+
+    <select id="existsArticleFavorite" resultType="int">
+        SELECT COUNT(1)
+        FROM blog_article_favorite
+        WHERE article_id = #{articleId} AND user_id = #{userId}
+    </select>
+
+    <select id="countArticleFavorites" resultType="long">
+        SELECT COUNT(1) FROM blog_article_favorite WHERE article_id = #{articleId}
+    </select>
+
+    <select id="selectFavoriteArticles" resultType="com.ruoyi.blog_article.domain.BlogArticle">
+        SELECT a.*, u.nick_name AS author_name, u.avatar AS author_avatar,
+               c.name AS category_name, c.code AS category_code,
+               f.create_time AS favorite_time
+        FROM blog_article_favorite f
+        INNER JOIN blog_article a ON a.id = f.article_id AND a.status = '0'
+        LEFT JOIN sys_user u ON a.user_id = u.user_id
+        LEFT JOIN blog_category c ON a.category_id = c.id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.create_time DESC
+    </select>
+
+    <select id="selectLatestPublished" resultType="com.ruoyi.blog_article.domain.BlogArticle">
+        SELECT a.*, u.nick_name AS author_name, u.avatar AS author_avatar,
+               c.name AS category_name, c.code AS category_code
+        FROM blog_article a
+        LEFT JOIN sys_user u ON a.user_id = u.user_id
+        LEFT JOIN blog_category c ON a.category_id = c.id
+        WHERE a.status = '0'
+        ORDER BY a.create_time DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPopularPublished" resultType="com.ruoyi.blog_article.domain.BlogArticle">
+        SELECT a.*, u.nick_name AS author_name, u.avatar AS author_avatar,
+               c.name AS category_name, c.code AS category_code
+        FROM blog_article a
+        LEFT JOIN sys_user u ON a.user_id = u.user_id
+        LEFT JOIN blog_category c ON a.category_id = c.id
+        WHERE a.status = '0'
+        ORDER BY IFNULL(a.like_count, 0) DESC, IFNULL(a.view_count, 0) DESC, a.create_time DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countPublishedArticles" resultType="long">
+        SELECT COUNT(1) FROM blog_article WHERE status = '0'
+    </select>
 
     <!-- 按用户批量删除文章 -->
     <delete id="softDeleteByIds">

@@ -42,6 +42,15 @@ export function getQuestion(id) {
   })
 }
 
+// 维护题目答案与解析（admin/editor）
+export function updateQuestion(data) {
+  return request({
+    url: '/blog/workbench/xingce/question',
+    method: 'put',
+    data
+  })
+}
+
 // 提交单题作答：服务端判分 + 落做题记录 + 答错收录错题本
 export function submitAnswer(data) {
   return request({
