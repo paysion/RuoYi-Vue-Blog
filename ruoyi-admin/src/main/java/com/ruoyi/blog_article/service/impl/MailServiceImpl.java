@@ -22,6 +22,8 @@ import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 import java.time.LocalDateTime;
+import java.security.SecureRandom;
+import java.util.Locale;
 import java.util.Random;
 import java.util.concurrent.TimeUnit;
 
@@ -50,6 +52,9 @@ import java.util.concurrent.TimeUnit;
 @Service // Spring注解：标识这是一个服务层Bean，会被组件扫描自动注册
 @RequiredArgsConstructor // Lombok注解：为final字段自动生成构造函数，实现依赖注入
 public class MailServiceImpl implements IMailServiceService {
+
+    private static final String PASSWORD_RESET_CODE_KEY = "blog:password:reset:";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     /**
      * JavaMail发送器，用于执行实际的邮件发送操作
@@ -162,6 +167,49 @@ public class MailServiceImpl implements IMailServiceService {
         // 调用通用发送方法发送邮件
         send(context);
     }
+
+    /**
+     * 发送找回密码验证码
+     */
+    @Async
+    @Override
+    public void sendPasswordResetCode(String to, String username) {
+        String email = normalizeEmail(to);
+        String code = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+        redisTemplate.opsForValue().set(
+                passwordResetCodeKey(email),
+                code,
+                mailTemplateProperties.getCodeExpireMinutes(),
+                TimeUnit.MINUTES);
+
+        MailVerifyCode variables = MailVerifyCode.of(
+                code,
+                username,
+                mailTemplateProperties.getAppName(),
+                mailTemplateProperties.getCodeExpireMinutes());
+
+        MailContext context = MailContext.builder()
+                .to(to)
+                .subject(variables.getSubject())
+                .templateName("verification-code")
+                .variables(variables)
+                .build();
+        send(context);
+    }
+
+    /**
+     * 验证码校验成功后立即删除，防止重复使用
+     */
+    @Override
+    public boolean verifyPasswordResetCode(String email, String code) {
+        String key = passwordResetCodeKey(normalizeEmail(email));
+        Object savedCode = redisTemplate.opsForValue().get(key);
+        if (savedCode != null && savedCode.toString().equals(code)) {
+            redisTemplate.delete(key);
+            return true;
+        }
+        return false;
+    }
     /**
      * 发送违规提示
      * 专门用于告诉用户违规提示和封禁时间
@@ -213,6 +261,14 @@ public class MailServiceImpl implements IMailServiceService {
         }else{
             return true;
         }
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String passwordResetCodeKey(String email) {
+        return PASSWORD_RESET_CODE_KEY + email;
     }
 
     /**

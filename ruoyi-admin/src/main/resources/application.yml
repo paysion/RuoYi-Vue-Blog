@@ -176,7 +176,10 @@ token:
   header: Authorization
   # 【可选】修改为你自己的密钥
   secret: abcdefghijklmnopqrstuvwxyz
+  # 后台管理账号有效期（分钟）
   expireTime: 300
+  # 博客用户有效期（分钟，30天）；活跃访问最多每小时续期一次
+  blogExpireTime: 43200
 
 # ==================== MyBatis 配置 ====================
 mybatis:

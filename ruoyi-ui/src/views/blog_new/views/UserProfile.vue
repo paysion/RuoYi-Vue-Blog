@@ -58,6 +58,21 @@
         </div>
       </section>
 
+      <!-- 账号安全 -->
+      <section class="security-card">
+        <div class="security-copy">
+          <span class="security-icon"><i class="el-icon-lock"></i></span>
+          <div>
+            <h3>账号安全</h3>
+            <p>修改当前密码，或通过绑定邮箱找回密码</p>
+          </div>
+        </div>
+        <div class="security-actions">
+          <el-button icon="el-icon-edit-outline" @click="openPasswordDialog('change')">修改密码</el-button>
+          <el-button type="primary" plain icon="el-icon-key" @click="openPasswordDialog('forgot')">忘记密码</el-button>
+        </div>
+      </section>
+
       <!-- 编辑资料弹窗 -->
       <el-dialog
         title="编辑个人资料"
@@ -96,6 +111,13 @@
           <el-button type="primary" :loading="bioDialog.saving" @click="saveBio">保 存</el-button>
         </span>
       </el-dialog>
+
+      <BlogPasswordDialog
+        :visible.sync="passwordDialog.visible"
+        :mode="passwordDialog.mode"
+        :initial-email="emailDisplay === '未填写' ? '' : emailDisplay"
+        @success="onPasswordSuccess"
+      />
 
       <!-- 数据统计卡片 -->
       <section class="stats-card">
@@ -175,6 +197,7 @@
 <script>
 import { getUserProfile, updateUserProfile } from '@/views/blog/api/article'
 import { uploadAvatar } from '@/api/system/user'
+import BlogPasswordDialog from '@/views/blog_new/components/BlogPasswordDialog'
 import { resolveResourceUrl } from '@/utils/blogResource'
 import { validEmail } from '@/utils/validate'
 import { Message } from 'element-ui'
@@ -185,10 +208,12 @@ const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp',
 
 export default {
   name: 'UserProfile',
+  components: { BlogPasswordDialog },
   data() {
     return {
       profile: { user: {}, statistics: {}, categories: [], tags: [] },
       bioDialog: { visible: false, nickName: '', sex: '2', email: '', phonenumber: '', remark: '', saving: false },
+      passwordDialog: { visible: false, mode: 'change' },
       loading: false,
       loadError: '',
       avatarUploading: false,
@@ -367,6 +392,16 @@ export default {
         if (this.$refs.bioForm) this.$refs.bioForm.clearValidate()
       })
     },
+    openPasswordDialog(mode) {
+      this.passwordDialog.mode = mode
+      this.passwordDialog.visible = true
+    },
+    onPasswordSuccess(mode) {
+      if (mode !== 'forgot') return
+      this.$store.dispatch('FedLogOut').then(() => {
+        this.$router.replace('/blog/login')
+      })
+    },
     /** 头像上传前校验格式和大小 */
     beforeAvatarUpload(file) {
       const extension = (file.name.split('.').pop() || '').toLowerCase()
@@ -464,6 +499,16 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
         i { color: $accent-blue; } } }
     .bio-edit-btn { margin-top: 16px; } } }
 
+/* 账号安全 */
+.security-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 20px 24px; border-radius: $radius; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  .security-copy { display: flex; align-items: center; gap: 14px; min-width: 0;
+    .security-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 10px; color: $accent-blue; background: rgba($accent-blue,0.1);
+      i { font-size: 20px; } }
+    h3 { margin: 0 0 4px; font-size: 15px; color: #2F2F38; }
+    p { margin: 0; color: $text-gray; font-size: 13px; line-height: 1.6; } }
+  .security-actions { display: flex; flex-shrink: 0; gap: 10px; }
+}
+
 /* 通用卡片标题 */
 .card-title { display: flex; align-items: center; gap: 6px; margin: 0; padding: 18px 20px; font-size: 16px; color: #2F2F38; border-bottom: 1px solid #f0f0f0;
   i { color: $accent-blue; } }
@@ -503,6 +548,9 @@ $text-white: #FFFFFF; $text-gray: #8c8c8c; $radius: 14px;
 @media (max-width: 768px) {
   .user-profile-page { padding: 20px 14px 40px; }
   .profile-card .profile-body { padding-left: 16px; padding-right: 16px; }
+  .security-card { align-items: stretch; flex-direction: column; gap: 16px; padding: 18px;
+    .security-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  }
   .card-title { padding: 16px; }
   .title-note { display: none; }
   .agg-grid { grid-template-columns: 1fr; }

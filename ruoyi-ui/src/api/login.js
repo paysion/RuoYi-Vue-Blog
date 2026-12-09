@@ -1,12 +1,13 @@
 import request from '@/utils/request'
 
 // 登录方法
-export function login(username, password, code, uuid) {
+export function login(username, password, code, uuid, rememberMe) {
   const data = {
     username,
     password,
     code,
-    uuid
+    uuid,
+    rememberMe
   }
   return request({
     url: '/login',
@@ -38,6 +39,32 @@ export function sendRegisterCode(data) {
     method: 'post',
     data: data
 })
+}
+
+// 发送找回密码邮箱验证码
+export function sendPasswordResetCode(data) {
+  return request({
+    url: '/api/auth/password/send-code',
+    headers: {
+      isToken: false,
+      repeatSubmit: false
+    },
+    method: 'post',
+    data: data
+  })
+}
+
+// 通过邮箱验证码重置密码
+export function resetPasswordByEmail(data) {
+  return request({
+    url: '/api/auth/password/reset',
+    headers: {
+      isToken: false,
+      repeatSubmit: false
+    },
+    method: 'post',
+    data: data
+  })
 }
 
 // 获取用户详细信息

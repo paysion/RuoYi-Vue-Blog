@@ -1,7 +1,7 @@
 import axios from 'axios'
-import { Notification, MessageBox, Message, Loading } from 'element-ui'
+import { Notification, Message, Loading } from 'element-ui'
 import store from '@/store'
-import { getToken } from '@/utils/auth'
+import { getToken, refreshTokenCookie } from '@/utils/auth'
 import errorCode from '@/utils/errorCode'
 import { tansParams, blobValidate } from "@/utils/ruoyi"
 import cache from '@/plugins/cache'
@@ -29,6 +29,22 @@ const sessionExpiredUrl = () => {
 
 /** 登录页地址（霸屏警告跳转用） */
 const loginPageUrl = () => (isBlogPage() ? '/blog/login' : '/login')
+
+let sessionExpiredHandling = false
+
+/** 清掉失效 token 并回到对应登录页，避免页面继续显示为已登录 */
+const handleSessionExpired = () => {
+  if (sessionExpiredHandling) return
+  sessionExpiredHandling = true
+  isRelogin.show = true
+  Message.warning({
+    message: '登录状态已过期，请重新登录',
+    duration: 2 * 1000
+  })
+  store.dispatch('FedLogOut').finally(() => {
+    window.location.href = sessionExpiredUrl()
+  })
+}
 
 // ========== 霸屏警告函数 ==========
 const showBlockingWarning = (message) => {
@@ -227,18 +243,8 @@ service.interceptors.response.use(res => {
     // ========================================================
     
     if (code === 401) {
-      if (!isRelogin.show) {
-        isRelogin.show = true
-        MessageBox.confirm('登录状态已过期，您可以继续留在该页面，或者重新登录', '系统提示', { confirmButtonText: '重新登录', cancelButtonText: '取消', type: 'warning' }).then(() => {
-          isRelogin.show = false
-          store.dispatch('LogOut').then(() => {
-            location.href = sessionExpiredUrl()
-          })
-      }).catch(() => {
-        isRelogin.show = false
-      })
-    }
-      return Promise.reject('无效的会话，或者会话已过期，请重新登录。')
+      handleSessionExpired()
+      return Promise.reject(new Error('登录状态已过期，请重新登录'))
     } else if (code === 500) {
       Message({ message: msg, type: 'error' })
       return Promise.reject(new Error(msg))
@@ -249,11 +255,18 @@ service.interceptors.response.use(res => {
       Notification.error({ title: msg })
       return Promise.reject('error')
     } else {
+      if (isBlogPage()) {
+        refreshTokenCookie()
+      }
       return res.data
     }
   },
   error => {
     console.log('err' + error)
+    if (error.response && error.response.status === 401) {
+      handleSessionExpired()
+      return Promise.reject(new Error('登录状态已过期，请重新登录'))
+    }
     let { message } = error
     if (message == "Network Error") {
       message = "后端接口连接异常"

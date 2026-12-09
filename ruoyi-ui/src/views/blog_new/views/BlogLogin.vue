@@ -19,25 +19,33 @@
         <h3 class="form-title">欢迎回来</h3>
         <p class="form-sub">登录后可评论、收藏与写作</p>
 
-        <BlogLoginForm ref="form" @success="onSuccess" />
+        <BlogLoginForm ref="form" @success="onSuccess" @forgot="openForgotPassword" />
 
         <div class="form-foot">
           <span class="foot-link" @click="goHome">← 返回首页</span>
         </div>
       </section>
     </div>
+
+    <BlogPasswordDialog
+      :visible.sync="passwordVisible"
+      mode="forgot"
+      @success="onPasswordReset"
+    />
   </div>
 </template>
 
 <script>
 import BlogLoginForm from '@/views/blog_new/components/BlogLoginForm'
+import BlogPasswordDialog from '@/views/blog_new/components/BlogPasswordDialog'
 
 export default {
   name: 'BlogLogin',
-  components: { BlogLoginForm },
+  components: { BlogLoginForm, BlogPasswordDialog },
   data() {
     return {
-      redirect: undefined
+      redirect: undefined,
+      passwordVisible: false
     }
   },
   computed: {
@@ -69,6 +77,15 @@ export default {
     /** 登录成功：整页入口跳转到 redirect 指定的落点 */
     onSuccess() {
       this.$router.replace(this.target).catch(() => {})
+    },
+    openForgotPassword() {
+      this.passwordVisible = true
+    },
+    onPasswordReset() {
+      this.passwordVisible = false
+      this.$nextTick(() => {
+        if (this.$refs.form) this.$refs.form.reset()
+      })
     },
     /** 回博客首页 */
     goHome() {

@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.utils.ServletUtils;
@@ -45,11 +46,17 @@ public class TokenService
     @Value("${token.expireTime}")
     private int expireTime;
 
+    // 博客用户使用长会话；超级管理员仍沿用 expireTime
+    @Value("${token.blogExpireTime:43200}")
+    private int blogExpireTime;
+
     protected static final long MILLIS_SECOND = 1000;
 
     protected static final long MILLIS_MINUTE = 60 * MILLIS_SECOND;
 
     private static final Long MILLIS_MINUTE_TWENTY = 20 * 60 * 1000L;
+
+    private static final long MILLIS_HOUR = 60 * MILLIS_MINUTE;
 
     @Autowired
     private RedisCache redisCache;
@@ -125,16 +132,19 @@ public class TokenService
     }
 
     /**
-     * 验证令牌有效期，相差不足20分钟，自动刷新缓存
-     * 
+     * 验证令牌有效期；临近过期或长期会话活跃满一小时时自动刷新缓存
+     *
      * @param loginUser 登录信息
-     * @return 令牌
      */
     public void verifyToken(LoginUser loginUser)
     {
         long expireTime = loginUser.getExpireTime();
         long currentTime = System.currentTimeMillis();
-        if (expireTime - currentTime <= MILLIS_MINUTE_TWENTY)
+        int effectiveExpireTime = resolveExpireTime(loginUser);
+        boolean longSession = effectiveExpireTime == blogExpireTime;
+        long loginTime = loginUser.getLoginTime() == null ? 0L : loginUser.getLoginTime();
+        boolean periodicRefresh = longSession && currentTime - loginTime >= MILLIS_HOUR;
+        if (expireTime - currentTime <= MILLIS_MINUTE_TWENTY || periodicRefresh)
         {
             refreshToken(loginUser);
         }
@@ -147,11 +157,34 @@ public class TokenService
      */
     public void refreshToken(LoginUser loginUser)
     {
+        int effectiveExpireTime = resolveExpireTime(loginUser);
         loginUser.setLoginTime(System.currentTimeMillis());
-        loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_MINUTE);
+        loginUser.setExpireTime(loginUser.getLoginTime() + effectiveExpireTime * MILLIS_MINUTE);
         // 根据uuid将loginUser缓存
         String userKey = getTokenKey(loginUser.getToken());
-        redisCache.setCacheObject(userKey, loginUser, expireTime, TimeUnit.MINUTES);
+        redisCache.setCacheObject(userKey, loginUser, effectiveExpireTime, TimeUnit.MINUTES);
+    }
+
+    /**
+     * 博客前台用户（含普通、作者、编辑角色）采用可滑动续期的长期会话，
+     * 超级管理员保持较短有效期。
+     */
+    private int resolveExpireTime(LoginUser loginUser)
+    {
+        if (loginUser != null && loginUser.getUser() != null
+                && loginUser.getUser().getRoles() != null
+                && !loginUser.getUser().getRoles().isEmpty())
+        {
+            for (SysRole role : loginUser.getUser().getRoles())
+            {
+                if ("admin".equals(role.getRoleKey()))
+                {
+                    return expireTime;
+                }
+            }
+            return blogExpireTime;
+        }
+        return expireTime;
     }
 
     /**

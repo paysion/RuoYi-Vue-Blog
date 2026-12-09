@@ -48,9 +48,11 @@ const user = {
       const password = userInfo.password
       const code = userInfo.code
       const uuid = userInfo.uuid
+      const path = window.location.pathname
+      const isBlogLogin = path === '/blog' || path.indexOf('/blog/') === 0
       return new Promise((resolve, reject) => {
-        login(username, password, code, uuid).then(res => {
-          setToken(res.token)
+        login(username, password, code, uuid, userInfo.rememberMe).then(res => {
+          setToken(res.token, userInfo.rememberMe, isBlogLogin)
           commit('SET_TOKEN', res.token)
           store.dispatch('lock/unlockScreen')
           resolve()
@@ -97,15 +99,14 @@ const user = {
 
     // 退出系统
     LogOut({ commit, state }) {
-      return new Promise((resolve, reject) => {
-        logout(state.token).then(() => {
+      return new Promise(resolve => {
+        // 会话已经失效时后端也会拒绝退出请求，但本地状态必须始终清理
+        logout(state.token).catch(() => {}).then(() => {
           commit('SET_TOKEN', '')
           commit('SET_ROLES', [])
           commit('SET_PERMISSIONS', [])
           removeToken()
           resolve()
-        }).catch(error => {
-          reject(error)
         })
       })
     },

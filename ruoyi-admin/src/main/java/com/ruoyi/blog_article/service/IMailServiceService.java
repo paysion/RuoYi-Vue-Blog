@@ -14,6 +14,17 @@ public interface IMailServiceService {
      * 发送注册验证码
      */
     void sendVerificationCode(String to, String username);
+
+    /**
+     * 发送找回密码验证码
+     */
+    void sendPasswordResetCode(String to, String username);
+
+    /**
+     * 校验并消费找回密码验证码
+     */
+    boolean verifyPasswordResetCode(String email, String code);
+
     /**
      * 发送违规封禁提示
      */

@@ -9,15 +9,22 @@
     @closed="onClosed"
   >
     <p class="dialog-sub">登录后可评论、收藏与写作</p>
-    <BlogLoginForm ref="form" @success="onSuccess" />
+    <BlogLoginForm ref="form" @success="onSuccess" @forgot="openForgotPassword" />
     <span slot="footer" class="dialog-footer">
       <el-button @click="visible = false">取 消</el-button>
     </span>
+
+    <BlogPasswordDialog
+      :visible.sync="passwordVisible"
+      mode="forgot"
+      @success="onPasswordReset"
+    />
   </el-dialog>
 </template>
 
 <script>
 import BlogLoginForm from './BlogLoginForm'
+import BlogPasswordDialog from './BlogPasswordDialog'
 
 /**
  * 博客前台登录弹窗
@@ -27,7 +34,13 @@ import BlogLoginForm from './BlogLoginForm'
  */
 export default {
   name: 'BlogLoginDialog',
-  components: { BlogLoginForm },
+  components: { BlogLoginForm, BlogPasswordDialog },
+  data() {
+    return {
+      passwordVisible: false,
+      switchingToForgot: false
+    }
+  },
   computed: {
     visible: {
       get() {
@@ -67,12 +80,34 @@ export default {
       if (target) this.$router.replace(target).catch(() => {})
     },
 
+    openForgotPassword() {
+      this.switchingToForgot = true
+      this.visible = false
+    },
+
+    onPasswordReset() {
+      this.passwordVisible = false
+      this.$nextTick(() => {
+        // 重置成功后重新显示登录框，保留来源页面的跳转/关闭策略
+        this.$store.dispatch('blogLogin/open', {
+          redirect: this.redirect,
+          fallbackOnClose: this.fallbackOnClose
+        })
+      })
+    },
+
     /**
      * 弹窗关闭动画结束后
      * 未登录就关掉时：需登录的整页回首页（调用方通过 fallbackOnClose 指定），其余页面原地不动。
      * 导航栏无需额外处理——登录态变化由布局里的 watch: loggedIn 自动同步。
      */
     onClosed() {
+      if (this.switchingToForgot) {
+        this.switchingToForgot = false
+        this.passwordVisible = true
+        this.$store.dispatch('blogLogin/close')
+        return
+      }
       if (!this.loggedIn && this.fallbackOnClose) {
         this.$router.replace(this.fallbackOnClose).catch(() => {})
       }

@@ -32,6 +32,11 @@
       </div>
     </el-form-item>
 
+    <div class="form-assist">
+      <el-checkbox v-model="loginForm.rememberMe">记住密码</el-checkbox>
+      <button type="button" class="forgot-link" @click="$emit('forgot')">忘记密码？</button>
+    </div>
+
     <el-button class="submit-btn" :loading="loading" @click.native.prevent="handleLogin">
       <span v-if="!loading">登 录</span>
       <span v-else>登 录 中...</span>
@@ -60,7 +65,8 @@ export default {
         username: '',
         password: '',
         code: '',
-        uuid: ''
+        uuid: '',
+        rememberMe: true
       },
       loginRules: {
         username: [{ required: true, trigger: 'blur', message: '请输入账号' }],
@@ -140,23 +146,60 @@ export default {
     }
   }
 
+  .form-assist {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -2px 0 16px;
+  }
+
+  .forgot-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $blog-text-soft;
+    font-size: 13px;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: color 0.2s;
+
+    &:hover,
+    &:focus-visible {
+      color: $blog-accent-blue;
+    }
+  }
+
   .submit-btn {
     width: 100%;
     height: 42px;
     margin-top: 4px;
     border: none;
     font-size: 15px;
+    font-weight: 600;
     letter-spacing: 4px;
-    color: #fff;
+    color: #fff !important;
     font-family: $blog-font-wenkai;
     border-radius: $blog-radius-sm;
     background: linear-gradient(135deg, $blog-accent-blue 0%, $blog-accent-lavender 100%);
     transition: $blog-transition;
+
+    span {
+      color: inherit;
+    }
+
     &:hover,
-    &:focus {
-      color: #fff;
-      opacity: 0.9;
-      box-shadow: 0 8px 24px rgba($blog-accent-blue, 0.32);
+    &:focus,
+    &:active {
+      color: #fff !important;
+      opacity: 1;
+      filter: brightness(1.12) saturate(1.08);
+      box-shadow: 0 10px 28px rgba($blog-accent-blue, 0.42);
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0);
     }
   }
 }
