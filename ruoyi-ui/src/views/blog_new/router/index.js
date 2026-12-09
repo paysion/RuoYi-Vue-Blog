@@ -175,6 +175,13 @@ const blogNewRouter = [
             component: () => import('@/views/blog_new/views/workbench/PaperPanel.vue'),
             meta: { title: '套卷模拟', roles: ['common'], bleed: true }
           },
+          {
+            path: 'xingce/cards',
+            name: 'GongkaoWorkbenchXingceCards',
+            hidden: true,
+            component: () => import('@/views/blog_new/views/workbench/XingceCardsPanel.vue'),
+            meta: { title: '行测素材卡', roles: ['common'] }
+          },
           // ---- 申论 ----
           {
             path: 'shenlun/read',

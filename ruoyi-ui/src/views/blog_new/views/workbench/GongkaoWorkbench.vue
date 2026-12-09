@@ -83,6 +83,7 @@ export default {
         { key: 'practice', route: 'GongkaoWorkbenchPractice', name: '刷题', icon: '✏️' },
         { key: 'feynman', route: 'GongkaoWorkbenchFeynman', name: '讲台', icon: '🎯', star: true },
         { key: 'paper', route: 'GongkaoWorkbenchPaper', name: '套卷模拟', icon: '📄' },
+        { key: 'xingce-cards', route: 'GongkaoWorkbenchXingceCards', name: '素材卡', icon: '🧩' },
         { key: 'g-shenlun', group: true, name: '申论' },
         { key: 'read', route: 'GongkaoWorkbenchRead', name: '真题精读', icon: '📚' },
         { key: 'write', route: 'GongkaoWorkbenchWrite', name: '写作与复盘', icon: '🖊️', star: true },

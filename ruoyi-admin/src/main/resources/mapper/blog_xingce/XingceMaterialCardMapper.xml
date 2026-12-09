@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog_xingce.mapper.XingceMaterialCardMapper">
+
+    <resultMap type="XingceMaterialCard" id="XingceMaterialCardResult">
+        <result property="id"             column="id"               />
+        <result property="title"          column="title"            />
+        <result property="summary"        column="summary"          />
+        <result property="cardType"       column="card_type"        />
+        <result property="content"        column="content"          />
+        <result property="contentJson"    column="content_json"     />
+        <result property="moduleId"       column="module_id"        />
+        <result property="moduleName"     column="module_name"      />
+        <result property="tags"           column="tags"             />
+        <result property="source"         column="source"           />
+        <result property="userId"         column="user_id"          />
+        <result property="reviewCount"    column="review_count"     />
+        <result property="lastReviewTime" column="last_review_time" />
+        <result property="createTime"     column="create_time"      />
+        <result property="updateTime"     column="update_time"      />
+    </resultMap>
+
+    <sql id="selectXingceMaterialCardVo">
+        select c.id, c.title, c.summary, c.card_type, c.content, c.content_json,
+               c.module_id, m.name as module_name, c.tags, c.source, c.user_id,
+               c.review_count, c.last_review_time, c.create_time, c.update_time
+        from blog_xingce_material_card c
+        left join blog_xingce_module m on m.id = c.module_id
+    </sql>
+
+    <select id="selectXingceMaterialCardList" parameterType="XingceMaterialCard"
+            resultMap="XingceMaterialCardResult">
+        <include refid="selectXingceMaterialCardVo"/>
+        <where>
+            and c.user_id = #{userId}
+            <if test="moduleId != null">and c.module_id = #{moduleId}</if>
+            <if test="cardType != null and cardType != ''">and c.card_type = #{cardType}</if>
+            <if test="title != null and title != ''">and c.title like concat('%', #{title}, '%')</if>
+            <if test="summary != null and summary != ''">and c.summary like concat('%', #{summary}, '%')</if>
+            <if test="content != null and content != ''">and c.content like concat('%', #{content}, '%')</if>
+            <if test="contentJson != null and contentJson != ''">and c.content_json like concat('%', #{contentJson}, '%')</if>
+            <if test="tags != null and tags != ''">and c.tags like concat('%', #{tags}, '%')</if>
+            <if test="source != null and source != ''">and c.source like concat('%', #{source}, '%')</if>
+        </where>
+        order by c.update_time desc, c.id desc
+    </select>
+
+    <select id="selectXingceMaterialCardById" parameterType="Long" resultMap="XingceMaterialCardResult">
+        <include refid="selectXingceMaterialCardVo"/>
+        where c.id = #{id}
+    </select>
+
+    <insert id="insertXingceMaterialCard" parameterType="XingceMaterialCard"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into blog_xingce_material_card
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">title,</if>
+            <if test="summary != null">summary,</if>
+            <if test="cardType != null and cardType != ''">card_type,</if>
+            <if test="content != null">content,</if>
+            <if test="contentJson != null">content_json,</if>
+            <if test="moduleId != null">module_id,</if>
+            <if test="tags != null">tags,</if>
+            <if test="source != null">source,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="reviewCount != null">review_count,</if>
+            <if test="lastReviewTime != null">last_review_time,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null and title != ''">#{title},</if>
+            <if test="summary != null">#{summary},</if>
+            <if test="cardType != null and cardType != ''">#{cardType},</if>
+            <if test="content != null">#{content},</if>
+            <if test="contentJson != null">#{contentJson},</if>
+            <if test="moduleId != null">#{moduleId},</if>
+            <if test="tags != null">#{tags},</if>
+            <if test="source != null">#{source},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="reviewCount != null">#{reviewCount},</if>
+            <if test="lastReviewTime != null">#{lastReviewTime},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <!-- user_id 不参与更新，归属只在创建时确定 -->
+    <update id="updateXingceMaterialCard" parameterType="XingceMaterialCard">
+        update blog_xingce_material_card
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="summary != null">summary = #{summary},</if>
+            <if test="cardType != null and cardType != ''">card_type = #{cardType},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="contentJson != null">content_json = #{contentJson},</if>
+            module_id = #{moduleId},
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="source != null">source = #{source},</if>
+            <if test="reviewCount != null">review_count = #{reviewCount},</if>
+            <if test="lastReviewTime != null">last_review_time = #{lastReviewTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <update id="reviewXingceMaterialCard">
+        update blog_xingce_material_card
+        set review_count = review_count + 1,
+            last_review_time = #{reviewTime},
+            update_time = #{reviewTime}
+        where id = #{id}
+          and user_id = #{userId}
+    </update>
+
+    <delete id="deleteXingceMaterialCardByIds" parameterType="String">
+        delete from blog_xingce_material_card where id in
+        <foreach item="id" collection="ids" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>
