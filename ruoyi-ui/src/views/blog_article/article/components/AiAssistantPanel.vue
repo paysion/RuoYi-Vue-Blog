@@ -796,6 +796,31 @@ export default {
       display: block;
       overflow-x: auto;
     }
+
+    // KaTeX 块公式默认不换行，窄侧栏中需要限制宽度并提供局部横向滚动
+    ::v-deep .math-block,
+    ::v-deep .katex-display {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-inline: contain;
+      scrollbar-width: thin;
+    }
+
+    ::v-deep .math-block {
+      margin: 8px 0;
+    }
+
+    ::v-deep .katex-display {
+      margin: 0;
+      padding: 2px 0 4px;
+    }
+
+    ::v-deep .katex-display > .katex {
+      font-size: 0.94em;
+    }
   }
 }
 
