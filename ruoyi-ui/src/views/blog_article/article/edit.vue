@@ -93,6 +93,7 @@
             v-if="editorReady"
             ref="editor"
             v-model="form.content"
+            :title="form.title"
             height="100%"
             @save="handleEditorSave"
           />

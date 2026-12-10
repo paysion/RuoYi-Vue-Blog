@@ -364,9 +364,11 @@ public class BlogArticleController extends BaseController {
 
     @PostMapping("/upload")
     @PreAuthorize("@ss.hasAnyPermi('blog_article:article:add,blog_article:article:edit')")
-    public AjaxResult uploadImage(@RequestParam("file") MultipartFile file) {
+    public AjaxResult uploadImage(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "title", required = false) String title) {
         try {
-            String relativePath = blogArticleService.uploadImage(file);
+            String relativePath = blogArticleService.uploadImage(file, title);
             return AjaxResult.success("上传成功", relativePath);
         } catch (Exception e) {
             return AjaxResult.error("上传失败：" + e.getMessage());

@@ -88,7 +88,7 @@ public interface IBlogArticleService {
     BlogArticleInteractionDTO toggleLike(Long articleId, Long userId);
     BlogArticleInteractionDTO toggleFavorite(Long articleId, Long userId);
     BlogHomeFeedDTO getHomeFeed(int latestLimit, int popularLimit);
-    String uploadImage(MultipartFile file);
+    String uploadImage(MultipartFile file, String title);
 
     /**
      * 批量迁移文章

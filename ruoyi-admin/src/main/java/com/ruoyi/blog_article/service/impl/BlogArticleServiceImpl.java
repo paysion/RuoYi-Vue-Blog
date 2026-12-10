@@ -324,9 +324,9 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     }
 
     @Override
-    public String uploadImage(MultipartFile file) {
+    public String uploadImage(MultipartFile file, String title) {
         try {
-            return articleImageStorageService.store(file).url();
+            return articleImageStorageService.store(file, title).url();
         } catch (Exception e) {
             throw new RuntimeException("图片上传失败：" + e.getMessage(), e);
         }

@@ -136,6 +136,7 @@ export default {
   },
   props: {
     value: { type: String, default: '' },
+    title: { type: String, default: '' },
     minHeight: { type: Number, default: 560 },
     // 传 100% 时铺满父容器；不传则使用 minHeight
     height: { type: String, default: '' },
@@ -327,6 +328,7 @@ export default {
         }
         const formData = new FormData()
         formData.append('file', uploadFile)
+        formData.append('title', this.title || '')
         const res = await uploadArticleImage(formData)
         if (res.code !== 200 || !res.data) {
           throw new Error(res.msg || '图片上传失败')
