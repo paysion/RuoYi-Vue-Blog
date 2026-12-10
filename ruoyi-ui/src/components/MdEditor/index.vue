@@ -292,17 +292,23 @@ export default {
       event.stopPropagation()
       this.openFormulaPanel()
     },
-    handleFormulaInsert({ latex, displayMode }) {
+    handleFormulaInsert({ latex, displayMode, aligned = false }) {
       const editor = this.$refs.editor
-      if (!editor || !latex) return
+      if (!editor) return
 
-      const text = displayMode === 'block'
-        ? `$$\n${latex}\n$$`
-        : `$${latex}$`
+      const content = latex || ' '
+      let text
+      if (aligned) {
+        text = `$$\n\\begin{aligned}\n${content}\n\\end{aligned}\n$$`
+      } else if (displayMode === 'block') {
+        text = `$$\n${content}\n$$`
+      } else {
+        text = `$${content}$`
+      }
 
       editor.insert(() => ({
         text,
-        selected: latex
+        selected: content
       }))
       this.formulaPanelVisible = false
       if (this.$refs.formulaPanel) {

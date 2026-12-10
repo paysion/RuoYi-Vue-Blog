@@ -132,6 +132,14 @@
       >
         插入独立公式
       </el-button>
+      <el-button
+        type="primary"
+        size="small"
+        :disabled="!canInsert"
+        @click="$emit('insert', { latex: normalizedFormula, displayMode: 'block', aligned: true })"
+      >
+        插入块级公式
+      </el-button>
     </span>
   </el-dialog>
 </template>
@@ -148,6 +156,11 @@ const SYMBOLS = [
   { label: '≈', token: '\\approx ' },
   { label: '≤', token: '\\le ' },
   { label: '≥', token: '\\ge ' },
+  { label: '⇒', token: '\\Rightarrow ' },
+  { label: '⟹', token: '\\Longrightarrow ' },
+  { label: '⇔', token: '\\Leftrightarrow ' },
+  { label: '␣', token: '\\quad ' },
+  { label: '␣␣', token: '\\qquad ' },
   { label: '%', token: '\\%' },
   { label: '‰', token: '\\text{‰}' },
   { label: '( )', token: '\\left(\\right)' },
@@ -248,7 +261,7 @@ export default {
       return this.previewResult.error
     },
     canInsert() {
-      return Boolean(this.normalizedFormula && !this.previewError)
+      return !this.previewError
     }
   },
   methods: {
@@ -602,6 +615,7 @@ export default {
 
 .formula-panel__footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
 
