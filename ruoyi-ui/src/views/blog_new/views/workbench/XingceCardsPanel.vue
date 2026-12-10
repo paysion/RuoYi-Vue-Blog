@@ -2276,6 +2276,14 @@ export default {
     overflow-x: auto;
     overflow-y: hidden;
   }
+
+  .katex {
+    font-size: 1.08em;
+  }
+
+  .katex .cjk_fallback {
+    font-size: 0.82em;
+  }
 }
 
 @media (max-width: 1100px) {

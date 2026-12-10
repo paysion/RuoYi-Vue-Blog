@@ -1056,7 +1056,8 @@ export default {
   ::v-deep pre { background: #f6f8f7; border: 1px solid rgba(74, 124, 116, 0.13); border-radius: 10px; padding: 16px 20px; }
   ::v-deep code { font-family: $blog-font-mono; }
   ::v-deep pre code { color: #2f3a36; background: transparent; font-size: 15px; line-height: 1.7; }
-  ::v-deep .katex .cjk_fallback { font-family: $blog-font-wenkai; font-style: normal; }
+  ::v-deep .katex { font-size: 1.08em; }
+  ::v-deep .katex .cjk_fallback { font-family: $blog-font-wenkai; font-style: normal; font-size: 0.82em; }
   ::v-deep .katex-display {
     max-width: 100%;
     overflow-x: auto;

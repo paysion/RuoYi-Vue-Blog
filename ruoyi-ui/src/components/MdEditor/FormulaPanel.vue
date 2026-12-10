@@ -583,6 +583,14 @@ export default {
   color: $gk-text-main;
   font-size: 18px;
   overflow-x: auto;
+
+  .katex {
+    font-size: 1.08em;
+  }
+
+  .katex .cjk_fallback {
+    font-size: 0.82em;
+  }
 }
 
 .formula-panel__preview-empty {

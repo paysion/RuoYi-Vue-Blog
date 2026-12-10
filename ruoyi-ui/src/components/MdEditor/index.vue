@@ -488,9 +488,14 @@ export default {
   background: rgba(74, 124, 116, 0.08);
 }
 
+.md-editor-shell ::v-deep .github-markdown-body .katex {
+  font-size: 1.08em;
+}
+
 .md-editor-shell ::v-deep .github-markdown-body .katex .cjk_fallback {
   font-family: $blog-font-wenkai;
   font-style: normal;
+  font-size: 0.82em;
 }
 
 .md-editor-shell ::v-deep .github-markdown-body div[class*="v-md-pre-wrapper-"] {
