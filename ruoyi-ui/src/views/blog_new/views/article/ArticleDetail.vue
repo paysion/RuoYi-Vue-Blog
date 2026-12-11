@@ -1062,7 +1062,7 @@ export default {
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
-    padding-bottom: 4px;
+    padding: 8px 0 12px;
   }
   ::v-deep blockquote {
     margin: 14px 0 16px;
