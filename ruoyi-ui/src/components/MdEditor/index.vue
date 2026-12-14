@@ -72,6 +72,7 @@ const calloutContainerPlugin = {
   install(VMdEditor) {
     VMdEditor.extendMarkdown(mdParser => {
       if (!mdParser) return
+      mdParser.options.breaks = true
       CALLOUT_TYPES.forEach(type => {
         markdownItContainer(mdParser, {
           type,
@@ -492,6 +493,10 @@ export default {
 
 .md-editor-shell ::v-deep .github-markdown-body .katex {
   font-size: 1.08em;
+}
+
+.md-editor-shell ::v-deep .github-markdown-body .katex .mord:not(:has(*)):not(.mathnormal):not(.cjk_fallback):not(.text) {
+  font-size: 0.82em;
 }
 
 .md-editor-shell ::v-deep .github-markdown-body .katex .cjk_fallback {

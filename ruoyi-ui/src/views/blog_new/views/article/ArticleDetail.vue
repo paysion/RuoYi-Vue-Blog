@@ -1057,7 +1057,12 @@ export default {
   ::v-deep code { font-family: $blog-font-mono; }
   ::v-deep pre code { color: #2f3a36; background: transparent; font-size: 15px; line-height: 1.7; }
   ::v-deep .katex { font-size: 1.08em; }
+  ::v-deep .katex .mord:not(:has(*)):not(.mathnormal):not(.cjk_fallback):not(.text) { font-size: 0.82em; }
   ::v-deep .katex .cjk_fallback { font-family: $blog-font-wenkai; font-style: normal; font-size: 0.82em; }
+  ::v-deep .markdown-callout { padding: 12px; }
+  ::v-deep .markdown-callout__header { margin-bottom: 6px; }
+  ::v-deep .markdown-callout--answer > .markdown-callout__summary { padding: 3px 12px; }
+  ::v-deep .markdown-callout--answer > .markdown-callout__body { padding: 0 12px 12px; }
   ::v-deep .katex-display {
     max-width: 100%;
     overflow-x: auto;

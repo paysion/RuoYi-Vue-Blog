@@ -147,8 +147,11 @@ const highlightExtension = {
   }
 }
 
-// 注册扩展（全局生效）
-marked.use({ extensions: [calloutExtension, mathBlockExtension, mathInlineExtension, highlightExtension] })
+// 注册扩展（全局生效）；保留单个换行，避免提示卡片里的题目和选项挤在一起
+marked.use({
+  breaks: true,
+  extensions: [calloutExtension, mathBlockExtension, mathInlineExtension, highlightExtension]
+})
 
 const purifyConfig = {
   USE_PROFILES: { html: true, mathMl: true },
