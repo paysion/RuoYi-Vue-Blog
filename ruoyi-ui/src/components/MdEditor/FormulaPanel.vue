@@ -151,6 +151,7 @@ const SYMBOLS = [
   { label: '+', token: '+' },
   { label: '−', token: '-' },
   { label: '×', token: '\\times ' },
+  { label: '·', token: '\\cdot ' },
   { label: '÷', token: '\\div ' },
   { label: '=', token: '=' },
   { label: '≈', token: '\\approx ' },
