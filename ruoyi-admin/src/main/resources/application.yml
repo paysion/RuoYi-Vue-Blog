@@ -13,11 +13,10 @@ ruoyi:
   version: 3.9.2
   copyrightYear: 2026
   # 【填写】文件上传路径
-  # Windows示例: D:/ruoyi/uploadPath
-  # Linux示例: /home/ruoyi/uploadPath
-  profile: D:/ruoyi/uploadPath
+  # 可通过 RUOYI_PROFILE 覆盖，默认值便于本地直接启动
+  profile: "${RUOYI_PROFILE:D:/ruoyi/uploadPath}"
   # 【填写】你的服务器域名或IP
-  domain: http://localhost:8086
+  domain: "${RUOYI_DOMAIN:http://localhost:8086}"
   # 文章图片存储方式，当前使用本地存储；后续接 OSS 时切换实现
   article-image:
     storage-type: local
@@ -27,7 +26,7 @@ ruoyi:
 
 # ==================== 服务器配置 ====================
 server:
-  port: 8086
+  port: ${SERVER_PORT:8086}
   servlet:
     context-path: /
   tomcat:
@@ -96,11 +95,11 @@ spring:
       master:
         # 【填写】数据库连接地址
         # 格式: jdbc:mysql://IP:端口/数据库名
-        url: jdbc:mysql://localhost:3306/ruoyi?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+        url: "${DB_URL:jdbc:mysql://localhost:3306/ruoyi?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai}"
         # 【填写】数据库用户名
-        username: root
+        username: "${DB_USERNAME:root}"
         # 【填写】数据库密码
-        password: 123456
+        password: "${DB_PASSWORD:123456}"
       slave:
         enabled: false
         url:

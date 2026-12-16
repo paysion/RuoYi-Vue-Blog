@@ -13,11 +13,12 @@ param(
 #   release.cmd -BuildOnly      只构建和打包，不连接服务器
 #   release.cmd -SkipBuild      跳过构建，使用现有 target/dist
 $ErrorActionPreference = "Stop"
+$deployRoot = Split-Path -Parent $PSScriptRoot
 if (-not $EnvFile) {
-    $EnvFile = Join-Path $PSScriptRoot "release.env"
+    $EnvFile = Join-Path $deployRoot "config\release.env"
 }
 
-$repoRoot = Split-Path -Parent $PSScriptRoot
+$repoRoot = Split-Path -Parent $deployRoot
 $artifactRoot = Join-Path $repoRoot "artifacts"
 $remoteScript = Join-Path $PSScriptRoot "remote-deploy.sh"
 
@@ -37,10 +38,18 @@ function Invoke-External {
     }
 }
 
-# 查找 JDK 17。优先使用 JAVA_HOME 和 PATH，
-# 找不到时再检查本项目约定的本地 JDK 目录。
-function Find-Jdk17 {
+# 查找符合项目要求的 JDK。
+# 优先级：release.env 的 JAVA_HOME、系统 JAVA_HOME、PATH。
+function Find-Jdk {
+    param(
+        [string]$ConfiguredJavaHome,
+        [string]$RequiredMajorVersion
+    )
+
     $candidates = New-Object System.Collections.Generic.List[string]
+    if ($ConfiguredJavaHome) {
+        $candidates.Add($ConfiguredJavaHome)
+    }
     if ($env:JAVA_HOME) {
         $candidates.Add($env:JAVA_HOME)
     }
@@ -50,12 +59,12 @@ function Find-Jdk17 {
         $candidates.Add((Split-Path -Parent (Split-Path -Parent $javaCommand.Source)))
     }
 
-    $candidates.Add("D:\Environment\jdk-17")
-    $candidates.Add("D:\Environment\jdk-17.0.21+9")
-
     foreach ($candidate in ($candidates | Select-Object -Unique)) {
         $javaExe = Join-Path $candidate "bin\java.exe"
         if (-not (Test-Path -LiteralPath $javaExe)) {
+            if ($ConfiguredJavaHome -and $candidate -eq $ConfiguredJavaHome) {
+                throw "JAVA_HOME 指向的 JDK 不存在：$ConfiguredJavaHome"
+            }
             continue
         }
 
@@ -67,12 +76,13 @@ function Find-Jdk17 {
         finally {
             $ErrorActionPreference = $previousErrorPreference
         }
-        if ($versionText -match 'version "17\.') {
+        $escapedMajorVersion = [Regex]::Escape($RequiredMajorVersion)
+        if ($versionText -match "version `"$escapedMajorVersion\.") {
             return (Resolve-Path -LiteralPath $candidate).Path
         }
     }
 
-    throw "没有找到 JDK 17。请把 JAVA_HOME 设置为 JDK 17 的安装目录。"
+    throw "没有找到 JDK $RequiredMajorVersion。请在 release.env 或系统环境变量中配置 JAVA_HOME。"
 }
 
 # 检查脚本依赖的命令是否存在。
@@ -101,10 +111,14 @@ function Get-Sha256 {
 
 # 编译后端、安装前端依赖并生成生产环境前端文件。
 function Build-Release {
-    Assert-Command "mvn.cmd"
-    Assert-Command "npm.cmd"
+    param([hashtable]$Config)
 
-    $jdkHome = Find-Jdk17
+    Assert-Command ([string]$Config.MavenCommand)
+    Assert-Command ([string]$Config.NpmCommand)
+
+    $jdkHome = Find-Jdk `
+        -ConfiguredJavaHome ([string]$Config.JavaHome) `
+        -RequiredMajorVersion ([string]$Config.JavaMajorVersion)
     $env:JAVA_HOME = $jdkHome
     Write-Host "使用的 JAVA_HOME：$jdkHome"
 
@@ -116,7 +130,7 @@ function Build-Release {
     Write-Host "开始构建后端..."
     Push-Location $repoRoot
     try {
-        Invoke-External "mvn.cmd" $mavenArgs
+        Invoke-External ([string]$Config.MavenCommand) $mavenArgs
     }
     finally {
         Pop-Location
@@ -125,9 +139,9 @@ function Build-Release {
     Write-Host "开始安装前端依赖..."
     Push-Location (Join-Path $repoRoot "ruoyi-ui")
     try {
-        Invoke-External "npm.cmd" @("ci")
+        Invoke-External ([string]$Config.NpmCommand) @("ci")
         Write-Host "开始构建前端..."
-        Invoke-External "npm.cmd" @("run", "build:prod")
+        Invoke-External ([string]$Config.NpmCommand) @("run", "build:prod")
     }
     finally {
         Pop-Location
@@ -137,6 +151,8 @@ function Build-Release {
 # 把 JAR 和前端 dist 组装成发布压缩包。
 # 发布包只包含程序文件，不包含数据库密码、服务器配置和上传文件。
 function New-ReleasePackage {
+    param([hashtable]$Config)
+
     $jarPath = Join-Path $repoRoot "ruoyi-admin\target\ruoyi-admin.jar"
     $frontendPath = Join-Path $repoRoot "ruoyi-ui\dist"
 
@@ -190,10 +206,10 @@ function New-ReleasePackage {
         ) -join [Environment]::NewLine
         Set-Content -LiteralPath (Join-Path $stageDir "VERSION") -Value $versionText -Encoding ASCII
 
-        Assert-Command "tar.exe"
+        Assert-Command ([string]$Config.TarCommand)
         Push-Location $stageDir
         try {
-            Invoke-External "tar.exe" @("-czf", $temporaryArchive, ".")
+            Invoke-External ([string]$Config.TarCommand) @("-czf", $temporaryArchive, ".")
         }
         finally {
             Pop-Location
@@ -283,33 +299,45 @@ function Get-EnvValue {
 
 # 把 release.env 转换成脚本内部使用的配置对象，并检查必填项和数字格式。
 function Get-DeployConfig {
+    param([switch]$RequireSsh)
+
     $values = Read-EnvFile -Path $EnvFile
     $config = @{
         SshHost = Get-EnvValue $values "SSH_HOST"
-        SshUser = Get-EnvValue $values "SSH_USER" "root"
+        SshUser = Get-EnvValue $values "SSH_USER" "ubuntu"
         SshPort = Get-EnvValue $values "SSH_PORT" "22"
         SshKeyPath = Get-EnvValue $values "SSH_KEY_PATH"
         RemoteAppDir = Get-EnvValue $values "REMOTE_APP_DIR" "/opt/ruoyi-blog"
         ServiceName = Get-EnvValue $values "SERVICE_NAME" "ruoyi-blog"
-        ServiceUser = Get-EnvValue $values "SERVICE_USER" "ruoyi"
-        ServiceGroup = Get-EnvValue $values "SERVICE_GROUP" "ruoyi"
-        HealthCheckUrl = Get-EnvValue $values "HEALTH_CHECK_URL" "http://127.0.0.1:8081/prod-api/captchaImage"
+        ServiceUser = Get-EnvValue $values "SERVICE_USER" "ubuntu"
+        ServiceGroup = Get-EnvValue $values "SERVICE_GROUP" "ubuntu"
+        HealthCheckUrl = Get-EnvValue $values "HEALTH_CHECK_URL" "http://127.0.0.1:8086/captchaImage"
+        HealthExpectedCode = Get-EnvValue $values "HEALTH_EXPECTED_CODE" "200"
         HealthRetries = Get-EnvValue $values "HEALTH_RETRIES" "45"
         HealthIntervalSeconds = Get-EnvValue $values "HEALTH_INTERVAL_SECONDS" "2"
         KeepBackups = Get-EnvValue $values "KEEP_BACKUPS" "5"
+        JavaHome = Get-EnvValue $values "JAVA_HOME"
+        JavaMajorVersion = Get-EnvValue $values "JAVA_MAJOR_VERSION" "17"
+        MavenCommand = Get-EnvValue $values "MAVEN_COMMAND" "mvn.cmd"
+        NpmCommand = Get-EnvValue $values "NPM_COMMAND" "npm.cmd"
+        TarCommand = Get-EnvValue $values "TAR_COMMAND" "tar.exe"
+        SshCommand = Get-EnvValue $values "SSH_COMMAND" "ssh.exe"
+        ScpCommand = Get-EnvValue $values "SCP_COMMAND" "scp.exe"
     }
 
-    $requiredValues = @{
-        SSH_HOST = "SshHost"
-        SSH_USER = "SshUser"
-    }
-    foreach ($requiredName in $requiredValues.Keys) {
-        if (-not $config[$requiredValues[$requiredName]]) {
-            throw "配置文件缺少必填项：$requiredName（$EnvFile）"
+    if ($RequireSsh) {
+        $requiredValues = @{
+            SSH_HOST = "SshHost"
+            SSH_USER = "SshUser"
+        }
+        foreach ($requiredName in $requiredValues.Keys) {
+            if (-not $config[$requiredValues[$requiredName]]) {
+                throw "配置文件缺少必填项：$requiredName（$EnvFile）"
+            }
         }
     }
 
-    foreach ($numberName in @("SshPort", "HealthRetries", "HealthIntervalSeconds", "KeepBackups")) {
+    foreach ($numberName in @("SshPort", "HealthExpectedCode", "HealthRetries", "HealthIntervalSeconds", "KeepBackups")) {
         $numberValue = 0
         if (-not [int]::TryParse([string]$config[$numberName], [ref]$numberValue)) {
             throw "配置项 $numberName 必须是数字（$EnvFile）"
@@ -341,8 +369,8 @@ function Deploy-Release {
         [hashtable]$Config
     )
 
-    Assert-Command "ssh.exe"
-    Assert-Command "scp.exe"
+    Assert-Command ([string]$Config.SshCommand)
+    Assert-Command ([string]$Config.ScpCommand)
 
     if (-not (Test-Path -LiteralPath $remoteScript)) {
         throw "没有找到远程部署脚本：$remoteScript"
@@ -373,8 +401,8 @@ function Deploy-Release {
     $sshArgs += @("-o", "ConnectTimeout=15")
 
     Write-Host "正在上传发布包：$($Package.ReleaseId)..."
-    Invoke-External "scp.exe" ($scpArgs + @($Package.ArchivePath, "${target}:${remoteArchive}"))
-    Invoke-External "scp.exe" ($scpArgs + @($remoteScript, "${target}:${remoteDeployScript}"))
+    Invoke-External ([string]$Config.ScpCommand) ($scpArgs + @($Package.ArchivePath, "${target}:${remoteArchive}"))
+    Invoke-External ([string]$Config.ScpCommand) ($scpArgs + @($remoteScript, "${target}:${remoteDeployScript}"))
 
     $remoteArgs = @(
         (ConvertTo-ShellLiteral $remoteDeployScript)
@@ -392,6 +420,8 @@ function Deploy-Release {
         (ConvertTo-ShellLiteral ([string]$Config.ServiceGroup))
         (ConvertTo-ShellLiteral "--health-url")
         (ConvertTo-ShellLiteral ([string]$Config.HealthCheckUrl))
+        (ConvertTo-ShellLiteral "--health-expected-code")
+        (ConvertTo-ShellLiteral ([string]$Config.HealthExpectedCode))
         (ConvertTo-ShellLiteral "--health-retries")
         (ConvertTo-ShellLiteral ([string]$Config.HealthRetries))
         (ConvertTo-ShellLiteral "--health-interval")
@@ -408,7 +438,7 @@ function Deploy-Release {
         '; fi'
 
     Write-Host "正在远程安装到：$target..."
-    Invoke-External "ssh.exe" ($sshArgs + @($target, $remoteCommand))
+    Invoke-External ([string]$Config.SshCommand) ($sshArgs + @($target, $remoteCommand))
 
     Write-Host ""
     Write-Host "发布成功。"
@@ -416,10 +446,7 @@ function Deploy-Release {
     Write-Host "发布包：$($Package.ArchivePath)"
 }
 
-$deployConfig = $null
-if ($CheckConfig -or (-not $BuildOnly)) {
-    $deployConfig = Get-DeployConfig
-}
+$deployConfig = Get-DeployConfig -RequireSsh:(-not $BuildOnly)
 
 if ($CheckConfig) {
     Write-Host "发布配置检查通过：$EnvFile"
@@ -428,10 +455,10 @@ if ($CheckConfig) {
 }
 
 if (-not $SkipBuild) {
-    Build-Release
+    Build-Release -Config $deployConfig
 }
 
-$package = New-ReleasePackage
+$package = New-ReleasePackage -Config $deployConfig
 Write-Host "发布包位置：$($package.ArchivePath)"
 
 if (-not $BuildOnly) {

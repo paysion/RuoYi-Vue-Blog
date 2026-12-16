@@ -6,9 +6,10 @@ set -Eeuo pipefail
 APP_DIR="/opt/ruoyi-blog"
 RELEASE_ID=""
 SERVICE_NAME="ruoyi-blog"
-SERVICE_USER="ruoyi"
-SERVICE_GROUP="ruoyi"
-HEALTH_URL="http://127.0.0.1:8081/prod-api/captchaImage"
+SERVICE_USER="ubuntu"
+SERVICE_GROUP="ubuntu"
+HEALTH_URL="http://127.0.0.1:8086/captchaImage"
+HEALTH_EXPECTED_CODE=200
 HEALTH_RETRIES=45
 HEALTH_INTERVAL_SECONDS=2
 KEEP_BACKUPS=5
@@ -22,9 +23,10 @@ usage() {
     --release-id 20261216-120000-a1b2c3d \
     [--app-dir /opt/ruoyi-blog] \
     [--service ruoyi-blog] \
-    [--service-user ruoyi] \
-    [--service-group ruoyi] \
-    [--health-url http://127.0.0.1:8081/prod-api/captchaImage] \
+    [--service-user ubuntu] \
+    [--service-group ubuntu] \
+    [--health-url http://127.0.0.1:8086/captchaImage] \
+    [--health-expected-code 200] \
     [--health-retries 45] \
     [--health-interval 2] \
     [--keep-backups 5]
@@ -67,6 +69,10 @@ while [[ $# -gt 0 ]]; do
             HEALTH_URL="${2:-}"
             shift 2
             ;;
+        --health-expected-code)
+            HEALTH_EXPECTED_CODE="${2:-}"
+            shift 2
+            ;;
         --health-retries)
             HEALTH_RETRIES="${2:-}"
             shift 2
@@ -100,6 +106,8 @@ done
     die "应用目录 APP_DIR 必须是绝对路径。"
 [[ "${HEALTH_RETRIES}" =~ ^[0-9]+$ ]] ||
     die "健康检查重试次数必须是数字。"
+[[ "${HEALTH_EXPECTED_CODE}" =~ ^[0-9]+$ ]] ||
+    die "健康检查期望状态码必须是数字。"
 [[ "${HEALTH_INTERVAL_SECONDS}" =~ ^[0-9]+$ ]] ||
     die "健康检查间隔必须是数字。"
 [[ "${KEEP_BACKUPS}" =~ ^[0-9]+$ ]] ||
@@ -210,6 +218,8 @@ install -o "${SERVICE_USER}" -g "${SERVICE_GROUP}" -m 0644 \
     "${APP_DIR}/app/ruoyi-admin.jar"
 
 mv "${stage_dir}/frontend" "${APP_DIR}/frontend"
+find "${APP_DIR}/frontend" -type d -exec chmod 755 {} +
+find "${APP_DIR}/frontend" -type f -exec chmod 644 {} +
 chown -R "${SERVICE_USER}:${SERVICE_GROUP}" \
     "${APP_DIR}/app" \
     "${APP_DIR}/frontend"
@@ -221,21 +231,24 @@ systemctl restart "${SERVICE_NAME}"
 health_ok=0
 echo "正在检查服务状态：${HEALTH_URL}"
 for (( attempt = 1; attempt <= HEALTH_RETRIES; attempt++ )); do
-    if systemctl is-active --quiet "${SERVICE_NAME}" &&
-        curl -fsS --max-time 5 "${HEALTH_URL}" >/dev/null 2>&1; then
-        health_ok=1
-        break
+    if systemctl is-active --quiet "${SERVICE_NAME}"; then
+        health_body="$(curl -fsS --max-time 5 "${HEALTH_URL}" 2>/dev/null || true)"
+        if [[ -n "${health_body}" ]] &&
+            [[ "${health_body}" =~ \"code\"[[:space:]]*:[[:space:]]*${HEALTH_EXPECTED_CODE}([^0-9]|$) ]]; then
+            health_ok=1
+            break
+        fi
     fi
     sleep "${HEALTH_INTERVAL_SECONDS}"
 done
 
 if [[ "${health_ok}" -ne 1 ]]; then
-    die "健康检查重试 ${HEALTH_RETRIES} 次后仍然失败。"
+    die "健康检查重试 ${HEALTH_RETRIES} 次后仍然失败。最后响应：${health_body:-<空>}"
     exit 1
 fi
 
 trap - ERR
-echo "版本 ${RELEASE_ID} 健康检查通过。"
+echo "版本 ${RELEASE_ID} 健康检查通过：${health_body}"
 
 # 只保留最近的若干份备份，避免服务器磁盘被旧版本占满。
 if [[ "${KEEP_BACKUPS}" -ge 0 ]]; then

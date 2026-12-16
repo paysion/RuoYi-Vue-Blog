@@ -1,10 +1,15 @@
+/.gitignore text eol=lf
+/.gitattributes text eol=lf
+
 # 远程 Bash 脚本必须保持 LF，避免 Windows 检出的 CRLF 导致 Linux 执行失败
-deploy/*.sh text eol=lf
+deploy/**/*.sh text eol=lf
 
 # Windows 脚本固定使用 CRLF
-deploy/*.cmd text eol=crlf
-deploy/*.ps1 text eol=crlf
+deploy/**/*.cmd text eol=crlf
+deploy/**/*.ps1 text eol=crlf
 
 # 配置模板和说明使用 LF
 deploy/*.md text eol=lf
-deploy/*.example text eol=lf
+deploy/**/*.md text eol=lf
+deploy/**/*.example text eol=lf
+deploy/**/*.env text eol=lf

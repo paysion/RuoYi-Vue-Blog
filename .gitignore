@@ -57,14 +57,20 @@ ruoyi-admin/src/main/resources/application-druid.yml
 # Superpowers 头脑风暴视觉伴侣草稿（本地原型，勿提交）
 .superpowers/
 
-# 腾讯云部署发布包（包含数据库导出和服务器配置，勿提交）
-release/
+# 腾讯云部署发布包（仅忽略项目根目录，避免影响 deploy/release）
+/release/
 
 # 本地自动生成的发布包
-artifacts/
+/artifacts/
 
 # 本地一键发布配置（包含服务器地址和本机路径，不提交）
-deploy/release.env
+deploy/config/release.env
+
+# 本地数据库迁移配置（包含数据库密码，不提交）
+deploy/config/database.env
+
+# 本地与远程上传目录配置（包含本机路径，不提交）
+deploy/config/uploads.env
 
 # 私钥只能保存在本机，不能进入代码仓库
 *.pem

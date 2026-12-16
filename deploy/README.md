@@ -1,136 +1,167 @@
-# 一键发布说明
+# 部署与运维
 
-这套脚本负责：
+部署文件按职责分开存放，日常只需要使用对应模块的入口脚本。
 
-1. 编译 Spring Boot 后端。
-2. 安装前端依赖并执行生产构建。
-3. 生成版本压缩包和 SHA256。
-4. 通过 SSH 上传到服务器。
-5. 备份服务器上的旧 JAR 和旧前端。
-6. 替换新版本并重启 systemd。
-7. 执行健康检查。
-8. 新版本不健康时自动恢复旧版本并重启。
-
-服务器上的 `config/`、`uploads/` 和数据库不会被覆盖。
-
-数据库迁移是一次性操作，不属于日常发布流程，具体步骤见
-[`DATABASE-MIGRATION.md`](DATABASE-MIGRATION.md)。
-
-## 目录约定
+## 目录结构
 
 ```text
-ruoyi-admin/target/         Maven 当前构建结果
-ruoyi-ui/dist/              Vue 当前构建结果
-artifacts/                  仅保存最新一次自动发布包
-release/                    手工部署资料和历史完整部署包
-deploy/                     一键发布脚本、配置模板与说明
+deploy/
+├── config/                         本地配置模板与私有配置
+│   ├── release.env.example         发布、SSH、服务健康检查配置
+│   ├── database.env.example        本地数据库迁移配置
+│   └── uploads.env.example         本地上传目录配置
+├── release/
+│   ├── release.cmd                 日常一键发布入口
+│   ├── release.ps1                 本地构建、打包和上传
+│   └── remote-deploy.sh            服务器安装、重启、检查和回滚
+├── database/
+│   ├── migrate-db.cmd              一次性数据库覆盖迁移入口
+│   ├── migrate-db.ps1              本地导出、上传和迁移控制
+│   ├── remote-migrate-db.sh        远程备份、导入、校验和恢复
+│   └── README.md                   数据库迁移专项说明
+├── uploads/
+│   ├── sync-uploads.cmd            上传文件同步入口
+│   ├── sync-uploads.ps1            本地打包、上传和同步控制
+│   └── remote-sync-uploads.sh      远程备份、解压和权限修正
+└── README.md
 ```
 
-自动化脚本不会修改或清理 `release/`。
+实际使用的三个 `.env` 文件位于 `deploy/config/`，已被 Git 忽略。GitHub
+只保存脚本和 `.example` 模板。
+
+## 常用命令
+
+### 日常发布
+
+完整构建并发布：
+
+```powershell
+deploy\release\release.cmd
+```
+
+只检查配置：
+
+```powershell
+deploy\release\release.cmd -CheckConfig
+```
+
+只构建并生成发布包，不连接服务器：
+
+```powershell
+deploy\release\release.cmd -BuildOnly
+```
+
+使用已有 JAR 和前端 `dist`，跳过构建：
+
+```powershell
+deploy\release\release.cmd -SkipBuild
+```
+
+发布包只保留最新一份，位置为：
+
+```text
+artifacts/ruoyi-blog-latest.tar.gz
+artifacts/ruoyi-blog-latest.tar.gz.sha256
+```
+
+服务器上的 `config/`、`uploads/` 和数据库不会被日常发布覆盖。
+
+### 上传文件同步
+
+先检查：
+
+```powershell
+deploy\uploads\sync-uploads.cmd -CheckConfig
+```
+
+确认后执行同步：
+
+```powershell
+deploy\uploads\sync-uploads.cmd -Apply
+```
+
+同步前会备份远程上传目录。同步不会删除远程独有的文件，只补充新文件并覆盖
+同名文件，完成后会把目录权限修正为 `755`、文件权限修正为 `644`。
+
+### 数据库覆盖迁移
+
+数据库迁移是一次性独立操作，不能放进日常发布。先检查：
+
+```powershell
+deploy\database\migrate-db.cmd -CheckConfig
+```
+
+确认本地数据库是最终版本后执行：
+
+```powershell
+deploy\database\migrate-db.cmd -ConfirmMigration
+```
+
+脚本会先备份远程数据库，停止服务、导入、核对全部表的精确行数，再启动服务和
+执行健康检查。失败时自动恢复远程数据库。详细说明见
+[`database/README.md`](database/README.md)。
 
 ## 配置
 
-发布配置在 `deploy/release.env`，这个文件已加入 `.gitignore`，不会被提交。
-
-首次使用时，从模板复制一份本地配置：
+首次使用时从模板生成本地私有配置：
 
 ```powershell
-Copy-Item deploy\release.env.example deploy\release.env
+Copy-Item deploy\config\release.env.example deploy\config\release.env
+Copy-Item deploy\config\database.env.example deploy\config\database.env
+Copy-Item deploy\config\uploads.env.example deploy\config\uploads.env
 ```
 
-然后按实际情况填写。`release.env.example` 可以提交到 GitHub，`release.env`
-只能保留在本机。
+三个配置文件的职责：
 
-常用配置：
+| 文件 | 内容 |
+| --- | --- |
+| `release.env` | SSH、服务器目录、systemd 服务、健康检查和本地构建工具 |
+| `database.env` | 本地 MySQL 连接、mysqldump 命令和排除表 |
+| `uploads.env` | 本地上传目录和远程上传目录 |
+
+发布配置的常用字段：
 
 | 配置项 | 说明 |
 | --- | --- |
 | `SSH_HOST` | 服务器 IP 或域名 |
-| `SSH_USER` | SSH 登录用户 |
+| `SSH_USER` | SSH 登录用户，当前使用 `ubuntu` |
 | `SSH_PORT` | SSH 端口，默认 `22` |
 | `SSH_KEY_PATH` | `.pem` 私钥的完整路径 |
 | `REMOTE_APP_DIR` | 服务器应用目录 |
 | `SERVICE_NAME` | systemd 服务名称 |
-| `HEALTH_CHECK_URL` | 重启后从服务器本机访问的检查地址 |
+| `SERVICE_USER` | systemd 运行用户，当前使用 `ubuntu` |
+| `SERVICE_GROUP` | systemd 运行用户组 |
+| `HEALTH_CHECK_URL` | 从服务器本机执行健康检查的地址 |
+| `HEALTH_EXPECTED_CODE` | 响应 JSON 中要求的 `code` |
 | `KEEP_BACKUPS` | 服务器保留的旧版本备份数量 |
+| `JAVA_HOME` | 本地 JDK 17 路径，留空时自动查找 |
+| `JAVA_MAJOR_VERSION` | 项目要求的 Java 主版本 |
+| `MAVEN_COMMAND` | Maven 命令，默认 `mvn.cmd` |
+| `NPM_COMMAND` | npm 命令，默认 `npm.cmd` |
+| `TAR_COMMAND` | tar 命令，默认 `tar.exe` |
+| `SSH_COMMAND` | SSH 命令，默认 `ssh.exe` |
+| `SCP_COMMAND` | SCP 命令，默认 `scp.exe` |
 
 使用 `.pem` 时填写完整的 Windows 路径：
 
 ```env
-SSH_KEY_PATH=C:\Users\15437\.ssh\tencent_key.pem
+SSH_KEY_PATH=C:\Users\你的用户名\.ssh\tencent_key.pem
 ```
 
 不要把私钥内容写进配置文件，也不要提交 `.pem` 文件。
 
-## GitHub 文件约定
+## 发布流程
 
-可以提交：
+`release.cmd` 会依次执行：
 
-- `release.cmd`
-- `release.ps1`
-- `remote-deploy.sh`
-- `release.env.example`
-- `README.md`
-- `DATABASE-MIGRATION.md`
-
-不能提交：
-
-- `release.env`
-- `.pem`、`.key` 等私钥文件
-- `artifacts/`
-- `release/`
-- 数据库导出文件
-
-GitHub 只保存部署代码和配置模板，不会因为提交这些文件而自动部署。当前流程仍是
-在本机运行 `deploy\release.cmd`。
-
-## 首次检查
-
-检查 `release.env` 是否完整：
-
-```powershell
-deploy\release.cmd -CheckConfig
-```
-
-手动确认 SSH 是否能登录：
-
-```powershell
-ssh -i "C:\Users\15437\.ssh\tencent_key.pem" -o IdentitiesOnly=yes ubuntu@服务器IP
-```
-
-## 正式发布
-
-```powershell
-deploy\release.cmd
-```
-
-完整流程会重新编译前后端。首次安装前端依赖和构建前端需要几分钟。
-
-## 只构建，不发布
-
-```powershell
-deploy\release.cmd -BuildOnly
-```
-
-发布包会生成到项目根目录的 `artifacts/`：
-
-```text
-artifacts/
-├── ruoyi-blog-latest.tar.gz
-└── ruoyi-blog-latest.tar.gz.sha256
-```
-
-每次构建都会覆盖这两个文件，不会保存历史发布包。实际版本号、Git 提交号和构建时间保存在压缩包内的 `VERSION` 文件中。
-
-## 使用已有构建结果
-
-如果 `ruoyi-admin/target/ruoyi-admin.jar` 和 `ruoyi-ui/dist` 已经是最新版本：
-
-```powershell
-deploy\release.cmd -SkipBuild
-```
-
-## 回滚
+1. 构建 Spring Boot 后端。
+2. 安装前端依赖并执行生产构建。
+3. 生成最新发布包和 SHA256。
+4. 通过 SSH 上传到服务器。
+5. 备份服务器旧 JAR 和旧前端。
+6. 替换程序文件并修正所有者和权限。
+7. 重启 systemd 并检查 JSON 健康响应。
+8. 新版本不健康时自动回滚并重启旧版本。
 
 服务器备份目录：
 
@@ -138,4 +169,30 @@ deploy\release.cmd -SkipBuild
 /opt/ruoyi-blog/backups/
 ```
 
-新版本健康检查失败时，脚本会自动回滚。正常情况下只保留最近 `KEEP_BACKUPS` 份备份。
+## 当前服务器约定
+
+- SSH 登录用户和 systemd 运行用户均为 `ubuntu`。
+- JAR、前端和上传目录归 `ubuntu:ubuntu`。
+- 应用日志目录为 `/home/ubuntu/logs`。
+- `/opt/ruoyi-blog/config/ruoyi.env` 中的 `LOG_PATH` 指定日志目录。
+- systemd 单元中的 `User` 和 `Group` 必须是 `ubuntu`。
+
+## GitHub 文件约定
+
+可以提交：
+
+- `deploy/config/*.env.example`
+- `deploy/release/` 下的脚本
+- `deploy/database/` 下的脚本和说明
+- `deploy/uploads/` 下的脚本
+- `deploy/README.md`
+
+不能提交：
+
+- `deploy/config/release.env`
+- `deploy/config/database.env`
+- `deploy/config/uploads.env`
+- `.pem`、`.key` 等私钥文件
+- `artifacts/`
+- `release/`
+- 数据库导出文件
