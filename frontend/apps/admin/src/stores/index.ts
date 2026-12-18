@@ -1,0 +1,8 @@
+export { compatStore, compatStore as default, bindPinia, mapState, mapGetters, mapActions, mapMutations } from './compat'
+export { useAppStore } from './app'
+export { useLockStore } from './lock'
+export { useDictStore } from './dict'
+export { useSettingsStore } from './settings'
+export { useUserStore } from './user'
+export { usePermissionStore, filterDynamicRoutes } from './permission'
+export { useTagsViewStore } from './tagsView'

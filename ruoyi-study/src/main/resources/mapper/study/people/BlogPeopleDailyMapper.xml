@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.study.people.mapper.BlogPeopleDailyMapper">
+
+    <resultMap type="BlogPeopleDaily" id="BlogPeopleDailyResult">
+        <result property="id"          column="id"           />
+        <result property="title"       column="title"        />
+        <result property="content"     column="content"      />
+        <result property="summary"     column="summary"      />
+        <result property="sourceUrl"   column="source_url"   />
+        <result property="source"      column="source"       />
+        <result property="column"      column="`column`"      />
+        <result property="author"      column="author"        />
+        <result property="publishTime" column="publish_time" />
+        <result property="fetchTime"   column="fetch_time"   />
+        <result property="status"      column="status"       />
+        <result property="archived"    column="archived"     />
+        <result property="viewCount"   column="view_count"   />
+        <result property="createTime"  column="create_time" />
+        <result property="updateTime"  column="update_time" />
+    </resultMap>
+
+    <sql id="selectBlogPeopleDailyVo">
+        select id, title, content, summary, source_url, source, author, publish_time, fetch_time, status, archived, view_count, create_time, update_time
+        from blog_people_daily
+    </sql>
+
+    <!-- 查询列表（按 publish_time 倒序） -->
+    <select id="selectBlogPeopleDailyList" parameterType="BlogPeopleDaily" resultMap="BlogPeopleDailyResult">
+        <include refid="selectBlogPeopleDailyVo"/>
+        <where>
+            <if test="status != null and status != ''"> and status = #{status}</if>
+            <if test="archived != null and archived != ''"> and archived = #{archived}</if>
+            <if test="title != null and title != ''"> and title like concat('%', #{title}, '%')</if>
+            <if test="sourceUrl != null and sourceUrl != ''"> and source_url = #{sourceUrl}</if>
+            <if test="publishDate != null and publishDate != ''">
+                and publish_time &gt;= #{publishDate}
+                and publish_time &lt; date_add(#{publishDate}, interval 1 day)
+            </if>
+        </where>
+        order by publish_time desc
+    </select>
+
+    <!-- 按ID查询 -->
+    <select id="selectBlogPeopleDailyById" parameterType="Long" resultMap="BlogPeopleDailyResult">
+        <include refid="selectBlogPeopleDailyVo"/>
+        where id = #{id}
+    </select>
+
+    <!-- 按 source_url 统计（去重预检） -->
+    <select id="selectCountBySourceUrl" parameterType="String" resultType="int">
+        select count(1) from blog_people_daily where source_url = #{sourceUrl}
+    </select>
+
+    <!-- 新增 -->
+    <insert id="insertBlogPeopleDaily" parameterType="BlogPeopleDaily" useGeneratedKeys="true" keyProperty="id">
+        insert into blog_people_daily
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="title != null">title,</if>
+            <if test="content != null">content,</if>
+            <if test="summary != null">summary,</if>
+            <if test="sourceUrl != null">source_url,</if>
+            <if test="source != null">source,</if>
+            <if test="column != null">`column`,</if>
+            <if test="author != null">author,</if>
+            <if test="publishTime != null">publish_time,</if>
+            <if test="fetchTime != null">fetch_time,</if>
+            <if test="status != null">status,</if>
+            <if test="archived != null">archived,</if>
+            <if test="viewCount != null">view_count,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="title != null">#{title},</if>
+            <if test="content != null">#{content},</if>
+            <if test="summary != null">#{summary},</if>
+            <if test="sourceUrl != null">#{sourceUrl},</if>
+            <if test="source != null">#{source},</if>
+            <if test="column != null">#{column},</if>
+            <if test="author != null">#{author},</if>
+            <if test="publishTime != null">#{publishTime},</if>
+            <if test="fetchTime != null">#{fetchTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="archived != null">#{archived},</if>
+            <if test="viewCount != null">#{viewCount},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <!-- 阅读数 +1 -->
+    <update id="incrViewCount" parameterType="Long">
+        update blog_people_daily set view_count = view_count + 1 where id = #{id}
+    </update>
+
+    <!-- 设置归档标记（1归档 0取消归档） -->
+    <update id="updateArchived">
+        update blog_people_daily
+        set archived = #{archived}, update_time = now()
+        where id = #{id}
+    </update>
+
+    <!-- 按 publish_time 删除过期未归档文章（早于 cutoff） -->
+    <delete id="deleteExpiredDaily" parameterType="java.util.Date">
+        delete from blog_people_daily where publish_time &lt; #{cutoff} and archived = '0'
+    </delete>
+
+</mapper>

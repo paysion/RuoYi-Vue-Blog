@@ -136,13 +136,9 @@ public class VelocityUtils
      */
     public static List<String> getTemplateList(String tplCategory, String tplWebType)
     {
-        String useWebType = "vm/vue";
+        String useWebType = "vm/vue/v3";
         String apiTemplate = "vm/js/api.js.vm";
-        if (StringUtils.equals(ELEMENT_PLUS, tplWebType))
-        {
-            useWebType = "vm/vue/v3";
-        }
-        else if (StringUtils.equals(ELEMENT_PLUS_TYPESSRIPT, tplWebType))
+        if (StringUtils.equals(ELEMENT_PLUS_TYPESSRIPT, tplWebType))
         {
             useWebType = "vm/vue/v3ts";
             apiTemplate = "vm/ts/api.ts.vm";
@@ -159,7 +155,6 @@ public class VelocityUtils
         if (StringUtils.equals(ELEMENT_PLUS_TYPESSRIPT, tplWebType))
         {
             templates.add("vm/ts/type.ts.vm");
-            templates.add("vm/ts/index.ts.vm");
         }
         if (GenConstants.TPL_CRUD.equals(tplCategory))
         {
@@ -240,10 +235,6 @@ public class VelocityUtils
         else if (template.contains("type.ts.vm"))
         {
             fileName = StringUtils.format("{}/types/api/{}/{}.ts", vuePath, moduleName, businessName);
-        }
-        else if (template.contains("index.ts.vm"))
-        {
-            fileName = StringUtils.format("{}/types/api/index-bak.ts", vuePath);
         }
         else if (template.contains("index.vue.vm"))
         {

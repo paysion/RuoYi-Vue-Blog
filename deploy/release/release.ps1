@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [string]$EnvFile,
     [switch]$BuildOnly,
@@ -114,7 +114,7 @@ function Build-Release {
     param([hashtable]$Config)
 
     Assert-Command ([string]$Config.MavenCommand)
-    Assert-Command ([string]$Config.NpmCommand)
+    Assert-Command ([string]$Config.PnpmCommand)
 
     $jdkHome = Find-Jdk `
         -ConfiguredJavaHome ([string]$Config.JavaHome) `
@@ -137,11 +137,11 @@ function Build-Release {
     }
 
     Write-Host "开始安装前端依赖..."
-    Push-Location (Join-Path $repoRoot "ruoyi-ui")
+    Push-Location (Join-Path $repoRoot "frontend")
     try {
-        Invoke-External ([string]$Config.NpmCommand) @("ci")
-        Write-Host "开始构建前端..."
-        Invoke-External ([string]$Config.NpmCommand) @("run", "build:prod")
+        Invoke-External ([string]$Config.PnpmCommand) @("install", "--frozen-lockfile")
+        Write-Host "开始构建门户端和管理端..."
+        Invoke-External ([string]$Config.PnpmCommand) @("run", "build")
     }
     finally {
         Pop-Location
@@ -154,13 +154,17 @@ function New-ReleasePackage {
     param([hashtable]$Config)
 
     $jarPath = Join-Path $repoRoot "ruoyi-admin\target\ruoyi-admin.jar"
-    $frontendPath = Join-Path $repoRoot "ruoyi-ui\dist"
+    $portalPath = Join-Path $repoRoot "frontend\dist\portal"
+    $adminPath = Join-Path $repoRoot "frontend\dist\admin"
 
     if (-not (Test-Path -LiteralPath $jarPath)) {
         throw "没有找到后端 JAR：$jarPath"
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $frontendPath "index.html"))) {
-        throw "没有找到前端构建结果：$frontendPath"
+    if (-not (Test-Path -LiteralPath (Join-Path $portalPath "index.html"))) {
+        throw "没有找到门户端构建结果：$portalPath"
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $adminPath "index.html"))) {
+        throw "没有找到管理端构建结果：$adminPath"
     }
 
     $commit = (& git -C $repoRoot rev-parse --short HEAD).Trim()
@@ -196,7 +200,13 @@ function New-ReleasePackage {
     try {
         New-Item -ItemType Directory -Path $appStage -Force | Out-Null
         Copy-Item -LiteralPath $jarPath -Destination (Join-Path $appStage "ruoyi-admin.jar")
-        Copy-Item -LiteralPath $frontendPath -Destination $frontendStage -Recurse
+        New-Item -ItemType Directory -Path $frontendStage -Force | Out-Null
+        Get-ChildItem -LiteralPath $portalPath -Force |
+            Copy-Item -Destination $frontendStage -Recurse -Force
+        $adminStage = Join-Path $frontendStage "admin"
+        New-Item -ItemType Directory -Path $adminStage -Force | Out-Null
+        Get-ChildItem -LiteralPath $adminPath -Force |
+            Copy-Item -Destination $adminStage -Recurse -Force
 
         $versionText = @(
             "releaseId=$releaseId"
@@ -319,7 +329,7 @@ function Get-DeployConfig {
         JavaHome = Get-EnvValue $values "JAVA_HOME"
         JavaMajorVersion = Get-EnvValue $values "JAVA_MAJOR_VERSION" "17"
         MavenCommand = Get-EnvValue $values "MAVEN_COMMAND" "mvn.cmd"
-        NpmCommand = Get-EnvValue $values "NPM_COMMAND" "npm.cmd"
+        PnpmCommand = Get-EnvValue $values "PNPM_COMMAND" "pnpm.cmd"
         TarCommand = Get-EnvValue $values "TAR_COMMAND" "tar.exe"
         SshCommand = Get-EnvValue $values "SSH_COMMAND" "ssh.exe"
         ScpCommand = Get-EnvValue $values "SCP_COMMAND" "scp.exe"

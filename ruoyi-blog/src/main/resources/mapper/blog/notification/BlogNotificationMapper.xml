@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog.notification.mapper.BlogNotificationMapper">
+
+    <resultMap type="BlogNotification" id="BlogNotificationResult">
+        <result property="id"          column="id" />
+        <result property="recipientId" column="recipient_id" />
+        <result property="actorId"     column="actor_id" />
+        <result property="type"        column="type" />
+        <result property="sourceType"  column="source_type" />
+        <result property="sourceId"    column="source_id" />
+        <result property="articleId"   column="article_id" />
+        <result property="commentId"   column="comment_id" />
+        <result property="content"     column="content" />
+        <result property="isRead"      column="is_read" />
+        <result property="createTime"  column="create_time" />
+        <result property="actorName"   column="actor_name" />
+        <result property="actorAvatar" column="actor_avatar" />
+        <result property="articleTitle" column="article_title" />
+    </resultMap>
+
+    <!-- 通知事件按 recipient + actor + type + source 去重；点赞取消后再点不会重复累加。 -->
+    <insert id="insertNotification" parameterType="BlogNotification" useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO blog_user_notification
+            (recipient_id, actor_id, type, source_type, source_id, article_id, comment_id, content, is_read, create_time)
+        VALUES
+            (#{recipientId}, #{actorId}, #{type}, #{sourceType}, #{sourceId}, #{articleId}, #{commentId}, #{content}, '0', NOW())
+    </insert>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(1)
+        FROM blog_user_notification
+        WHERE recipient_id = #{recipientId} AND is_read = '0'
+    </select>
+
+    <select id="countNotifications" resultType="long">
+        SELECT COUNT(1)
+        FROM blog_user_notification
+        WHERE recipient_id = #{recipientId}
+        <if test="unreadOnly">
+            AND is_read = '0'
+        </if>
+    </select>
+
+    <select id="selectNotificationList" resultMap="BlogNotificationResult">
+        SELECT n.*, u.nick_name AS actor_name, u.avatar AS actor_avatar, a.title AS article_title
+        FROM blog_user_notification n
+        LEFT JOIN sys_user u ON u.user_id = n.actor_id
+        LEFT JOIN blog_article a ON a.id = n.article_id
+        WHERE n.recipient_id = #{recipientId}
+        <if test="unreadOnly">
+            AND n.is_read = '0'
+        </if>
+        ORDER BY n.create_time DESC, n.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <update id="markRead">
+        UPDATE blog_user_notification
+        SET is_read = '1'
+        WHERE id = #{id} AND recipient_id = #{recipientId} AND is_read = '0'
+    </update>
+
+    <update id="markAllRead">
+        UPDATE blog_user_notification
+        SET is_read = '1'
+        WHERE recipient_id = #{recipientId} AND is_read = '0'
+    </update>
+
+</mapper>

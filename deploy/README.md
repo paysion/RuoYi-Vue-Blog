@@ -57,6 +57,13 @@ deploy\release\release.cmd -BuildOnly
 deploy\release\release.cmd -SkipBuild
 ```
 
+构建完成后发布包中的前端目录约定为：
+
+```text
+frontend/              # 门户端，部署到站点根路径 /
+frontend/admin/        # 管理端，部署到 /admin/
+```
+
 发布包只保留最新一份，位置为：
 
 ```text
@@ -137,7 +144,7 @@ Copy-Item deploy\config\uploads.env.example deploy\config\uploads.env
 | `JAVA_HOME` | 本地 JDK 17 路径，留空时自动查找 |
 | `JAVA_MAJOR_VERSION` | 项目要求的 Java 主版本 |
 | `MAVEN_COMMAND` | Maven 命令，默认 `mvn.cmd` |
-| `NPM_COMMAND` | npm 命令，默认 `npm.cmd` |
+| `PNPM_COMMAND` | pnpm 命令，默认 `pnpm.cmd` |
 | `TAR_COMMAND` | tar 命令，默认 `tar.exe` |
 | `SSH_COMMAND` | SSH 命令，默认 `ssh.exe` |
 | `SCP_COMMAND` | SCP 命令，默认 `scp.exe` |
@@ -155,7 +162,7 @@ SSH_KEY_PATH=C:\Users\你的用户名\.ssh\tencent_key.pem
 `release.cmd` 会依次执行：
 
 1. 构建 Spring Boot 后端。
-2. 安装前端依赖并执行生产构建。
+2. 安装前端 workspace 依赖，构建门户端 `frontend/dist/portal` 与管理端 `frontend/dist/admin`。
 3. 生成最新发布包和 SHA256。
 4. 通过 SSH 上传到服务器。
 5. 备份服务器旧 JAR 和旧前端。
@@ -169,6 +176,56 @@ SSH_KEY_PATH=C:\Users\你的用户名\.ssh\tencent_key.pem
 /opt/ruoyi-blog/backups/
 ```
 
+## Nginx 目录映射
+
+发布包解压后，前端目录约定如下：
+
+```text
+/opt/ruoyi-blog/frontend/index.html          # 门户端入口，挂载到 /
+/opt/ruoyi-blog/frontend/admin/index.html    # 管理端入口，挂载到 /admin/
+```
+
+Nginx 需要让门户端和管理端共用同一个站点根目录，并为两个 Vite 应用提供 history fallback；同时把生产环境 API 前缀 `/prod-api/` 转发到后端 `8086` 端口。参考配置：
+
+```nginx
+server {
+    root /opt/ruoyi-blog/frontend;
+    index index.html;
+
+    location = /admin {
+        return 301 /admin/;
+    }
+
+    location /admin/ {
+        try_files $uri $uri/ /admin/index.html;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /prod-api/ {
+        rewrite ^/prod-api/(.*)$ /$1 break;
+        proxy_pass http://127.0.0.1:8086;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /profile/ {
+        proxy_pass http://127.0.0.1:8086;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+```
+
+注意：
+
+- `/admin/` 必须优先匹配到管理端入口，不能回退到门户端的 `index.html`。
+- 不要给 `/admin/` 配置 `alias` 后再混用根路径 `try_files`，直接使用上面的 `root + try_files` 更稳妥。
+- 若生产环境需要开放 Swagger，再单独代理 `/v3/api-docs` 和 `/swagger-ui/`，不要扩大公开范围。
 ## 当前服务器约定
 
 - SSH 登录用户和 systemd 运行用户均为 `ubuntu`。

@@ -32,6 +32,8 @@
         <jaxb-api.version>2.3.1</jaxb-api.version>
         <springdoc.version>3.0.2</springdoc.version>
         <rome.version>1.18.0</rome.version>
+        <jsoup.version>1.17.2</jsoup.version>
+        <redisson.version>3.17.3</redisson.version>
     </properties>
 
     <!-- 依赖声明 -->
@@ -164,12 +166,40 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- 博客业务模块-->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-blog</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
+            <!-- 学习与公考业务模块-->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-study</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
             <!-- 通用工具-->
             <dependency>
                 <groupId>com.ruoyi</groupId>
                 <artifactId>ruoyi-common</artifactId>
                 <version>${ruoyi.version}</version>
             </dependency>
+            <!-- HTML 解析 -->
+            <dependency>
+                <groupId>org.jsoup</groupId>
+                <artifactId>jsoup</artifactId>
+                <version>${jsoup.version}</version>
+            </dependency>
+
+            <!-- Redisson 分布式锁 -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson-spring-boot-starter</artifactId>
+                <version>${redisson.version}</version>
+            </dependency>
+
 
             <!-- RSS 解析（人民时评抓取） -->
             <dependency>
@@ -188,6 +218,8 @@
 
     <modules>
         <module>ruoyi-admin</module>
+        <module>ruoyi-blog</module>
+        <module>ruoyi-study</module>
         <module>ruoyi-framework</module>
         <module>ruoyi-system</module>
         <module>ruoyi-quartz</module>
@@ -213,6 +245,11 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>${spring-boot.version}</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
             </plugin>
         </plugins>
     </build>

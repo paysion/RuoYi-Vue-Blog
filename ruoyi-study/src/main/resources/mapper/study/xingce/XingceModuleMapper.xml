@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.study.xingce.mapper.XingceModuleMapper">
+
+    <resultMap type="XingceModule" id="XingceModuleResult">
+        <result property="id"   column="id"   />
+        <result property="name" column="name" />
+        <result property="sort" column="sort" />
+        <result property="scoreWeight" column="score_weight" />
+    </resultMap>
+
+    <sql id="selectXingceModuleVo">
+        select id, name, sort, score_weight from blog_xingce_module
+    </sql>
+
+    <!-- 查询全部行测模块（按排序号升序，供工作台模块 chips 数据驱动） -->
+    <select id="selectXingceModuleList" resultMap="XingceModuleResult">
+        <include refid="selectXingceModuleVo"/>
+        order by sort asc
+    </select>
+
+    <!-- 按名称查询行测模块（爬虫落库前换取 module_id） -->
+    <select id="selectXingceModuleByName" parameterType="String" resultMap="XingceModuleResult">
+        <include refid="selectXingceModuleVo"/>
+        where name = #{name}
+    </select>
+
+</mapper>

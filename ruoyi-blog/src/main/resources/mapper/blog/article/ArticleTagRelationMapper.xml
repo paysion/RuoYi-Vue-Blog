@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.blog.article.mapper.ArticleTagRelationMapper">
+    
+    <resultMap type="ArticleTagRelation" id="ArticleTagRelationResult">
+        <result property="articleId"    column="article_id"    />
+        <result property="tagId"    column="tag_id"    />
+    </resultMap>
+
+    <sql id="selectArticleTagRelationVo">
+        select article_id, tag_id from article_tag_relation
+    </sql>
+
+    <select id="selectArticleTagRelationList" parameterType="ArticleTagRelation" resultMap="ArticleTagRelationResult">
+        <include refid="selectArticleTagRelationVo"/>
+        <where>  
+        </where>
+    </select>
+    
+    <select id="selectArticleTagRelationByArticleId" parameterType="Long" resultMap="ArticleTagRelationResult">
+        <include refid="selectArticleTagRelationVo"/>
+        where article_id = #{articleId}
+    </select>
+
+    <insert id="insertArticleTagRelation" parameterType="ArticleTagRelation">
+        insert into article_tag_relation
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="articleId != null">article_id,</if>
+            <if test="tagId != null">tag_id,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="articleId != null">#{articleId},</if>
+            <if test="tagId != null">#{tagId},</if>
+         </trim>
+    </insert>
+
+    <!--  批量插入文章标签关联  -->
+    <insert id="batchInsertArticleTagRelation">
+        insert into article_tag_relation (article_id, tag_id) values
+        <foreach collection="tagIds" item="tagId" separator=",">
+            (#{articleId}, #{tagId})
+        </foreach>
+    </insert>
+
+    <update id="updateArticleTagRelation" parameterType="ArticleTagRelation">
+        update article_tag_relation
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="tagId != null">tag_id = #{tagId},</if>
+        </trim>
+        where article_id = #{articleId}
+    </update>
+
+    <delete id="deleteArticleTagRelationByArticleId" parameterType="Long">
+        delete from article_tag_relation where article_id = #{articleId}
+    </delete>
+
+    <delete id="deleteArticleTagRelationByArticleIds" parameterType="String">
+        delete from article_tag_relation where article_id in
+        <foreach item="articleId" collection="ids" open="(" separator="," close=")">
+            #{articleId}
+        </foreach>
+    </delete>
+
+    <select id="selectTagsByArticleIds" resultType="com.ruoyi.blog.article.domain.vo.BlogTagVO">
+        SELECT
+            atr.article_id,
+            bt.id,
+            bt.name,
+            bt.code,
+            bt.article_count,
+            bt.sort,
+            bt.status,
+            bt.create_time,
+            bt.update_time
+        FROM article_tag_relation atr
+        INNER JOIN blog_tag bt ON atr.tag_id = bt.id
+        WHERE atr.article_id IN
+        <foreach collection="articleIds" item="articleId" open="(" separator="," close=")">
+            #{articleId}
+        </foreach>
+        ORDER BY atr.article_id, bt.sort, bt.id
+    </select>
+</mapper>

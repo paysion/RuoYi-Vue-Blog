@@ -1,5 +1,6 @@
-import request from '@/utils/request'
-import type { AjaxResult, TableDataInfo, ${BusinessName}QueryParams, ${ClassName} } from '@/types'
+import request from '@shared/http/request'
+import type { AjaxResult, TableDataInfo } from '@/types/api/common'
+import type { ${BusinessName}QueryParams, ${ClassName} } from '@/types/api/${moduleName}/${businessName}'
 
 // 查询${functionName}列表
 #if($table.tree)

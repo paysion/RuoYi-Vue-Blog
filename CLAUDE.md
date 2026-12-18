@@ -1,239 +1,137 @@
 # CLAUDE.md
 
-本文件为 Claude Code (claude.ai/code) 在该仓库中工作时提供指引。
+本文件为在该仓库中工作的 AI 编码助手提供项目背景和开发约束。
 
 ## 项目概述
 
-基于 **RuoYi-Vue**（v3.9.2）二次开发的个人博客系统。当前开发主线是**博客文章模块**（含分类、标签、前台展示与评论），另有人民时评（人民日报/时评）阅读相关功能。
+本项目基于 **RuoYi-Vue v3.9.2** 二次开发的个人博客与学习系统。平台能力（用户、角色、菜单、权限、日志、代码生成等）继续沿用若依；业务代码已拆分为独立的博客模块和学习模块，接口路径与数据库基线保持兼容。
 
-## 技术栈（实际来自 pom.xml）
+## 技术栈
 
-- 后端：Java 17、Spring Boot 4.0.3、MyBatis（原生 XML）、Druid、Redis、Redisson
-- 数据库：MySQL 5.7+
-- 前端：Vue 2.6、Element UI 2.15、vue-cli-service 4
-- 鉴权：JWT（`jjwt`），验证码使用 kaptcha
+### 后端
 
-**注意:** 本机的默认jdk是1.8，但是项目使用的是jdk 17，jdk 17路径: D:\Environment\jdk-17。
+- Java 17、Spring Boot 4.0.3
+- 原生 MyBatis + PageHelper（不使用 MyBatis-Plus）
+- Druid、Redis、Redisson
+- MySQL 5.7+
+- JWT、kaptcha
+- Maven 多模块
+
+### 前端
+
+- Vue 3.5、Vite 7
+- Vue Router 4、Pinia、Element Plus
+- Axios
+- pnpm workspace
+- 管理端与门户端两个独立应用，共享 API、HTTP、工具和主题样式
+
+本机默认 JDK 可能是 1.8，但本项目要求 JDK 17；本机常见路径为 `D:\Environment\jdk-17`。
 
 ## 项目约束
 
-- 本仓库的注释与标识符大部分为中文。请与周围风格保持一致 —— 编辑既有文件时不要把代码/注释切换为英文。
-- 所有自定义业务代码都放在 `ruoyi-admin/src/main/java/com/ruoyi/` 下，**不要**放到 `ruoyi-system`。业务包遵循若依的 `controller / service / service.impl / mapper / domain` 分层：
+- 注释和面向用户的文案以中文为主，修改既有文件时保持周围风格，不要把注释切换为英文。
+- 后端持久层必须使用原生 MyBatis XML，不要重新引入 MyBatis-Plus，也不要优先使用 `@Select` 等注解 SQL。
+- 平台模块不得反向依赖业务模块：`ruoyi-framework`、`ruoyi-system`、`ruoyi-common`、`ruoyi-quartz`、`ruoyi-generator` 不能依赖 `ruoyi-blog` 或 `ruoyi-study`。
+- 业务模块遵循 `controller / service / service.impl / mapper / domain` 分层；Controller 返回 `AjaxResult`、`TableDataInfo` 等若依既有响应结构。
+- 数据库初始化与最新基线统一使用 `sql/ruoyi.sql`，新环境直接导入；不要在不了解表结构的情况下凭空写迁移 SQL。
+- `blog_article` 的 `del_fla` 字段已移除，不要重新引入这个拼写错误或旧软删除逻辑。
+- 前端通用 API、请求层、工具和主题样式放在 `frontend/packages/shared`，不要复制到两个应用中。
+- 跨管理端、门户端的链接统一通过各自 `src/utils/appUrls.ts` 生成，不要硬编码域名或管理端前缀。
+- 前端新代码直接使用 Pinia；管理端为兼容旧代码保留 `@/stores/compat.ts`，不要继续扩散兼容层依赖。
+- 代码生成器只保留 Vue 3 + Element Plus（JavaScript / TypeScript）模板，不新增或恢复 Vue 2 / Element UI 模板。
 
 ## 常用命令
 
 ### 后端（项目根目录）
 
-```bash
-# 全量打包（如未实现测试则跳过）
-mvn clean package -DskipTests
+```powershell
+# 全量测试
+mvn test
 
-# 运行 admin（可启动的 Spring Boot 模块）
+# 全量打包（跳过测试）
+mvn -DskipTests package
+
+# 启动 admin
 mvn -pl ruoyi-admin -am spring-boot:run
-
-# 或在 IDE 中直接运行 RuoYiApplication.java，主类：
-#   com.ruoyi.RuoYiApplication
 ```
 
-可启动的 boot 模块为 `ruoyi-admin`，其余模块（`ruoyi-framework`、`ruoyi-system`、`ruoyi-common`、`ruoyi-quartz`、`ruoyi-generator`）均为被其依赖的库模块。
+也可以直接在 IDE 中运行主类 `com.ruoyi.RuoYiApplication`。默认后端端口为 `8086`。
 
-### 前端（`ruoyi-ui/`）
+### 前端（项目根目录下的 frontend/）
 
-```bash
-cd ruoyi-ui
-npm install
-npm run dev          # 开发服务器，端口 80，将 VUE_APP_BASE_API 代理到 http://localhost:8086
-npm run build:prod   # 生产环境构建 -> dist/
-npm run build:stage  # 预发环境构建
+```powershell
+cd frontend
+pnpm install
+
+pnpm dev:admin       # 管理端：http://localhost:8080/admin/
+pnpm dev:portal      # 门户端：http://localhost:8081/
+
+pnpm build:admin     # 输出到 frontend/dist/admin
+pnpm build:portal    # 输出到 frontend/dist/portal
+pnpm typecheck
 ```
 
-### 数据库
+开发代理统一把 `VITE_BASE_API`（默认 `/dev-api`）转发到 `http://localhost:8086`。
 
-- 数据库初始化与最新基线统一使用 `sql/ruoyi.sql`，导入说明见 `sql/README.md`。
-- 配置文件：`ruoyi-admin/src/main/resources/application.yml` —— 搜索 `【填写】` 标记定位必填项（数据库 url/用户名/密码、Redis、邮箱、上传路径）。
-- 默认管理员账号：`admin / admin123`。
-- 管理端接口通过 `application.yml` 末尾的 `admin.allowed-ips` 做 IP 白名单限制，只有白名单内的 IP 能访问管理端。
+### 数据库与运行配置
 
-## 架构
+- 初始化脚本及说明：`sql/ruoyi.sql`、`sql/README.md`
+- 后端配置：`ruoyi-admin/src/main/resources/application.yml`，搜索 `【填写】` 定位必填项
+- 上传路径：`ruoyi.profile`，默认 `D:/ruoyi/uploadPath`
+- 默认管理员：`admin / admin123`
+- 管理端 IP 白名单：`application.yml` 末尾的 `admin.allowed-ips`
 
-### 模块布局（Maven 多模块）
+## 模块结构
 
-```
-ruoyi (parent pom)
-├── ruoyi-admin       # Boot 应用，所有业务模块均位于此模块的 com.ruoyi.* 下
-├── ruoyi-framework   # 安全、Web 配置、数据源、拦截器
-├── ruoyi-system       # 若依自带系统管理
+### 后端
+
+```text
+ruoyi (父 POM)
+├── ruoyi-admin        # 启动类、应用配置、API 文档、若依平台管理控制器
+├── ruoyi-blog         # 博客业务：article、comment、notification、ai、common
+├── ruoyi-study        # 学习业务：people、shenlun、xingce、common
+├── ruoyi-framework    # 安全、Web、数据源、Redisson 等框架能力
+├── ruoyi-system       # 若依系统管理
 ├── ruoyi-common       # 通用工具、注解、枚举
 ├── ruoyi-quartz       # 定时任务
 └── ruoyi-generator    # 代码生成器
 ```
 
-### 前端结构
+只有 `ruoyi-admin` 是可启动的聚合模块。业务代码修改应放到对应业务 Maven 模块，不要再把博客/学习业务堆进 `ruoyi-admin`。
 
-```
-ruoyi-ui/src/
-├── views/
-│   ├── blog_article/        # 管理端文章/分类/标签管理
-│   ├── blog_new/            # 博客前台（BlogHome、BlogArticle、GongKao）
-│   ├── blog/                # 旧版博客视图
-│   └── system/, monitor/, tool/  # 若依默认视图
-└── api/
-    └── blog_comment/, blog_article/   # axios 封装，每个业务一个目录
-```
+### 前端
 
-前端开发服务器将 `VUE_APP_BASE_API` 代理到 `http://localhost:8086`（后端端口）。
-
-### 文件上传路径
-
-`application.yml` 中的 `ruoyi.profile`（默认 `D:/ruoyi/uploadPath`）控制上传图片的落盘位置。若图片显示不出来，先确认路径存在且资源处理器已映射。CONFIG.md 提到：要让种子 SQL 正常工作，uploadPath 资源需放到 `D:/ruoyi/uploadPath`。
-
-## 约定
-
-- 你是一个资深 Java 架构师。请基于 RuoYi 框架的技术栈进行开发，后端严格使用 Spring Boot 4.0 + MyBatis，前端严格使用 vue 2.6。注意版本，不要使用其他替代框架。
-- 请参考以下 RuoYi 系统的‘部门管理’模块代码风格，为我生成‘博客文章’模块的代码。 【要求】：Controller 层必须返回 Ajax 对象，Service 层方法命名需与示例保持一致，方法请规范注释，xml文件方法也要注释。
-Controller层
-```java
-/**
- * 部门信息
- * 
- * @author ruoyi
- */
-@RestController
-@RequestMapping("/system/dept")
-public class SysDeptController extends BaseController {
-    @Autowired
-    private ISysDeptService deptService;
-
-    /**
-     * 获取部门列表
-     */
-    @PreAuthorize("@ss.hasPermi('system:dept:list')")
-    @GetMapping("/list")
-    public AjaxResult list(SysDept dept) {
-        List<SysDept> depts = deptService.selectDeptList(dept);
-        return success(depts);
-    }
-}
-```
-Service层
-```java
-/**
- * 部门管理 服务层
- * 
- * @author ruoyi
- */
-public interface ISysDeptService {
-    /**
-     * 查询部门管理数据
-     *
-     * @param dept 部门信息
-     * @return 部门信息集合
-     */
-    public List<SysDept> selectDeptList(SysDept dept);
-}
+```text
+frontend/
+├── apps/
+│   ├── admin/         # 管理端：Vue 3 + Vite + Element Plus + Pinia，基础路径 /admin/
+│   └── portal/        # 博客与学习门户：基础路径 /
+├── packages/
+│   └── shared/        # API、HTTP、共享工具、Markdown 样式等
+├── package.json
+├── pnpm-workspace.yaml
+└── tsconfig.base.json
 ```
 
-```java
-/**
- * 部门管理 服务实现
- * 
- * @author ruoyi
- */
-@Service
-public class SysDeptServiceImpl implements ISysDeptService {
-    @Autowired
-    private SysDeptMapper deptMapper;
+- 管理端动态菜单组件根路径是 `apps/admin/src/views/`；数据库菜单 `component` 需要与此目录对应。
+- 门户端路由与视图都在 `apps/portal/src/`，不要重新混入管理端页面。
+- 旧版 Vue 2 前端目录已废弃并移除，不要再恢复或向其中添加代码。
 
-    /**
-     * 查询部门管理数据
-     *
-     * @param dept 部门信息
-     * @return 部门信息集合
-     */
-    @Override
-    @DataScope(deptAlias = "d")
-    public List<SysDept> selectDeptList(SysDept dept) {
-        return deptMapper.selectDeptList(dept);
-    }
-}
-```
-mapper层，mapper尽量使用xml方式，避免使用@select注解
-```java
-/**
- * 部门管理 数据层
- * 
- * @author ruoyi
- */
-public interface SysDeptMapper {
-    /**
-     * 查询部门管理数据
-     *
-     * @param dept 部门信息
-     * @return 部门信息集合
-     */
-    public List<SysDept> selectDeptList(SysDept dept);
-}
-```
-```xml
-	<select id="selectDeptList" parameterType="SysDept" resultMap="SysDeptResult">
-        <include refid="selectDeptVo"/>
-        where d.del_flag = '0'
-		<if test="deptId != null and deptId != 0">
-			AND dept_id = #{deptId}
-		</if>
-        <if test="parentId != null and parentId != 0">
-			AND parent_id = #{parentId}
-		</if>
-		<if test="deptName != null and deptName != ''">
-			AND dept_name like concat('%', #{deptName}, '%')
-		</if>
-		<if test="status != null and status != ''">
-			AND status = #{status}
-		</if>
-		<!-- 数据范围过滤 -->
-		${params.dataScope}
-		order by d.parent_id, d.order_num
-    </select>
-```
+## 开发与验证
 
+1. 先确认改动属于博客、学习还是平台层，并放到正确模块。
+2. 涉及接口时同步检查权限标识、请求路径、响应结构和前端 API 封装。
+3. 涉及表结构时先核对 `sql/ruoyi.sql` 和现有实体/Mapper，再给出迁移方案。
+4. 后端至少执行 `mvn test` 与 `mvn -DskipTests package`。
+5. 前端至少执行 `pnpm build:admin`、`pnpm build:portal`、`pnpm typecheck`。
+6. 涉及登录、动态菜单、上传、跨应用跳转、编辑器或 WebSocket 等运行时行为时，需要连接真实 MySQL + Redis 做启动联调。
 
+## 优先阅读文件
 
-
-## 上手时优先阅读的文件
-
-- `README.md` —— 功能概览与设计思路（注意其中 SB 版本是错的）
-- `ruoyi-admin/src/main/resources/application.yml` —— 所有运行期配置（数据库、Redis、邮件、IP 白名单）
-- `ruoyi-admin/src/main/java/com/ruoyi/blog_article/` —— 博客文章模块（当前主线，开发前先通读此目录）
-- `ruoyi-ui/src/views/blog_article/` 与 `ruoyi-ui/src/views/blog_new/` —— 博客管理端与前台视图
-
-
-## 开发流程（默认阶段，可按条件跳过）
-### 1. 需求梳理
-- 输出：功能点清单 + 验收标准（写在对话里，不要落库）
-- 跳过条件：用户已给出明确接口规格 / 纯 bugfix
-
-### 2. 设计
-- 数据库：调用 MySQL MCP 查现有表结构 → 设计新表/字段 → 输出 DDL
-- 接口：列出 path、method、入参、出参、错误码
-- 原型：使用HTML画出原型
-- 跳过条件：纯后端逻辑 / 数据层改动
-
-### 3. 实现
-- 顺序：DDL 迁移脚本 → 实体/Mapper → Service → Controller → 前端
-- 每个 Controller 方法配单元测试或集成测试
-- 当前数据库基线统一维护在 `sql/ruoyi.sql`；新环境直接导入，已上线库只执行经过确认的必要变更
-
-### 4. 验证
-- mvn test 通过
-- 涉及接口的跑一遍 curl/HTTP 验证
-- 把变更点和需手动操作的步骤总结给用户
-
-## MCP 工具使用
-- MySQL MCP：设计阶段查表结构、跑 EXPLAIN 验证索引；不要用它直接改生产库
-- gh cli：用于搜索/发现 GitHub 开源项目，只有当需要搜索的时候。
-- agent browser：打开浏览器时打开独立窗口，需要验证登录等用户操作交给用户
-
-## 禁止事项
-- 不要在不了解现有表结构时凭空写 SQL
-- `blog_article` 的 `del_fla` 字段已在提交 `ac33456` 中移除 —— 不要再通过 `del_fla` 重新引入软删除。
-- mybatis-plus已经被移除，使用mybatis原生xml方式进行数据库操作。
+- `README.md`：项目概览、快速启动
+- `CONFIG.md`：本地环境与配置
+- `deploy/README.md`：发布与 Nginx 路由约定
+- `ruoyi-admin/src/main/resources/application.yml`：后端运行配置
+- `ruoyi-blog/src/main/java/com/ruoyi/blog/`：博客业务
+- `ruoyi-study/src/main/java/com/ruoyi/study/`：学习业务
+- `frontend/README.md`：前端 workspace 与环境变量

@@ -1,0 +1,22 @@
+{
+  "name": "ruoyi-blog-frontend",
+  "private": true,
+  "version": "2.0.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev:admin": "pnpm --filter @ruoyi-blog/admin dev",
+    "dev:portal": "pnpm --filter @ruoyi-blog/portal dev",
+    "build": "pnpm -r build",
+    "build:admin": "pnpm --filter @ruoyi-blog/admin build",
+    "build:portal": "pnpm --filter @ruoyi-blog/portal build",
+    "preview:admin": "pnpm --filter @ruoyi-blog/admin preview",
+    "preview:portal": "pnpm --filter @ruoyi-blog/portal preview",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": {
+    "@vue/compiler-dom": "3.5.47",
+    "@vue/compiler-sfc": "3.5.47",
+    "typescript": "^5.9.3",
+    "vue-tsc": "^3.1.5"
+  }
+}

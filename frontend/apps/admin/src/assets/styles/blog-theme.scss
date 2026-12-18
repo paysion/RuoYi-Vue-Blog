@@ -1,0 +1,126 @@
+// ============================================================
+// blog-theme.scss —— 博客前台主题 token（浅色玻璃治愈风 pastel）
+//
+// ⚠️ 本文件通过 vue.config.js 的 css.loaderOptions.scss.additionalData
+//    全局注入到每个 scss / scoped style 的开头，因此：
+//    【只允许】定义变量与混入，禁止输出任何 CSS 选择器，
+//    否则会污染所有组件（含后台与 node_modules 之外的工程样式）。
+//
+// 作用：把前台博客分散在多个组件里、互不共享的色值收敛为单一来源，
+//       便于全站统一、后续维护与暗色模式切换。
+// ============================================================
+
+// ==================== 色板（pastel 水彩治愈系） ====================
+$blog-accent-blue: #7BA7D9;          // 婴儿蓝（主强调）
+$blog-accent-coral: #F0A8A0;         // 浅桃（次强调 / 代码 / 警告）
+$blog-accent-coral-deep: #E8A89C;    // 深浅桃（导航渐变下划线）
+$blog-accent-lavender: #C8B6E8;      // 薰衣草（图标 / 引用）
+$blog-accent-lavender-soft: rgba(200, 182, 232, 0.08); // 薰衣草极淡底（引用块）
+$blog-accent-soft: rgba(168, 200, 232, 0.12);          // 统一 hover / 选中淡色
+
+// ==================== 毛玻璃 ====================
+$blog-glass-bg: rgba(250, 251, 252, 0.66);       // 主玻璃（导航对齐）
+$blog-glass-bg-warm: rgba(255, 253, 250, 0.62);  // 暖玻璃（公考三栏）
+$blog-glass-bg-scrolled: rgba(250, 251, 252, 0.90); // 导航滚动态
+$blog-glass-bg-strong: rgba(255, 255, 255, 0.88);
+$blog-glass-border: rgba(255, 255, 255, 0.62);   // 玻璃白细边
+$blog-glass-blur: 20px;
+$blog-sidebar-glass: linear-gradient(135deg, rgba(255, 246, 238, 0.28) 0%, rgba(200, 216, 232, 0.26) 50%, rgba(245, 197, 200, 0.22) 100%); // 侧栏 pastel 渐变
+
+// ==================== 文字 ====================
+$blog-text-main: #6B5D6B;            // 暖灰紫（主文字）
+$blog-text-strong: #4A3D4C;          // 更深强调
+$blog-text-soft: #9B8FA0;            // 次文字 / 元信息
+$blog-text-invert: #FFFFFF;          // 玻璃 / 背景图上的白字
+$blog-border-soft: rgba(200, 182, 168, 0.18);    // 通用柔分隔线
+
+// ---- 导航专属文字（用户对导航满意，保留其原精确色值） ----
+$blog-nav-text-main: #55565F;        // 导航深灰主文字
+$blog-nav-text-strong: #2F2F38;      // 导航 hover 更深
+$blog-nav-accent: #3B82F6;           // 导航激活项 / 回到顶部按钮蓝
+
+// ==================== 卡片底 ====================
+$blog-card-bg: rgba(255, 255, 255, 0.72);  // 文章卡浅玻璃底（重构后替换深色 #1A2A3A）
+$blog-card-bg-solid: #ffffff;              // 侧边栏浅色卡实底
+
+// ==================== 背景 ====================
+$blog-bg-page: #F5F5F7;              // 全站页面底色（Hero 波浪渐隐目标色）
+
+// ==================== 尺寸 / 圆角 / 间距 ====================
+$blog-radius-sm: 8px;
+$blog-radius: 14px;
+$blog-radius-lg: 16px;
+$blog-space: 24px;
+
+// ==================== 阴影 ====================
+$blog-shadow-soft: 0 8px 32px rgba(200, 182, 168, 0.18);
+$blog-shadow-hover: 0 12px 36px rgba(200, 182, 168, 0.22);
+$blog-shadow-card: 0 2px 12px rgba(120, 110, 130, 0.08);
+
+// ==================== 字体 ====================
+$blog-font-body: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+$blog-font-kaiti: 'STKaiti', 'KaiTi', serif;
+$blog-font-wenkai: 'LXGW WenKai', 'STKaiti', 'KaiTi', serif;
+$blog-font-mono: 'JetBrains Mono', 'Consolas', monospace;
+
+// ==================== 动效 ====================
+$blog-transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+// ============================================================
+// 青瓷墨色（行测申论模块知识、工作台等页面共用）
+//
+// 取自原型 gongkao-proto.css 的 [data-theme="b"] 配色，独立成组，
+// 避免影响首页 / 导航 / 个人卡片等其余博客前台的水彩治愈风（$blog-*）。
+// 中性 token（圆角 / 字体 / 动效）复用上方 $blog-*，此处不重复定义。
+// ============================================================
+
+$gk-accent-blue:     #4A7C74;   // 青瓷绿（主强调）
+$gk-accent-coral:    #C8794B;   // 陶土橙（次强调 / 代码）
+$gk-accent-lavender: #7A8CA0;   // 青灰（图标 / 引用）
+$gk-text-main:       #2F3A36;   // 墨绿主文字
+$gk-text-soft:       #6B7872;   // 次文字 / 元信息
+$gk-text-invert:     #FFFFFF;   // 背景图上的白字（hero 标题）
+
+// 背景（celadon-ink 图 + 青瓷灰绿遮罩）
+$gk-bg-image: url('https://picsum.photos/seed/celadon-ink/1920/1080');
+$gk-bg-overlay: linear-gradient(135deg, rgba(232,238,232,0.30) 0%, rgba(180,196,188,0.22) 50%, rgba(120,140,130,0.18) 100%);
+
+// 毛玻璃（宣纸色）
+$gk-glass-bg:      rgba(246,244,236,0.70);
+$gk-glass-border:  rgba(74,124,116,0.22);
+$gk-soft-shadow:   0 8px 32px rgba(60,80,72,0.20);
+$gk-sidebar-glass: linear-gradient(135deg, rgba(246,244,236,0.30) 0%, rgba(200,216,208,0.28) 50%, rgba(180,196,188,0.24) 100%);
+$gk-accent-soft:   rgba(74,124,116,0.12);
+
+// 代码块（墨绿底）
+$gk-pre-bg:   rgba(47,58,54,0.85);
+$gk-pre-text: #F6F4EC;
+
+// ============================================================
+// 工作台页面外壳（mixin，不是选择器 —— 见文件头的禁令）
+//
+// 工作台改成子路由后，右侧内容区不再统一套一层卡片：
+// 每个页面自己拥有外观，这样通栏页（讲台/套卷/知识点大纲）才能铺满整屏。
+// ============================================================
+
+// 普通页：一张铺满内容区的宣纸玻璃卡
+@mixin wb-pane {
+  flex: 1 0 auto;
+  padding: 26px 28px;
+  background: $gk-glass-bg;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-radius: $blog-radius-lg;
+  box-shadow: $gk-soft-shadow;
+  border: 1px solid $gk-glass-border;
+}
+
+// 通栏页：不要留白、不要外壳，内部各栏自己滚。
+// flex:1 1 0 + min-height:0 是这套布局能工作的关键：
+// 父级是 flex 列容器且有兄弟元素时，height:100% 会多算一个兄弟高度并被 overflow 裁掉。
+@mixin wb-bleed {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

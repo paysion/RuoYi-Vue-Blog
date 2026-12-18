@@ -654,7 +654,7 @@ CREATE TABLE `gen_table` (
   `sub_table_fk_name` varchar(64) DEFAULT NULL COMMENT '子表关联的外键名',
   `class_name` varchar(100) DEFAULT '' COMMENT '实体类名称',
   `tpl_category` varchar(200) DEFAULT 'crud' COMMENT '使用的模板（crud单表操作 tree树表操作）',
-  `tpl_web_type` varchar(30) DEFAULT '' COMMENT '前端模板类型（element-ui模版 element-plus模版）',
+  `tpl_web_type` varchar(30) DEFAULT '' COMMENT '前端模板类型（element-plus模版 element-plus-typescript模版）',
   `package_name` varchar(100) DEFAULT NULL COMMENT '生成包路径',
   `module_name` varchar(30) DEFAULT NULL COMMENT '生成模块名',
   `business_name` varchar(30) DEFAULT NULL COMMENT '生成业务名',
@@ -1435,7 +1435,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `gen_table` WRITE;
 /*!40000 ALTER TABLE `gen_table` DISABLE KEYS */;
-INSERT INTO `gen_table` VALUES (1,'blog_tag','博客标签表',NULL,NULL,'BlogTag','crud','element-ui','com.ruoyi.blog_article','blog_article','tag','博客标签','ruoyi',1,'0','/','{\"parentMenuId\":2000}','admin','2026-07-24 15:34:29','','2026-07-24 15:36:28',NULL),(2,'article_tag_relation','文章标签关联表',NULL,NULL,'ArticleTagRelation','crud','element-ui','com.ruoyi.system','system','relation','文章标签关联','ruoyi',1,'0','/',NULL,'admin','2026-07-27 09:46:24','',NULL,NULL),(3,'blog_category','博客分类',NULL,NULL,'BlogCategory','crud','element-ui','com.ruoyi.blog_article','blog_article','category','博客分类','ruoyi',1,'0','/','{\"parentMenuId\":2000}','admin','2026-07-27 15:48:28','','2026-07-27 15:50:00',NULL);
+INSERT INTO `gen_table` VALUES (1,'blog_tag','博客标签表',NULL,NULL,'BlogTag','crud','element-plus','com.ruoyi.blog_article','blog_article','tag','博客标签','ruoyi',1,'0','/','{\"parentMenuId\":2000}','admin','2026-07-24 15:34:29','','2026-07-24 15:36:28',NULL),(2,'article_tag_relation','文章标签关联表',NULL,NULL,'ArticleTagRelation','crud','element-plus','com.ruoyi.system','system','relation','文章标签关联','ruoyi',1,'0','/',NULL,'admin','2026-07-27 09:46:24','',NULL,NULL),(3,'blog_category','博客分类',NULL,NULL,'BlogCategory','crud','element-plus','com.ruoyi.blog_article','blog_article','category','博客分类','ruoyi',1,'0','/','{\"parentMenuId\":2000}','admin','2026-07-27 15:48:28','','2026-07-27 15:50:00',NULL);
 /*!40000 ALTER TABLE `gen_table` ENABLE KEYS */;
 UNLOCK TABLES;
 

@@ -183,7 +183,7 @@ token:
 # ==================== MyBatis 配置 ====================
 mybatis:
   typeAliasesPackage: com.ruoyi.**.domain
-  mapperLocations: classpath*:mapper/**/*Mapper.xml,classpath*:blog_comment/*Mapper.xml
+  mapperLocations: classpath*:mapper/**/*Mapper.xml
   configLocation: classpath:mybatis/mybatis-config.xml
 
 # ==================== 分页插件配置 ====================

@@ -1,4 +1,4 @@
-import request from '@/utils/request'
+import request from '@shared/http/request'
 
 // 查询${functionName}列表
 export function list${BusinessName}(query) {

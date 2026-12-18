@@ -306,7 +306,8 @@
 </template>
 
 <script setup lang="ts" name="${BusinessName}">
-import { list${BusinessName}, get${BusinessName}, del${BusinessName}, add${BusinessName}, update${BusinessName} } from "@/api/${moduleName}/${businessName}"
+import { list${BusinessName}, get${BusinessName}, del${BusinessName}, add${BusinessName}, update${BusinessName} } from "@shared/api/${moduleName}/${businessName}"
+import { getCurrentInstance, nextTick, reactive, ref, toRefs } from "vue"
 import type { ${ClassName}, ${BusinessName}QueryParams } from "@/types/api/${moduleName}/${businessName}"
 import type { TreeSelect } from '@/types/api/common'
 

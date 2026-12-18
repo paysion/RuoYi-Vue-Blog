@@ -385,7 +385,8 @@ import type { ${ClassName}, ${subClassName}, ${BusinessName}QueryParams } from "
 #else
 import type { ${ClassName}, ${BusinessName}QueryParams } from "@/types/api/${moduleName}/${businessName}"
 #end
-import { list${BusinessName}, get${BusinessName}, del${BusinessName}, add${BusinessName}, update${BusinessName} } from "@/api/${moduleName}/${businessName}"
+import { list${BusinessName}, get${BusinessName}, del${BusinessName}, add${BusinessName}, update${BusinessName} } from "@shared/api/${moduleName}/${businessName}"
+import { getCurrentInstance, reactive, ref, toRefs } from "vue"
 
 const { proxy } = getCurrentInstance()
 #if(${dicts} != '')

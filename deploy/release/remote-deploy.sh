@@ -151,7 +151,9 @@ tar -xzf "${ARCHIVE}" -C "${stage_dir}"
 [[ -s "${stage_dir}/app/ruoyi-admin.jar" ]] ||
     die "发布包中缺少 app/ruoyi-admin.jar"
 [[ -s "${stage_dir}/frontend/index.html" ]] ||
-    die "发布包中缺少 frontend/index.html"
+    die "发布包中缺少门户端 frontend/index.html"
+[[ -s "${stage_dir}/frontend/admin/index.html" ]] ||
+    die "发布包中缺少管理端 frontend/admin/index.html"
 
 # 记录替换前的状态，健康检查失败时用于回滚。
 had_app=0
