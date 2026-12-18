@@ -27,7 +27,7 @@
 
         <div v-show="!isCollapse" class="admin-menu-section">内容运营</div>
         <el-menu-item
-          v-if="canReadArticles"
+          v-if="hasSidebarRoute('/blog_manage/article') && canReadArticles"
           index="/blog_manage/article"
           class="admin-menu-item"
           @click="go('/blog_manage/article')"
@@ -37,7 +37,7 @@
           <span v-if="articleCount !== null" class="admin-nav-count">{{ articleCount }}</span>
         </el-menu-item>
         <el-menu-item
-          v-if="canReadComments"
+          v-if="hasSidebarRoute('/blog_manage/comment') && canReadComments"
           index="/blog_manage/comment"
           class="admin-menu-item"
           @click="go('/blog_manage/comment')"
@@ -46,7 +46,7 @@
           <template #title><span>评论审核</span></template>
           <span v-if="pendingCommentCount > 0" class="admin-nav-count is-warning">{{ pendingCommentCount }}</span>
         </el-menu-item>
-        <el-menu-item index="/blog_manage/draft" class="admin-menu-item" @click="go('/blog_manage/draft')">
+        <el-menu-item v-if="hasSidebarRoute('/blog_manage/draft')" index="/blog_manage/draft" class="admin-menu-item" @click="go('/blog_manage/draft')">
           <i class="el-icon-edit-outline admin-menu-icon"></i>
           <template #title><span>草稿箱</span></template>
         </el-menu-item>
@@ -56,23 +56,23 @@
         </el-menu-item>
 
         <div v-show="!isCollapse" class="admin-menu-section">资产与工具</div>
-        <el-menu-item index="/blog_manage/category" class="admin-menu-item" @click="go('/blog_manage/category')">
+        <el-menu-item v-if="hasSidebarRoute('/blog_manage/category')" index="/blog_manage/category" class="admin-menu-item" @click="go('/blog_manage/category')">
           <i class="el-icon-folder-opened admin-menu-icon"></i>
           <template #title><span>分类管理</span></template>
         </el-menu-item>
-        <el-menu-item index="/blog_manage/tag" class="admin-menu-item" @click="go('/blog_manage/tag')">
+        <el-menu-item v-if="hasSidebarRoute('/blog_manage/tag')" index="/blog_manage/tag" class="admin-menu-item" @click="go('/blog_manage/tag')">
           <i class="el-icon-price-tag admin-menu-icon"></i>
           <template #title><span>标签管理</span></template>
         </el-menu-item>
-        <el-menu-item index="/blog_manage/blog_people_daily/source" class="admin-menu-item" @click="go('/blog_manage/blog_people_daily/source')">
+        <el-menu-item v-if="hasSidebarRoute('/blog_manage/blog_people_daily/source') && canReadPeopleSource" index="/blog_manage/blog_people_daily/source" class="admin-menu-item" @click="go('/blog_manage/blog_people_daily/source')">
           <i class="el-icon-connection admin-menu-icon"></i>
           <template #title><span>订阅源</span></template>
         </el-menu-item>
-        <el-menu-item index="/blog_manage/ai-config" class="admin-menu-item" @click="go('/blog_manage/ai-config')">
+        <el-menu-item v-if="hasSidebarRoute('/blog_manage/ai-config') && canReadAiConfig" index="/blog_manage/ai-config" class="admin-menu-item" @click="go('/blog_manage/ai-config')">
           <i class="el-icon-magic-stick admin-menu-icon"></i>
           <template #title><span>AI 助手</span></template>
         </el-menu-item>
-        <el-menu-item index="/article_tool/migration" class="admin-menu-item" @click="go('/article_tool/migration')">
+        <el-menu-item v-if="hasSidebarRoute('/article_tool/migration')" index="/article_tool/migration" class="admin-menu-item" @click="go('/article_tool/migration')">
           <i class="el-icon-upload2 admin-menu-icon"></i>
           <template #title><span>导入与迁移</span></template>
         </el-menu-item>
@@ -94,7 +94,7 @@
               v-for="child in visibleChildren(route)"
               :key="child.path"
               :item="child"
-              :base-path="route.path"
+              :base-path="systemChildBasePath(route.path, child.path)"
               class="admin-system-child"
             />
           </el-sub-menu>
@@ -114,6 +114,7 @@
 <script>
 import { mapGetters, mapState } from '@/stores/compat'
 import { portalUrl } from '@/utils/appUrls'
+import { resolveRoutePath } from '@shared/utils/routePath'
 import SidebarItem from './SidebarItem.vue'
 import { listManageArticle } from '@shared/api/blog_article/article'
 import { listComment } from '@shared/api/blog_comment/comment'
@@ -142,8 +143,29 @@ export default {
     canReadComments() {
       return this.$auth.hasPermi('blog_comment:comment:list')
     },
+    canReadPeopleSource() {
+      return this.$auth.hasPermi('blog_people_daily:source:list')
+    },
+    canReadAiConfig() {
+      return this.$auth.hasPermi('blog_ai:config:query')
+    },
     portalHomeUrl() {
       return portalUrl('/blog/home')
+    },
+    sidebarRoutePaths() {
+      const paths = new Set()
+      const collect = (routes, basePath = '') => {
+        for (const route of routes || []) {
+          if (!route || route.hidden) continue
+          const fullPath = resolveRoutePath(basePath, route.path)
+          paths.add(fullPath)
+          if (route.children?.length) {
+            collect(route.children, fullPath)
+          }
+        }
+      }
+      collect(this.sidebarRouters)
+      return paths
     },
     systemRoutes() {
       const roots = ['/system', '/monitor', '/tool']
@@ -164,6 +186,12 @@ export default {
     },
     visibleChildren(route) {
       return (route.children || []).filter(child => !child.hidden)
+    },
+    hasSidebarRoute(path) {
+      return this.sidebarRoutePaths.has(path)
+    },
+    systemChildBasePath(parentPath, childPath) {
+      return resolveRoutePath(parentPath, childPath)
     },
     systemIcon(path) {
       if (path === '/monitor') return 'el-icon-monitor'
