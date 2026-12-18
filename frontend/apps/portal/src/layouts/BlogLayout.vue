@@ -44,10 +44,15 @@
               <span>技术</span>
               <svg-icon icon-class="ph-caret-down" class-name="caret" />
             </button>
-            <div class="dropdown-panel">
+            <div class="dropdown-panel dropdown-panel-tech">
               <button type="button" class="dropdown-item" @click="goTechArticles()">
-                <svg-icon icon-class="ph-files" class-name="item-icon" />
-                <span>全部技术文章</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-files" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>全部技术文章</strong>
+                  <small>汇总全部技术文章与更新</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
               <button
@@ -57,8 +62,13 @@
                 class="dropdown-item"
                 @click="goTechArticles(category.code)"
               >
-                <svg-icon icon-class="ph-code-simple" class-name="item-icon" />
-                <span>{{ category.name }}</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-code-simple" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>{{ category.name }}</strong>
+                  <small>{{ techCategoryDesc(category) }}</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
             </div>
@@ -84,16 +94,37 @@
               <span>行测</span>
               <svg-icon icon-class="ph-caret-down" class-name="caret" />
             </button>
-            <div class="dropdown-panel">
+            <div class="dropdown-panel dropdown-panel-xingce">
               <button type="button" class="dropdown-item" @click="goModuleKnowledge('xingce')">
-                <svg-icon icon-class="ph-book-open-text" class-name="item-icon" />
-                <span>模块知识</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-book-open-text" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>模块知识</strong>
+                  <small>梳理高频考点与解题方法</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
               <button type="button" class="dropdown-item" @click="goXingcePaperList">
-                <svg-icon icon-class="ph-files" class-name="item-icon" />
-                <span>往年真题</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-files" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>往年真题</strong>
+                  <small>按年份与地区查阅原卷</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
+              </button>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-item dropdown-item-featured" @click="goXingceSpecialList">
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-archive" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>专项专题</strong>
+                  <small>按考点查阅真题资料</small>
+                </span>
+                <span class="new-badge">NEW</span>
               </button>
             </div>
           </div>
@@ -126,23 +157,43 @@
             </button>
             <div class="dropdown-panel dropdown-panel-wide">
               <button type="button" class="dropdown-item" @click="goModuleKnowledge('shenlun')">
-                <svg-icon icon-class="ph-book-open-text" class-name="item-icon" />
-                <span>模块知识</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-book-open-text" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>模块知识</strong>
+                  <small>梳理题型方法与答题框架</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
               <button type="button" class="dropdown-item" @click="handleRenminClick">
-                <svg-icon icon-class="ph-newspaper-clipping" class-name="item-icon" />
-                <span>人民时评</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-newspaper-clipping" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>人民时评</strong>
+                  <small>精读评论文章，积累表达</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
               <button type="button" class="dropdown-item" @click="handleNotesClick">
-                <svg-icon icon-class="ph-note-pencil" class-name="item-icon" />
-                <span>时评笔记</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-note-pencil" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>时评笔记</strong>
+                  <small>沉淀批注与写作素材</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
               <button type="button" class="dropdown-item" @click="goShenlunPaperList">
-                <svg-icon icon-class="ph-files" class-name="item-icon" />
-                <span>往年真题</span>
+                <span class="item-icon-wrap">
+                  <svg-icon icon-class="ph-files" class-name="item-icon" />
+                </span>
+                <span class="item-copy">
+                  <strong>往年真题</strong>
+                  <small>按年份查阅申论原卷</small>
+                </span>
                 <svg-icon icon-class="ph-arrow-up-right" class-name="row-arrow" />
               </button>
             </div>
@@ -202,134 +253,139 @@
         </div>
       </div>
 
-      <transition name="mobile-nav-fade">
-        <div v-if="mobileNavOpen" class="mobile-nav-layer" @click.self="closeMobileNav">
-          <aside class="mobile-nav-sheet" role="dialog" aria-modal="true" aria-label="频道导航">
-            <div class="mobile-sheet-head">
-              <span>频道导航</span>
-              <button type="button" class="mobile-sheet-close" aria-label="关闭频道导航" @click="closeMobileNav">
-                <svg-icon icon-class="ph-x" />
-              </button>
-            </div>
-
-            <div class="mobile-nav-list">
-              <div class="mobile-nav-group">
-                <button
-                  type="button"
-                  class="mobile-nav-row mobile-nav-button"
-                  :class="{ 'is-active': menuActive === 'tech' }"
-                  :aria-expanded="expandedMobileMenu === 'tech' ? 'true' : 'false'"
-                  @click="toggleMobileMenu('tech')"
-                >
-                  <svg-icon icon-class="ph-code-simple" />
-                  <span>技术</span>
-                  <svg-icon
-                    icon-class="ph-caret-down"
-                    class-name="caret"
-                    :class="{ 'is-open': expandedMobileMenu === 'tech' }"
-                  />
-                </button>
-                <transition name="mobile-submenu">
-                  <div v-if="expandedMobileMenu === 'tech'" class="mobile-sub">
-                    <button type="button" @click="goTechArticles()">全部技术文章</button>
-                    <button
-                      v-for="category in techCategories"
-                      :key="category.id"
-                      type="button"
-                      @click="goTechArticles(category.code)"
-                    >
-                      {{ category.name }}
-                    </button>
-                  </div>
-                </transition>
-              </div>
-
-              <div class="mobile-nav-group">
-                <button
-                  type="button"
-                  class="mobile-nav-row mobile-nav-button"
-                  :class="{ 'is-active': menuActive === 'xingce' }"
-                  :aria-expanded="expandedMobileMenu === 'xingce' ? 'true' : 'false'"
-                  @click="toggleMobileMenu('xingce')"
-                >
-                  <svg-icon icon-class="ph-exam" />
-                  <span>行测</span>
-                  <svg-icon
-                    icon-class="ph-caret-down"
-                    class-name="caret"
-                    :class="{ 'is-open': expandedMobileMenu === 'xingce' }"
-                  />
-                </button>
-                <transition name="mobile-submenu">
-                  <div v-if="expandedMobileMenu === 'xingce'" class="mobile-sub">
-                    <button type="button" @click="goModuleKnowledge('xingce')">模块知识</button>
-                    <button type="button" @click="goXingcePaperList">往年真题</button>
-                  </div>
-                </transition>
-              </div>
-
-              <div class="mobile-nav-row">
-                <svg-icon icon-class="ph-coffee" />
-                <span>生活</span>
-              </div>
-
-              <div class="mobile-nav-group">
-                <button
-                  type="button"
-                  class="mobile-nav-row mobile-nav-button"
-                  :class="{ 'is-active': menuActive === 'shenlun' }"
-                  :aria-expanded="expandedMobileMenu === 'shenlun' ? 'true' : 'false'"
-                  @click="toggleMobileMenu('shenlun')"
-                >
-                  <svg-icon icon-class="ph-article" />
-                  <span>申论</span>
-                  <svg-icon
-                    icon-class="ph-caret-down"
-                    class-name="caret"
-                    :class="{ 'is-open': expandedMobileMenu === 'shenlun' }"
-                  />
-                </button>
-                <transition name="mobile-submenu">
-                  <div v-if="expandedMobileMenu === 'shenlun'" class="mobile-sub">
-                    <button type="button" @click="goModuleKnowledge('shenlun')">模块知识</button>
-                    <button type="button" @click="handleRenminClick">人民时评</button>
-                    <button type="button" @click="handleNotesClick">时评笔记</button>
-                    <button type="button" @click="goShenlunPaperList">往年真题</button>
-                  </div>
-                </transition>
-              </div>
-
-              <button type="button" class="mobile-nav-row mobile-nav-button" @click="handleWorkbenchClick">
-                <svg-icon icon-class="ph-squares-four" />
-                <span>工作台</span>
-              </button>
-            </div>
-
-            <div class="mobile-nav-footer">
-              <button type="button" class="mobile-nav-row mobile-nav-button">
-                <svg-icon icon-class="ph-moon" />
-                <span>切换主题</span>
-              </button>
-
-              <div v-if="loggedIn" class="mobile-account">
-                <div class="mobile-account-profile">
-                  <el-avatar :size="32" :src="userAvatar" class="user-avatar">{{ userInitial }}</el-avatar>
-                  <span>{{ userName }}</span>
-                </div>
-                <div class="mobile-account-actions">
-                  <button type="button" @click="handleUserCommand('profile')">个人主页</button>
-                  <button type="button" @click="handleUserCommand('logout')">退出登录</button>
-                </div>
-              </div>
-              <button v-else type="button" class="mobile-nav-row mobile-nav-button" @click="goLogin">
-                <svg-icon icon-class="ph-user-circle" />
-                <span>登录</span>
-              </button>
-            </div>
-          </aside>
-        </div>
-      </transition>
     </header>
+
+    <transition name="mobile-nav-fade">
+      <div v-if="mobileNavOpen" class="mobile-nav-layer" @click.self="closeMobileNav">
+        <aside class="mobile-nav-sheet" role="dialog" aria-modal="true" aria-label="频道导航">
+          <div class="mobile-sheet-head">
+            <span>频道导航</span>
+            <button type="button" class="mobile-sheet-close" aria-label="关闭频道导航" @click="closeMobileNav">
+              <svg-icon icon-class="ph-x" />
+            </button>
+          </div>
+
+          <div class="mobile-nav-list">
+            <div class="mobile-nav-group">
+              <button
+                type="button"
+                class="mobile-nav-row mobile-nav-button"
+                :class="{ 'is-active': menuActive === 'tech' }"
+                :aria-expanded="expandedMobileMenu === 'tech' ? 'true' : 'false'"
+                @click="toggleMobileMenu('tech')"
+              >
+                <svg-icon icon-class="ph-code-simple" />
+                <span>技术</span>
+                <svg-icon
+                  icon-class="ph-caret-down"
+                  class-name="caret"
+                  :class="{ 'is-open': expandedMobileMenu === 'tech' }"
+                />
+              </button>
+              <transition name="mobile-submenu">
+                <div v-if="expandedMobileMenu === 'tech'" class="mobile-sub">
+                  <button type="button" @click="goTechArticles()">全部技术文章</button>
+                  <button
+                    v-for="category in techCategories"
+                    :key="category.id"
+                    type="button"
+                    @click="goTechArticles(category.code)"
+                  >
+                    {{ category.name }}
+                  </button>
+                </div>
+              </transition>
+            </div>
+
+            <div class="mobile-nav-group">
+              <button
+                type="button"
+                class="mobile-nav-row mobile-nav-button"
+                :class="{ 'is-active': menuActive === 'xingce' }"
+                :aria-expanded="expandedMobileMenu === 'xingce' ? 'true' : 'false'"
+                @click="toggleMobileMenu('xingce')"
+              >
+                <svg-icon icon-class="ph-exam" />
+                <span>行测</span>
+                <svg-icon
+                  icon-class="ph-caret-down"
+                  class-name="caret"
+                  :class="{ 'is-open': expandedMobileMenu === 'xingce' }"
+                />
+              </button>
+              <transition name="mobile-submenu">
+                <div v-if="expandedMobileMenu === 'xingce'" class="mobile-sub">
+                  <button type="button" @click="goModuleKnowledge('xingce')">模块知识</button>
+                  <button type="button" @click="goXingcePaperList">往年真题</button>
+                  <button type="button" class="is-featured" @click="goXingceSpecialList">
+                    专项专题
+                    <span class="new-badge">NEW</span>
+                  </button>
+                </div>
+              </transition>
+            </div>
+
+            <div class="mobile-nav-row">
+              <svg-icon icon-class="ph-coffee" />
+              <span>生活</span>
+            </div>
+
+            <div class="mobile-nav-group">
+              <button
+                type="button"
+                class="mobile-nav-row mobile-nav-button"
+                :class="{ 'is-active': menuActive === 'shenlun' }"
+                :aria-expanded="expandedMobileMenu === 'shenlun' ? 'true' : 'false'"
+                @click="toggleMobileMenu('shenlun')"
+              >
+                <svg-icon icon-class="ph-article" />
+                <span>申论</span>
+                <svg-icon
+                  icon-class="ph-caret-down"
+                  class-name="caret"
+                  :class="{ 'is-open': expandedMobileMenu === 'shenlun' }"
+                />
+              </button>
+              <transition name="mobile-submenu">
+                <div v-if="expandedMobileMenu === 'shenlun'" class="mobile-sub">
+                  <button type="button" @click="goModuleKnowledge('shenlun')">模块知识</button>
+                  <button type="button" @click="handleRenminClick">人民时评</button>
+                  <button type="button" @click="handleNotesClick">时评笔记</button>
+                  <button type="button" @click="goShenlunPaperList">往年真题</button>
+                </div>
+              </transition>
+            </div>
+
+            <button type="button" class="mobile-nav-row mobile-nav-button" @click="handleWorkbenchClick">
+              <svg-icon icon-class="ph-squares-four" />
+              <span>工作台</span>
+            </button>
+          </div>
+
+          <div class="mobile-nav-footer">
+            <button type="button" class="mobile-nav-row mobile-nav-button">
+              <svg-icon icon-class="ph-moon" />
+              <span>切换主题</span>
+            </button>
+
+            <div v-if="loggedIn" class="mobile-account">
+              <div class="mobile-account-profile">
+                <el-avatar :size="32" :src="userAvatar" class="user-avatar">{{ userInitial }}</el-avatar>
+                <span>{{ userName }}</span>
+              </div>
+              <div class="mobile-account-actions">
+                <button type="button" @click="handleUserCommand('profile')">个人主页</button>
+                <button type="button" @click="handleUserCommand('logout')">退出登录</button>
+              </div>
+            </div>
+            <button v-else type="button" class="mobile-nav-row mobile-nav-button" @click="goLogin">
+              <svg-icon icon-class="ph-user-circle" />
+              <span>登录</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </transition>
 
     <!-- ==================== 页面内容区 ==================== -->
     <router-view />
@@ -516,6 +572,11 @@ export default {
       })
     },
 
+    techCategoryDesc(category) {
+      const description = String(category?.description || '').trim()
+      return description || `浏览${category?.name || '技术'}相关技术文章`
+    },
+
     // 用户下拉菜单：个人主页 / 退出登录
     handleUserCommand(command) {
       this.closeMobileNav()
@@ -584,6 +645,13 @@ export default {
     // 跳转行测「往年真题」
     goXingcePaperList() {
       this.$router.push({ name: 'XingcePaperList' })
+    },
+
+    // 跳转行测「专项专题」资料库
+    goXingceSpecialList() {
+      this.desktopNavOpen = ''
+      this.closeMobileNav()
+      this.$router.push({ name: 'XingceSpecialList' })
     },
 
     // 跳转工作台首页
@@ -821,10 +889,10 @@ export default {
 
   .dropdown-panel {
     position: absolute;
-      top: calc(100% + 13px);
+    top: calc(100% + 13px);
     left: 50%;
     z-index: 100;
-    width: 218px;
+    width: 248px;
     padding: 7px;
     border: 1px solid rgba(255, 255, 255, 0.82);
     border-radius: 12px;
@@ -840,8 +908,16 @@ export default {
     backdrop-filter: blur(22px);
     -webkit-backdrop-filter: blur(22px);
 
+    &.dropdown-panel-tech {
+      width: 252px;
+    }
+
     &.dropdown-panel-wide {
-      width: 236px;
+      width: 252px;
+    }
+
+    &.dropdown-panel-xingce {
+      width: 262px;
     }
 
     &::before {
@@ -859,11 +935,11 @@ export default {
   .dropdown-item {
     display: flex;
     width: 100%;
-    min-height: 38px;
+    min-height: 54px;
     align-items: center;
-    gap: 9px;
-    padding: 8px 9px;
-    border-radius: 7px;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 9px;
     color: #515a66;
     font-family: $blog-font-wenkai;
     font-size: 13px;
@@ -874,16 +950,51 @@ export default {
       color 160ms ease,
       background-color 160ms ease;
 
-    .item-icon {
-      width: 15px;
-      height: 15px;
+    .item-icon-wrap {
+      display: grid;
+      width: 32px;
+      height: 32px;
       flex: none;
-      color: #657789;
+      place-items: center;
+      border-radius: 9px;
+      background: rgba(237, 243, 249, 0.86);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.74);
+
+      .item-icon {
+        width: 17px;
+        height: 17px;
+        color: #6a8096;
+      }
+    }
+
+    .item-copy {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 2px;
+
+      strong {
+        color: #465364;
+        font-family: $blog-font-wenkai;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.3;
+      }
+
+      small {
+        color: #8b97a5;
+        font-family: $blog-font-wenkai;
+        font-size: 10.5px;
+        font-weight: 500;
+        line-height: 1.35;
+      }
     }
 
     .row-arrow {
       width: 12px;
       height: 12px;
+      flex: none;
       margin-left: auto;
       color: #a2a9b2;
       opacity: 0;
@@ -896,11 +1007,14 @@ export default {
 
     &:hover,
     &:focus-visible {
-      color: $blog-nav-text-strong;
       background: rgba(123, 167, 217, 0.1);
 
-      .item-icon {
+      .item-icon-wrap .item-icon {
         color: #5f87b9;
+      }
+
+      .item-copy strong {
+        color: $blog-nav-text-strong;
       }
 
       .row-arrow {
@@ -908,6 +1022,48 @@ export default {
         opacity: 1;
         transform: translateX(0);
       }
+    }
+  }
+
+  .dropdown-divider {
+    height: 1px;
+    margin: 5px 7px;
+    background: linear-gradient(90deg, transparent, rgba(103, 122, 145, 0.16), transparent);
+  }
+
+  .dropdown-item-featured {
+    margin: 2px 0;
+    background: linear-gradient(110deg, rgba(238, 244, 251, 0.86), rgba(251, 241, 239, 0.68));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.78);
+
+    &:hover,
+    &:focus-visible {
+      background: linear-gradient(110deg, rgba(232, 241, 251, 0.98), rgba(250, 235, 232, 0.82));
+    }
+
+    .item-icon-wrap {
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 4px 12px rgba(69, 88, 113, 0.09);
+
+      .item-icon {
+        color: #5f87b9;
+      }
+    }
+
+    .new-badge {
+      display: inline-flex;
+      height: 18px;
+      flex: none;
+      align-items: center;
+      padding: 0 6px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #7c9fcf, #e6a39e);
+      color: #fff;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      box-shadow: 0 4px 10px rgba(95, 135, 185, 0.2);
     }
   }
 
@@ -1223,13 +1379,24 @@ export default {
   letter-spacing: 0.08em;
 }
 
+.mobile-nav-layer button:focus-visible {
+  outline: 2px solid rgba(95, 135, 185, 0.78);
+  outline-offset: 2px;
+}
+
 .mobile-sheet-close {
   display: grid;
   width: 30px;
   height: 30px;
+  margin: 0;
+  padding: 0;
   place-items: center;
+  border: 0;
   border-radius: 7px;
+  outline: 0;
+  background: transparent;
   color: #65717f;
+  font: inherit;
   cursor: pointer;
 
   .svg-icon {
@@ -1320,6 +1487,9 @@ export default {
   border-left: 1px solid rgba(105, 120, 136, 0.16);
 
   button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 7px 0;
     border: 0;
     background: transparent;
@@ -1330,8 +1500,26 @@ export default {
     cursor: pointer;
 
     &:hover,
-    &:focus-visible {
+    &:focus-visible,
+    &.is-featured {
       color: #4d6f98;
+    }
+
+    &.is-featured {
+      font-weight: 700;
+    }
+
+    .new-badge {
+      display: inline-flex;
+      height: 16px;
+      align-items: center;
+      padding: 0 5px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #7c9fcf, #e6a39e);
+      color: #fff;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 7.5px;
+      letter-spacing: 0.05em;
     }
   }
 }
