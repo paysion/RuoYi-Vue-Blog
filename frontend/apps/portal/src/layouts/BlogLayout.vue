@@ -162,7 +162,7 @@
         </nav>
 
         <div class="nav-right">
-          <button type="button" class="utility-button" data-tooltip="搜索" aria-label="搜索">
+          <button type="button" class="utility-button" :class="{ 'is-active': searchOpen }" data-tooltip="搜索" aria-label="搜索" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" @click="openSearch">
             <svg-icon icon-class="ph-magnifying-glass" />
           </button>
           <button type="button" class="utility-button desktop-theme-button" data-tooltip="主题" aria-label="切换主题">
@@ -178,7 +178,7 @@
           <!-- 已登录：通知 + 头像昵称下拉 -->
           <blog-notification-bell v-if="loggedIn" />
 
-          <el-dropdown v-else class="user-dropdown" trigger="click" @command="handleUserCommand">
+          <el-dropdown v-if="loggedIn" class="user-dropdown" trigger="click" @command="handleUserCommand">
             <div class="user-trigger" :class="{ 'is-active': menuActive === 'profile' }">
               <el-avatar :size="30" :src="userAvatar" class="user-avatar">{{ userInitial }}</el-avatar>
               <span class="user-name">{{ userName }}</span>
@@ -334,6 +334,9 @@
     <!-- ==================== 页面内容区 ==================== -->
     <router-view />
 
+    <!-- 站内搜索浮层：桌面弹层，移动端自动切换为全屏面板 -->
+    <blog-search-overlay ref="searchOverlay" v-model="searchOpen" />
+
     <!-- 登录弹窗：全站唯一实例，任意博客页通过 store 唤起 -->
     <blog-login-dialog />
 
@@ -352,16 +355,18 @@ import { getCategoryTreeByCode } from '@shared/api/blog_article/category'
 import { resolveResourceUrl } from '@shared/utils/blogResource'
 import BlogLoginDialog from '@/components/BlogLoginDialog.vue'
 import BlogNotificationBell from '@/components/BlogNotificationBell.vue'
+import BlogSearchOverlay from '@/components/BlogSearchOverlay.vue'
 
 export default {
   name: 'BlogLayout',
-  components: { BlogLoginDialog, BlogNotificationBell },
+  components: { BlogLoginDialog, BlogNotificationBell, BlogSearchOverlay },
   data() {
     return {
       isScrolled: false,
       showBackTop: false,
       desktopNavOpen: '',
       mobileNavOpen: false,
+      searchOpen: false,
       expandedMobileMenu: '',
       previousBodyOverflow: '',
       // 导航栏用户资料：/blog/** 属路由白名单，permission.js 不会调 GetInfo，
@@ -415,6 +420,7 @@ export default {
     '$route'() {
       this.desktopNavOpen = ''
       this.closeMobileNav()
+      this.searchOpen = false
     },
     mobileNavOpen(val) {
       if (val) {
@@ -439,6 +445,13 @@ export default {
     document.body.style.overflow = this.previousBodyOverflow || ''
   },
   methods: {
+    openSearch() {
+      this.desktopNavOpen = ''
+      this.closeMobileNav()
+      this.searchOpen = true
+      this.$nextTick(() => this.$refs.searchOverlay?.focusInput())
+    },
+
     openDesktopMenu(name) {
       this.desktopNavOpen = name
     },
@@ -476,6 +489,16 @@ export default {
     },
 
     handleKeydown(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        if (this.searchOpen) {
+          this.$refs.searchOverlay?.focusInput()
+        } else {
+          this.openSearch()
+        }
+        return
+      }
+      if (this.searchOpen) return
       if (event.key === 'Escape' && this.mobileNavOpen) {
         this.closeMobileNav()
       } else if (event.key === 'Escape' && this.desktopNavOpen) {
@@ -958,7 +981,8 @@ export default {
         transform 150ms ease;
     }
 
-    &:hover {
+    &:hover,
+    &.is-active {
       color: $blog-nav-text-strong;
       background: rgba(123, 167, 217, 0.1);
 
@@ -1135,6 +1159,16 @@ export default {
     }
 
     .nav-right .utility-button {
+      color: rgba(255, 255, 255, 0.95);
+      filter: drop-shadow(0 2px 7px rgba(18, 28, 43, 0.38));
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.13);
+        color: #fff;
+      }
+    }
+
+    .nav-right :deep(.notification-trigger) {
       color: rgba(255, 255, 255, 0.95);
       filter: drop-shadow(0 2px 7px rgba(18, 28, 43, 0.38));
 
@@ -1508,6 +1542,7 @@ export default {
     }
 
     &.navbar-on-hero .nav-right .utility-button,
+    &.navbar-on-hero .nav-right :deep(.notification-trigger),
     &.navbar-on-hero .mobile-menu-trigger {
       color: #fff;
     }

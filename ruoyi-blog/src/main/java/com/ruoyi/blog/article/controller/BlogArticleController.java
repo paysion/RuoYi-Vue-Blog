@@ -8,6 +8,7 @@ import com.ruoyi.blog.article.domain.dto.BlogHomeFeedDTO;
 import com.ruoyi.blog.article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog.article.domain.dto.MoveArticlesDTO;
 import com.ruoyi.blog.article.domain.dto.UserProfileVO;
+import com.ruoyi.blog.article.domain.vo.BlogArticleSearchVO;
 import com.ruoyi.blog.article.service.IBlogArticleFolderService;
 import com.ruoyi.blog.article.service.IBlogArticleService;
 import com.ruoyi.blog.comment.service.IBlogFrontCommentService;
@@ -73,6 +74,34 @@ public class BlogArticleController extends BaseController {
         AjaxResult ajax = AjaxResult.success();
         ajax.put("rows", page.getList());
         ajax.put("total", page.getTotal());
+        return ajax;
+    }
+
+    /**
+     * 公开文章搜索：只返回已发布文章的轻量结果，不暴露完整正文。
+     */
+    @Anonymous
+    @GetMapping("/search")
+    public AjaxResult search(@RequestParam(required = false) String keyword,
+                             @RequestParam(required = false) String categoryCode,
+                             @RequestParam(defaultValue = "1") Integer pageNum,
+                             @RequestParam(defaultValue = "10") Integer pageSize) {
+        String normalizedKeyword = trim(keyword);
+        if (normalizedKeyword.isEmpty()) {
+            return AjaxResult.error(400, "请输入搜索关键词");
+        }
+        if (normalizedKeyword.length() > 50) {
+            return AjaxResult.error(400, "搜索关键词不能超过 50 个字符");
+        }
+        int safePageNum = Math.max(1, pageNum == null ? 1 : pageNum);
+        int safePageSize = Math.max(1, Math.min(pageSize == null ? 10 : pageSize, 20));
+        PageInfo<BlogArticleSearchVO> page = blogArticleService.searchPublishedArticles(
+                normalizedKeyword, trim(categoryCode), safePageNum, safePageSize);
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("rows", page.getList());
+        ajax.put("total", page.getTotal());
+        ajax.put("pageNum", safePageNum);
+        ajax.put("pageSize", safePageSize);
         return ajax;
     }
 

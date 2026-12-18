@@ -7,6 +7,7 @@ import com.ruoyi.blog.article.domain.dto.BlogArticleInteractionDTO;
 import com.ruoyi.blog.article.domain.dto.BlogHomeFeedDTO;
 import com.ruoyi.blog.article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog.article.domain.dto.UserProfileDTO;
+import com.ruoyi.blog.article.domain.vo.BlogArticleSearchVO;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
@@ -43,6 +44,18 @@ public interface IBlogArticleService {
     PageInfo<BlogArticle> getArticlePage(Integer pageNum, Integer pageSize, Long categoryId,
                                          String status, Long userId, String title);
     BlogArticle getArticleWithAuthor(Long id);
+
+    /**
+     * 公开文章搜索。
+     *
+     * @param keyword      关键词
+     * @param categoryCode 一级频道编码（为空时不限制）
+     * @param pageNum      页码
+     * @param pageSize     每页条数（最大 20）
+     * @return 轻量搜索结果
+     */
+    PageInfo<BlogArticleSearchVO> searchPublishedArticles(String keyword, String categoryCode,
+                                                          Integer pageNum, Integer pageSize);
 
     /**
      * 统计文章数量，标签，评论数量

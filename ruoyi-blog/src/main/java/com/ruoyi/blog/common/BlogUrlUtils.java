@@ -13,13 +13,19 @@ public class BlogUrlUtils {
 
     public void processUrls(BlogArticle article) {
         if (article == null) return;
-        if (article.getCover() != null && !article.getCover().startsWith("http")) {
-            article.setCover(domain + article.getCover());
-        }
-        if (article.getAuthorAvatar() != null && !article.getAuthorAvatar().startsWith("http")) {
-            article.setAuthorAvatar(domain + article.getAuthorAvatar());
-        }
+        article.setCover(resolveUrl(article.getCover()));
+        article.setAuthorAvatar(resolveUrl(article.getAuthorAvatar()));
     }
+    /**
+     * 将后端相对资源路径补全为可访问地址。
+     */
+    public String resolveUrl(String url) {
+        if (url == null || url.isEmpty() || url.startsWith("http")) {
+            return url;
+        }
+        return domain + url;
+    }
+
     /**
      * 统一处理 URL 拼接（评论头像）
      */

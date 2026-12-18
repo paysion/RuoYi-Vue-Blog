@@ -5,6 +5,7 @@ import com.ruoyi.blog.article.domain.BlogCategory;
 import com.ruoyi.blog.article.domain.BlogTag;
 import com.ruoyi.blog.article.domain.dto.ArticleStatisticsDTO;
 import com.ruoyi.blog.article.domain.dto.UserProfileVO;
+import com.ruoyi.blog.article.domain.vo.BlogArticleSearchVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import java.util.List;
@@ -79,6 +80,18 @@ public interface BlogArticleMapper {
                                         @Param("categoryId") Long categoryId,
                                         @Param("userId") Long userId,
                                         @Param("title") String title);
+
+    /**
+     * 公开文章搜索。仅匹配已发布文章，并按标题、摘要、正文/标签的相关度排序。
+     *
+     * @param keyword       原始关键词（用于标题精确匹配）
+     * @param keywordLike   已转义 LIKE 通配符的关键词
+     * @param categoryCode  一级频道编码（为空时不限制）
+     * @return 搜索结果
+     */
+    List<BlogArticleSearchVO> searchPublishedArticles(@Param("keyword") String keyword,
+                                                      @Param("keywordLike") String keywordLike,
+                                                      @Param("categoryCode") String categoryCode);
 
     /**
      * 查询用户文章列表（含作者信息）

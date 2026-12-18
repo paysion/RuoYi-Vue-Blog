@@ -21,6 +21,12 @@ const portalRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/home/index.vue'),
         meta: { title: '首页', roles: ['common'] }
       },
+      {
+        path: 'search',
+        name: 'BlogSearch',
+        component: () => import('@/views/search/index.vue'),
+        meta: { title: '搜索', roles: ['common'] }
+      },
       // 博客前台登录页（/blog/login 已被 permission.js 的 /blog/** 白名单放行）
       {
         path: 'login',

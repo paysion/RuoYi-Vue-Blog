@@ -47,7 +47,7 @@
       data-tooltip="通知"
       aria-label="查看通知"
     >
-      <svg-icon icon-class="bell" />
+      <svg-icon icon-class="ph-bell" />
       <span v-if="unreadCount" class="notification-badge">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
     </button></template>
   </el-popover>
@@ -194,9 +194,17 @@ export default {
   width: 34px;
   height: 34px;
   flex: none;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
   place-items: center;
+  border: 0;
   border-radius: 8px;
+  outline: 0;
+  background: transparent;
   color: #5b6674;
+  font: inherit;
   cursor: pointer;
   transition: color 180ms ease, background-color 180ms ease;
 
@@ -208,6 +216,11 @@ export default {
   &:hover {
     color: $blog-nav-text-strong;
     background: rgba(123, 167, 217, 0.1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid rgba(95, 135, 185, 0.78);
+    outline-offset: 2px;
   }
 }
 

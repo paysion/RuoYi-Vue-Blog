@@ -9,6 +9,7 @@ import com.ruoyi.blog.article.domain.dto.BlogArticleInteractionDTO;
 import com.ruoyi.blog.article.domain.dto.BlogHomeFeedDTO;
 import com.ruoyi.blog.article.domain.dto.MigrateArticleDTO;
 import com.ruoyi.blog.article.domain.dto.UserProfileDTO;
+import com.ruoyi.blog.article.domain.vo.BlogArticleSearchVO;
 import com.ruoyi.blog.article.domain.vo.BlogTagVO;
 import com.ruoyi.blog.article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog.article.mapper.BlogArticleMapper;
@@ -19,6 +20,7 @@ import com.ruoyi.blog.notification.service.IBlogNotificationService;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.blog.common.BlogUrlUtils;
+import org.jsoup.Jsoup;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,11 +28,18 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
 public class BlogArticleServiceImpl implements IBlogArticleService {
+    private static final int SEARCH_EXCERPT_LENGTH = 150;
+    private static final int SEARCH_EXCERPT_LEAD = 45;
+    private static final Pattern FRACTION_PATTERN = Pattern.compile("\\\\d?frac\\{([^{}]*)\\}\\{([^{}]*)\\}");
+
     @Autowired
     private BlogArticleMapper blogArticleMapper;
     @Autowired
@@ -164,6 +173,29 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
         List<BlogArticle> list = blogArticleMapper.selectUserArticles(
                 userId, status, folderId, includeChildren, normalizedKeyword);
         list.forEach(blogUrlUtils::processUrls);
+        return new PageInfo<>(list);
+    }
+
+    @Override
+    public PageInfo<BlogArticleSearchVO> searchPublishedArticles(String keyword, String categoryCode,
+                                                                 Integer pageNum, Integer pageSize) {
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
+        int safePageNum = Math.max(1, pageNum == null ? 1 : pageNum);
+        int safePageSize = Math.max(1, Math.min(pageSize == null ? 10 : pageSize, 20));
+        String normalizedCategory = categoryCode == null ? null : categoryCode.trim();
+        if (normalizedCategory != null && normalizedCategory.isEmpty()) {
+            normalizedCategory = null;
+        }
+
+        String keywordLike = escapeLike(normalizedKeyword);
+        PageHelper.startPage(safePageNum, safePageSize);
+        List<BlogArticleSearchVO> list = blogArticleMapper.searchPublishedArticles(
+                normalizedKeyword, keywordLike, normalizedCategory);
+        attachSearchTagsAndUrls(list);
+        for (BlogArticleSearchVO item : list) {
+            item.setExcerpt(buildSearchExcerpt(item.getContent(), item.getSummary(), normalizedKeyword));
+            item.setContent(null);
+        }
         return new PageInfo<>(list);
     }
 
@@ -408,6 +440,124 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
             throw new ServiceException("文章不存在或未发布");
         }
         return article;
+    }
+
+    private void attachSearchTagsAndUrls(List<BlogArticleSearchVO> results) {
+        if (results == null || results.isEmpty()) {
+            return;
+        }
+        List<Long> articleIds = results.stream().map(BlogArticleSearchVO::getId).toList();
+        Map<Long, List<BlogTagVO>> tagMap = articleTagRelationMapper.selectTagsByArticleIds(articleIds)
+                .stream()
+                .collect(Collectors.groupingBy(BlogTagVO::getArticleId));
+        for (BlogArticleSearchVO item : results) {
+            item.setTags(tagMap.getOrDefault(item.getId(), List.of()));
+            item.setCover(blogUrlUtils.resolveUrl(item.getCover()));
+            item.setAuthorAvatar(blogUrlUtils.resolveUrl(item.getAuthorAvatar()));
+        }
+    }
+
+    private String buildSearchExcerpt(String content, String summary, String keyword) {
+        String contentText = toSearchPlainText(content);
+        String summaryText = toSearchPlainText(summary);
+        String source;
+        int matchIndex;
+
+        int contentMatchIndex = indexOfIgnoreCase(contentText, keyword);
+        if (contentMatchIndex >= 0) {
+            source = contentText;
+            matchIndex = contentMatchIndex;
+        } else if (!summaryText.isEmpty()) {
+            source = summaryText;
+            matchIndex = Math.max(0, indexOfIgnoreCase(summaryText, keyword));
+        } else {
+            source = contentText;
+            matchIndex = 0;
+        }
+
+        if (source.isEmpty()) {
+            return "";
+        }
+        if (source.length() <= SEARCH_EXCERPT_LENGTH) {
+            return source;
+        }
+
+        int start = Math.max(0, matchIndex - SEARCH_EXCERPT_LEAD);
+        int end = Math.min(source.length(), start + SEARCH_EXCERPT_LENGTH);
+        if (end - start < SEARCH_EXCERPT_LENGTH && start > 0) {
+            start = Math.max(0, end - SEARCH_EXCERPT_LENGTH);
+        }
+        String body = source.substring(start, end).trim();
+        return (start > 0 ? "…" : "") + body + (end < source.length() ? "…" : "");
+    }
+
+    private String toSearchPlainText(String value) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+        String text = value;
+        text = text.replaceAll("(?m)^[ \\t]{0,3}#{1,6}[ \\t]+", "");
+        text = text.replaceAll("(?m)^[ \\t]{0,3}>[ \\t]?", "");
+        text = text.replaceAll("(?m)^[ \\t]{0,3}[-*+][ \\t]+", "");
+        text = text.replaceAll("(?m)^[ \\t]{0,3}\\d+\\.[ \\t]+", "");
+        text = text.replaceAll("(?m)^[ \\t]{0,3}:::[ \\t]*[A-Za-z]+[ \\t]*", "");
+        text = text.replaceAll("(?m)^[ \\t]{0,3}:::[ \\t]*$", "");
+        text = text.replaceAll("```(?:[A-Za-z0-9_+-]+)?", " ");
+        text = text.replaceAll("!\\[([^\\]]*)\\]\\([^)]*\\)", "$1");
+        text = text.replaceAll("\\[([^\\]]+)\\]\\([^)]*\\)", "$1");
+
+        String plain = Jsoup.parse(text).text();
+        plain = plain.replace("\\times", "×")
+                .replace("\\cdot", "·")
+                .replace("\\div", "÷")
+                .replace("\\left", "")
+                .replace("\\right", "");
+        plain = normalizeFractions(plain);
+        plain = plain.replaceAll("\\\\[A-Za-z]+", " ");
+        plain = plain.replace("$", "")
+                .replace("{", "")
+                .replace("}", "")
+                .replaceAll(":::", " ")
+                .replaceAll("`+", "")
+                .replaceAll("(\\*\\*|__)(.*?)\\1", "$2");
+        return plain.replaceAll("\\s+", " ").trim();
+    }
+
+    private String normalizeFractions(String text) {
+        Matcher matcher = FRACTION_PATTERN.matcher(text);
+        StringBuffer normalized = new StringBuffer();
+        while (matcher.find()) {
+            String numerator = formatMathAtom(matcher.group(1));
+            String denominator = formatMathAtom(matcher.group(2));
+            matcher.appendReplacement(normalized, Matcher.quoteReplacement(numerator + "/" + denominator));
+        }
+        matcher.appendTail(normalized);
+        return normalized.toString();
+    }
+
+    private String formatMathAtom(String value) {
+        String atom = value.replaceAll("\\\\[A-Za-z]+", "")
+                .replace("$", "")
+                .replace("{", "")
+                .replace("}", "")
+                .trim();
+        if (atom.isEmpty()) {
+            return atom;
+        }
+        return atom.matches("[\\p{L}\\p{N}.]+") ? atom : "(" + atom + ")";
+    }
+
+    private int indexOfIgnoreCase(String source, String keyword) {
+        if (source == null || source.isEmpty() || keyword == null || keyword.isEmpty()) {
+            return -1;
+        }
+        return source.toLowerCase(Locale.ROOT).indexOf(keyword.toLowerCase(Locale.ROOT));
+    }
+
+    private String escapeLike(String keyword) {
+        return keyword.replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
     }
 
     private String excerpt(String value, int maxLength) {

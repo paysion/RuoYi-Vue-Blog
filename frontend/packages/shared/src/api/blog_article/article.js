@@ -18,6 +18,15 @@ export function listArticle(query) {
   })
 }
 
+// 公开文章搜索：标题、摘要、正文与标签，仅返回已发布文章
+export function searchArticles(query) {
+  return request({
+    url: '/blog/article/search',
+    method: 'get',
+    params: query
+  })
+}
+
 // 后台文章列表（可按 status 筛选：'' 全部 / '0' 已发布 / '1' 草稿）；前台用的是上面的 listArticle
 export function listManageArticle(query) {
   return request({

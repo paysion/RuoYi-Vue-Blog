@@ -146,6 +146,66 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY a.create_time DESC
     </select>
 
+    <!-- 公开文章搜索：仅已发布内容，第一版使用 MySQL LIKE，不改动现有列表查询 -->
+    <select id="searchPublishedArticles" resultType="com.ruoyi.blog.article.domain.vo.BlogArticleSearchVO">
+        SELECT
+            a.id,
+            a.title,
+            a.summary,
+            a.content,
+            a.cover,
+            a.category_id,
+            a.view_count,
+            a.like_count,
+            a.comment_count,
+            a.create_time,
+            u.nick_name AS author_name,
+            u.avatar AS author_avatar,
+            c.name AS category_name,
+            c.code AS category_code,
+            CASE
+                WHEN a.title = #{keyword} THEN 1
+                WHEN a.title LIKE CONCAT(#{keywordLike}, '%') ESCAPE '!' THEN 2
+                WHEN a.title LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!' THEN 3
+                WHEN COALESCE(a.summary, '') LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!' THEN 4
+                WHEN COALESCE(a.content, '') LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+                     OR EXISTS (
+                         SELECT 1
+                         FROM article_tag_relation atr
+                         INNER JOIN blog_tag bt ON bt.id = atr.tag_id
+                         WHERE atr.article_id = a.id
+                           AND bt.name LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+                     ) THEN 5
+                ELSE 6
+            END AS relevance
+        FROM blog_article a
+        LEFT JOIN sys_user u ON a.user_id = u.user_id
+        LEFT JOIN blog_category c ON a.category_id = c.id
+        WHERE a.status = '0'
+          AND (
+              a.title LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+              OR COALESCE(a.summary, '') LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+              OR COALESCE(a.content, '') LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+              OR EXISTS (
+                  SELECT 1
+                  FROM article_tag_relation atr
+                  INNER JOIN blog_tag bt ON bt.id = atr.tag_id
+                  WHERE atr.article_id = a.id
+                    AND bt.name LIKE CONCAT('%', #{keywordLike}, '%') ESCAPE '!'
+              )
+          )
+        <if test="categoryCode != null and categoryCode != ''">
+          AND a.category_id IN (
+              SELECT child.id
+              FROM blog_category child
+              INNER JOIN blog_category root ON root.code = #{categoryCode}
+              WHERE child.id = root.id
+                 OR FIND_IN_SET(root.id, child.ancestors)
+          )
+        </if>
+        ORDER BY relevance ASC, a.create_time DESC, a.id DESC
+    </select>
+
     <!-- 查询用户文章列表（含作者信息） -->
     <select id="selectUserArticles" resultType="com.ruoyi.blog.article.domain.BlogArticle">
         SELECT a.*, u.nick_name AS author_name, u.avatar AS author_avatar, f.name AS folder_name
