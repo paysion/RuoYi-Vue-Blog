@@ -219,6 +219,7 @@
 </template>
 
 <script>
+import { checkPermi } from '@/utils/permission'
 import { getKpTree, addKp, updateKp, delKp, listLinkedQuestions, linkQuestions, unlinkQuestions } from '@shared/api/blog_workbench/kp'
 import { listQuestion, listModules } from '@shared/api/blog_workbench/xingce'
 import { stripHtml } from '../../utils/xingce'
@@ -263,8 +264,7 @@ export default {
       return this.$store.state.user || {}
     },
     canManagePublic() {
-      const roles = this.$store.getters.roles || []
-      return this.currentUser.id === 1 || roles.includes('admin') || roles.includes('editor') || roles.includes('author')
+      return checkPermi(['study:xingce:knowledge:public:manage'])
     },
     canManageSelected() {
       if (!this.selected) {

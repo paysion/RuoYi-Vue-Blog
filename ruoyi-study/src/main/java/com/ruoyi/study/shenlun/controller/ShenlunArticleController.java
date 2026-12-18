@@ -1,6 +1,7 @@
 package com.ruoyi.study.shenlun.controller;
 
 import java.util.List;
+import java.util.Objects;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,7 +29,7 @@ import com.ruoyi.study.shenlun.service.IShenlunArticleService;
  * 「写作与复盘」页写稿存 practice、复盘存 review，靠 paper_id + question_no 关联到具体某套卷的某道题。
  *
  * 用户隔离：工作台是私人空间，所有读写都按当前登录用户过滤。
- * user_id 为 NULL 的是早期无归属的数据，对本人仍然可见可改（本期单用户，不必追溯归属）。
+ * user_id 为 NULL 的是早期无归属数据，无法确认归属时禁止默认放行，需管理员核实后迁移。
  *
  * @author ruoyi
  * @date 2026-09-08
@@ -127,7 +128,7 @@ public class ShenlunArticleController extends BaseController
             throw new ServiceException("文章不存在或已被删除");
         }
         Long userId = SecurityUtils.getUserId();
-        if (article.getUserId() != null && !article.getUserId().equals(userId))
+        if (!Objects.equals(article.getUserId(), userId))
         {
             throw new ServiceException("无权操作他人的文章");
         }

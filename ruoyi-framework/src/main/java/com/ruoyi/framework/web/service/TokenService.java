@@ -1,8 +1,14 @@
 package com.ruoyi.framework.web.service;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.redis.RedisCache;
@@ -113,6 +120,104 @@ public class TokenService
     }
 
     /**
+     * 失效指定用户的全部登录会话
+     *
+     * @param userId 用户ID
+     * @return 失效会话数
+     */
+    public int invalidateUserSessions(Long userId)
+    {
+        if (userId == null)
+        {
+            return 0;
+        }
+        return invalidateUserSessions(Set.of(userId), null);
+    }
+
+    /**
+     * 失效指定用户的全部登录会话
+     *
+     * @param userIds 用户ID集合
+     * @return 失效会话数
+     */
+    public int invalidateUserSessions(Collection<Long> userIds)
+    {
+        if (StringUtils.isEmpty(userIds))
+        {
+            return 0;
+        }
+        return invalidateUserSessions(userIds, null);
+    }
+
+    /**
+     * 失效指定用户的登录会话，可保留当前请求使用的令牌
+     *
+     * @param userId 用户ID
+     * @param exceptToken 需要保留的登录令牌（Redis 中的会话 UUID）
+     * @return 失效会话数
+     */
+    public int invalidateUserSessions(Long userId, String exceptToken)
+    {
+        if (userId == null)
+        {
+            return 0;
+        }
+        return invalidateUserSessions(Set.of(userId), exceptToken);
+    }
+
+    /**
+     * 失效全部用户的登录会话（菜单权限定义等全局权限数据变更后使用）
+     *
+     * @return 失效会话数
+     */
+    public int invalidateAllUserSessions()
+    {
+        return invalidateUserSessions((Set<Long>) null, null);
+    }
+
+    private int invalidateUserSessions(Collection<Long> userIds, String exceptToken)
+    {
+        Set<Long> targetUserIds = userIds == null ? null
+                : userIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (targetUserIds != null && targetUserIds.isEmpty())
+        {
+            return 0;
+        }
+
+        Collection<String> keys = redisCache.keys(CacheConstants.LOGIN_TOKEN_KEY + "*");
+        if (StringUtils.isEmpty(keys))
+        {
+            return 0;
+        }
+
+        List<String> expiredKeys = new ArrayList<>();
+        for (String key : keys)
+        {
+            LoginUser loginUser = redisCache.getCacheObject(key);
+            if (loginUser == null)
+            {
+                continue;
+            }
+            if (targetUserIds != null && !targetUserIds.contains(loginUser.getUserId()))
+            {
+                continue;
+            }
+            if (StringUtils.isNotEmpty(exceptToken) && exceptToken.equals(loginUser.getToken()))
+            {
+                continue;
+            }
+            expiredKeys.add(key);
+        }
+        if (!expiredKeys.isEmpty())
+        {
+            redisCache.deleteObject(expiredKeys);
+            log.info("已失效 {} 个登录会话，目标用户数：{}", expiredKeys.size(),
+                    targetUserIds == null ? "all" : targetUserIds.size());
+        }
+        return expiredKeys.size();
+    }
+
+    /**
      * 创建令牌
      * 
      * @param loginUser 用户信息
@@ -177,7 +282,8 @@ public class TokenService
         {
             for (SysRole role : loginUser.getUser().getRoles())
             {
-                if ("admin".equals(role.getRoleKey()))
+                if (role != null && UserConstants.ROLE_NORMAL.equals(role.getStatus())
+                        && Constants.SUPER_ADMIN.equals(role.getRoleKey()))
                 {
                     return expireTime;
                 }

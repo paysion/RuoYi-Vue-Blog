@@ -11,14 +11,15 @@ import com.ruoyi.study.xingce.domain.XingcePaper;
 import com.ruoyi.study.xingce.domain.XingceQuestion;
 import com.ruoyi.study.xingce.service.IXingcePaperService;
 import com.ruoyi.study.xingce.service.IXingcePaperQuestionService;
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 
 /**
  * 行测真题卷 前台接口（免登录，供「往年真题」阅卷浏览页使用）
  *
- * 与工作台接口的区别：本控制器挂在 /blog/xingce/** 下，由 SecurityConfig 的 /blog/** 整体放行，
- * 不标注 @PreAuthorize；而 /blog/workbench/xingce/** 下同名接口均为登录私密。
+ * 与工作台接口的区别：本控制器提供公开阅读接口，每个公开方法都显式标注 @Anonymous；
+ * 而 /blog/workbench/xingce/** 下同名接口均为登录私密。
  *
  * @author ruoyi
  * @date 2026-09-14
@@ -36,6 +37,7 @@ public class BlogFrontXingcePaperController extends BaseController
     /**
      * 查询行测真题卷列表（免登录；仅元信息，不含题目）
      */
+    @Anonymous
     @GetMapping("/list")
     public AjaxResult list(XingcePaper xingcePaper)
     {
@@ -49,6 +51,7 @@ public class BlogFrontXingcePaperController extends BaseController
      * @param withAnswer 是否带出答案与解析。该接口免登录，默认不返回答案；
      *                   只有阅卷浏览页显式传 true。
      */
+    @Anonymous
     @GetMapping("/{id}/questions")
     public AjaxResult questions(@PathVariable Long id,
                                 @RequestParam(defaultValue = "false") boolean withAnswer)

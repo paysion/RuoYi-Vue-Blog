@@ -1,6 +1,7 @@
 package com.ruoyi.study.shenlun.controller;
 
 import java.util.List;
+import java.util.Objects;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -138,7 +139,7 @@ public class ShenlunMaterialController extends BaseController
             throw new ServiceException("素材不存在或已被删除");
         }
         Long userId = SecurityUtils.getUserId();
-        if (material.getUserId() != null && !material.getUserId().equals(userId))
+        if (!Objects.equals(material.getUserId(), userId))
         {
             throw new ServiceException("无权操作他人的素材");
         }

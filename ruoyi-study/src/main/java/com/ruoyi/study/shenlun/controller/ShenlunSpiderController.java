@@ -26,11 +26,9 @@ public class ShenlunSpiderController extends BaseController
     /**
      * 手动触发一次申论爬取（后台异步执行；全量抓取，按来源卷幂等去重）
      *
-     * 注意：本端点会触发整卷写入 + 图片下载，必须保留鉴权。
-     * /blog/** 在 SecurityConfig 中是 permitAll，方法级注解是唯一门禁；
-     * application.yml 的 admin.allowed-ips 只作用于登录流程，不是全局拦截器。
+     * 注意：本端点会触发批量写入 + 图片下载，必须保留方法级权限校验。
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasPermi('study:shenlun:spider:crawl')")
     @PostMapping("/crawl")
     public AjaxResult crawl(@RequestParam(defaultValue = "国考") String province)
     {
@@ -41,7 +39,7 @@ public class ShenlunSpiderController extends BaseController
     /**
      * 对已入库的存量卷重跑清洗，回填材料/作答要求切分字段（同步执行，本地处理秒级完成）
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasPermi('study:shenlun:spider:reclean')")
     @PostMapping("/reclean")
     public AjaxResult reclean()
     {

@@ -121,11 +121,12 @@ spring:
       webStatFilter:
         enabled: true
       statViewServlet:
-        enabled: true
+        # 默认关闭，仅排障时显式开启；开启时请同时设置复杂账号密码
+        enabled: "${DRUID_STAT_ENABLED:false}"
         allow:
         url-pattern: /druid/*
-        login-username: ruoyi
-        login-password: 123456
+        login-username: "${DRUID_STAT_USERNAME:ruoyi}"
+        login-password: "${DRUID_STAT_PASSWORD:}"
       filter:
         stat:
           enabled: true
@@ -143,10 +144,10 @@ spring:
     host: smtp.163.com
     # 【填写】SMTP端口（587=TLS, 465=SSL）
     port: 465
-    # 【填写】发件人邮箱（完整地址）
-    username: s1543795068@163.com
-    # 【填写】邮箱授权码（不是登录密码！）
-    password: PPim4W6qjqGnRTHU
+    # 【填写】发件人邮箱（完整地址），通过 MAIL_USERNAME 环境变量覆盖
+    username: "${MAIL_USERNAME:}"
+    # 【填写】邮箱授权码（不是登录密码！），通过 MAIL_PASSWORD 环境变量覆盖
+    password: "${MAIL_PASSWORD:}"
     default-encoding: UTF-8
     properties:
       mail:
@@ -173,8 +174,8 @@ people:
 # ==================== Token 配置 ====================
 token:
   header: Authorization
-  # 【可选】修改为你自己的密钥
-  secret: abcdefghijklmnopqrstuvwxyz
+  # 仅用于本地开发，生产环境必须通过 JWT_SECRET 环境变量覆盖
+  secret: "${JWT_SECRET:abcdefghijklmnopqrstuvwxyz}"
   # 后台管理账号有效期（分钟）
   expireTime: 300
   # 博客用户有效期（分钟，30天）；活跃访问最多每小时续期一次
@@ -195,9 +196,11 @@ pagehelper:
 # ==================== API文档配置 ====================
 springdoc:
   api-docs:
+    # 默认关闭；本地需要调试时设置 SWAGGER_ENABLED=true
+    enabled: "${SWAGGER_ENABLED:false}"
     path: /v3/api-docs
   swagger-ui:
-    enabled: true
+    enabled: "${SWAGGER_ENABLED:false}"
     path: /swagger-ui.html
     tags-sorter: alpha
   group-configs:

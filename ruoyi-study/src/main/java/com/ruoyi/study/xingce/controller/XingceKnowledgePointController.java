@@ -157,7 +157,7 @@ public class XingceKnowledgePointController extends BaseController
         XingceKnowledgePoint knowledgePoint = requireExisting(id);
         if (knowledgePoint.getUserId() == null
                 || knowledgePoint.getUserId().equals(SecurityUtils.getUserId())
-                || SecurityUtils.hasRole("admin"))
+                || SecurityUtils.isAdmin())
         {
             return knowledgePoint;
         }
@@ -171,7 +171,7 @@ public class XingceKnowledgePointController extends BaseController
         if ((knowledgePoint.getUserId() == null && canManagePublic())
                 || (knowledgePoint.getUserId() != null
                 && (knowledgePoint.getUserId().equals(SecurityUtils.getUserId())
-                || SecurityUtils.hasRole("admin"))))
+                || SecurityUtils.isAdmin())))
         {
             return knowledgePoint;
         }
@@ -198,8 +198,6 @@ public class XingceKnowledgePointController extends BaseController
 
     private boolean canManagePublic()
     {
-        return SecurityUtils.hasRole("admin")
-                || SecurityUtils.hasRole("editor")
-                || SecurityUtils.hasRole("author");
+        return SecurityUtils.hasPermi("study:xingce:knowledge:public:manage");
     }
 }

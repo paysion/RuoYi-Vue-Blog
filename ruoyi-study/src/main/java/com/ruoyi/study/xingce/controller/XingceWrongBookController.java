@@ -1,6 +1,7 @@
 package com.ruoyi.study.xingce.controller;
 
 import java.util.List;
+import java.util.Objects;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -105,7 +106,7 @@ public class XingceWrongBookController extends BaseController
             throw new com.ruoyi.common.exception.ServiceException("错题记录不存在");
         }
         Long userId = SecurityUtils.getUserId();
-        if (wrong.getUserId() != null && !wrong.getUserId().equals(userId))
+        if (!Objects.equals(wrong.getUserId(), userId))
         {
             throw new com.ruoyi.common.exception.ServiceException("无权操作他人的错题");
         }

@@ -1,0 +1,33 @@
+# 生产环境配置：由 SPRING_PROFILES_ACTIVE=prod 启用。
+# 敏感值必须来自部署环境或服务器上的外部配置文件，禁止写入仓库。
+
+spring:
+  devtools:
+    restart:
+      enabled: false
+  datasource:
+    druid:
+      master:
+        url: "${DB_URL}"
+        username: "${DB_USERNAME}"
+        password: "${DB_PASSWORD}"
+      statViewServlet:
+        enabled: "${DRUID_STAT_ENABLED:false}"
+        login-username: "${DRUID_STAT_USERNAME:}"
+        login-password: "${DRUID_STAT_PASSWORD:}"
+  mail:
+    username: "${MAIL_USERNAME}"
+    password: "${MAIL_PASSWORD}"
+
+logging:
+  level:
+    com.ruoyi: info
+
+token:
+  secret: "${JWT_SECRET}"
+
+springdoc:
+  api-docs:
+    enabled: "${SWAGGER_ENABLED:false}"
+  swagger-ui:
+    enabled: "${SWAGGER_ENABLED:false}"

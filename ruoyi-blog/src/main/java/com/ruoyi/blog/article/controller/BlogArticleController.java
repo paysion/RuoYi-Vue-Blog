@@ -64,6 +64,7 @@ public class BlogArticleController extends BaseController {
      * @param categoryId 分类id（查询该分类及其子分类下的文章）
      * @return AjaxResult
      */
+    @Anonymous
     @GetMapping("/list")
     public AjaxResult list(@RequestParam(defaultValue = "1") Integer pageNum,
                            @RequestParam(defaultValue = "5") Integer pageSize,
@@ -143,7 +144,7 @@ public class BlogArticleController extends BaseController {
         // 空串不能透传：mapper 用 <if test="status != null">，空串会拼成 status = '' 从而匹配 0 行
         String normalized = (status == null || status.isEmpty()) ? null : status;
         String normalizedTitle = (title == null || title.trim().isEmpty()) ? null : title.trim();
-        Long ownerId = SecurityUtils.hasRole("editor") ? null : SecurityUtils.getUserId();
+        Long ownerId = canManageAllArticles() ? null : SecurityUtils.getUserId();
         PageInfo<BlogArticle> page = blogArticleService.getArticlePage(
                 pageNum, pageSize, categoryId, normalized, ownerId, normalizedTitle);
         AjaxResult ajax = AjaxResult.success();
@@ -328,7 +329,7 @@ public class BlogArticleController extends BaseController {
     @PreAuthorize("@ss.hasPermi('blog_article:article:remove')")
     public AjaxResult delete(@PathVariable Long[] ids) {
         boolean result = blogArticleService.deleteArticles(
-                ids, SecurityUtils.getUserId(), SecurityUtils.hasRole("editor"));
+                ids, SecurityUtils.getUserId(), canManageAllArticles());
         return result ? AjaxResult.success("删除成功") : AjaxResult.error("删除失败");
     }
 
@@ -380,7 +381,7 @@ public class BlogArticleController extends BaseController {
     @Log(title = "博客文章", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(HttpServletResponse response, BlogArticle blogArticle) {
-        if (!SecurityUtils.hasRole("editor")) {
+        if (!canManageAllArticles()) {
             blogArticle.setUserId(SecurityUtils.getUserId());
         }
         List<BlogArticle> list = blogArticleService.selectBlogArticleList(blogArticle);
@@ -389,11 +390,15 @@ public class BlogArticleController extends BaseController {
     }
 
     private boolean canManageArticle(BlogArticle article) {
-        if (SecurityUtils.hasRole("editor")) {
+        if (canManageAllArticles()) {
             return true;
         }
         Long userId = SecurityUtils.getUserId();
         return article.getUserId() != null && article.getUserId().equals(userId);
+    }
+
+    private boolean canManageAllArticles() {
+        return SecurityUtils.hasPermi("blog_article:article:manage:all");
     }
 
     private String trim(String value) {

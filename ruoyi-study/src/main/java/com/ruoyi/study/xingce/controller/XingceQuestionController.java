@@ -89,7 +89,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 新增行测题目
      */
-    @PreAuthorize("@ss.hasAnyRoles('admin,editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:question:add')")
     @PostMapping
     public AjaxResult add(@RequestBody XingceQuestion xingceQuestion)
     {
@@ -99,7 +99,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 修改行测题目
      */
-    @PreAuthorize("@ss.hasAnyRoles('admin,editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:question:edit')")
     @PutMapping
     public AjaxResult edit(@RequestBody XingceQuestion xingceQuestion)
     {
@@ -109,7 +109,7 @@ public class XingceQuestionController extends BaseController
     /**
      * 删除行测题目
      */
-    @PreAuthorize("@ss.hasAnyRoles('admin,editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:question:remove')")
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
@@ -118,6 +118,6 @@ public class XingceQuestionController extends BaseController
 
     private boolean canMaintainQuestions()
     {
-        return SecurityUtils.hasRole("admin") || SecurityUtils.hasRole("editor");
+        return SecurityUtils.hasPermi("study:xingce:question:edit");
     }
 }

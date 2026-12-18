@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.study.shenlun.domain.ShenlunPaper;
 import com.ruoyi.study.shenlun.service.IShenlunPaperService;
+import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 
@@ -27,6 +28,7 @@ public class BlogFrontShenlunPaperController extends BaseController
     /**
      * 查询申论真题卷列表（可按地区/年份过滤；不含整卷 HTML 大字段）
      */
+    @Anonymous
     @GetMapping("/list")
     public AjaxResult list(ShenlunPaper shenlunPaper)
     {
@@ -37,6 +39,7 @@ public class BlogFrontShenlunPaperController extends BaseController
     /**
      * 查询申论真题卷详情（含整卷 HTML 与参考答案）
      */
+    @Anonymous
     @GetMapping("/{id}")
     public AjaxResult detail(@PathVariable Long id)
     {

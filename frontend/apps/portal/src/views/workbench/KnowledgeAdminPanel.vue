@@ -204,8 +204,7 @@ export default {
       return SUBJECTS[this.subject] ? SUBJECTS[this.subject].label : ''
     },
     isAuthorOnly() {
-      const roles = this.$store.getters.roles || []
-      return roles.includes('author') && !roles.includes('admin') && !roles.includes('editor')
+      return !checkPermi(['blog_article:article:manage:all'])
     },
     canAddArticle() {
       return checkPermi(['blog_article:article:add'])
@@ -364,8 +363,7 @@ export default {
 
     canEditArticle(row) {
       if (!checkPermi(['blog_article:article:edit'])) return false
-      const roles = this.$store.getters.roles || []
-      if (roles.includes('admin') || roles.includes('editor')) return true
+      if (checkPermi(['blog_article:article:manage:all'])) return true
       const userId = this.$store.state.user.id
       return row.userId != null && String(row.userId) === String(userId)
     },

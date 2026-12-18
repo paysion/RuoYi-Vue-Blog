@@ -165,7 +165,7 @@
         </el-form-item>
         <el-form-item prop="roleKey">
           <template #label><span>
-            <el-tooltip content="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasRole('admin')`)" placement="top">
+            <el-tooltip content="控制器中定义的权限字符，如：@PreAuthorize(`@ss.hasPermi('system:user:list')`)" placement="top">
               <i class="el-icon-question"></i>
             </el-tooltip>
             权限字符

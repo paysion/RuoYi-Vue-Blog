@@ -1,15 +1,12 @@
 import store from '@/stores/compat'
+import { matchesPermission } from '@shared/utils/permission'
 
 function authPermission(permission) {
-  const all_permission = "*:*:*"
-  const permissions = store.getters && store.getters.permissions
-  if (permission && permission.length > 0) {
-    return permissions.some(v => {
-      return all_permission === v || v === permission
-    })
-  } else {
-    return false
+  const permissions = store.getters?.permissions || []
+  if (typeof permission === 'string' && permission.trim().length > 0) {
+    return permissions.some(v => matchesPermission(v, permission))
   }
+  return false
 }
 
 function authRole(role) {

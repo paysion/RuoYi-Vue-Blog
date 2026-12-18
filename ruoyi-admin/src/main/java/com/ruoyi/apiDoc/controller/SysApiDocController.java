@@ -2,7 +2,6 @@ package com.ruoyi.apiDoc.controller;
 
 import java.util.List;
 
-import com.ruoyi.common.annotation.Anonymous;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,7 +38,7 @@ public class SysApiDocController extends BaseController
     /**
      * 查询API接口文档列表
      */
-    @Anonymous
+    @PreAuthorize("@ss.hasPermi('apiDoc:doc:query')")
     @GetMapping("/list")
     public TableDataInfo list(SysApiDoc sysApiDoc)
     {

@@ -101,13 +101,16 @@ export default {
       return !!this.$store.state.user.token
     },
     canManageContent() {
-      const roles = this.$store.getters.roles || []
-      return roles.includes('admin') || roles.includes('editor')
+      return checkPermi([
+        'study:xingce:question:edit',
+        'study:xingce:paper:edit',
+        'study:xingce:material:edit',
+        'study:xingce:spider:crawl'
+      ])
     },
     canManageKnowledge() {
-      const roles = this.$store.getters.roles || []
-      const hasRole = roles.includes('admin') || roles.includes('editor') || roles.includes('author')
-      return hasRole && checkPermi(['blog_article:article:query'])
+      return checkPermi(['study:xingce:knowledge:public:manage'])
+        && checkPermi(['blog_article:article:query'])
     },
     visibleMenu() {
       return this.menu.filter(item => {

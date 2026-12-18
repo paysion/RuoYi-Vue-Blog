@@ -98,6 +98,14 @@ public interface ISysRoleService
     public int countUserRoleByRoleId(Long roleId);
 
     /**
+     * 查询角色关联的用户ID
+     *
+     * @param roleId 角色ID
+     * @return 用户ID列表
+     */
+    public List<Long> selectUserIdsByRoleId(Long roleId);
+
+    /**
      * 新增保存角色信息
      * 
      * @param role 角色信息

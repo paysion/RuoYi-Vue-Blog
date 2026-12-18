@@ -109,6 +109,8 @@ public class SysProfileController extends BaseController
         newPassword = SecurityUtils.encryptPassword(newPassword);
         if (userService.resetUserPwd(userId, newPassword) > 0)
         {
+            // 密码变化后使该用户的其他会话失效，当前会话继续使用并刷新缓存
+            tokenService.invalidateUserSessions(userId, loginUser.getToken());
             // 更新缓存用户密码&密码最后更新时间
             loginUser.getUser().setPwdUpdateDate(DateUtils.getNowDate());
             loginUser.getUser().setPassword(newPassword);

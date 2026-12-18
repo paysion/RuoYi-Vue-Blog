@@ -50,6 +50,14 @@ public interface SysRoleMapper
     public SysRole selectRoleById(Long roleId);
 
     /**
+     * 查询角色关联的用户ID
+     *
+     * @param roleId 角色ID
+     * @return 用户ID列表
+     */
+    public List<Long> selectUserIdsByRoleId(Long roleId);
+
+    /**
      * 根据用户ID查询角色
      * 
      * @param userName 用户名

@@ -101,9 +101,9 @@ public class SecurityConfig
                 permitAllUrl.getUrls().forEach(url -> requests.requestMatchers(url).permitAll());
                 // 对于登录login 注册register 验证码captchaImage 允许匿名访问
                 requests.requestMatchers("/login", "/register", "/captchaImage", "/api/auth/password/**").permitAll()
-                    // 静态资源，可匿名访问
-                    .requestMatchers(HttpMethod.GET, "/", "/*.html", "/**.html", "/**.css", "/**.js", "/profile/**").permitAll()
-                    .requestMatchers("/swagger-ui.html", "/v3/api-docs/**", "/swagger-ui/**", "/blog/**","/druid/**").permitAll()
+                    // 静态资源仅开放首页与上传/媒体资源，避免 HTML 通配规则绕过 Swagger 等认证边界
+                    .requestMatchers(HttpMethod.GET, "/", "/profile/**", "/media/**").permitAll()
+                    // 业务公开接口必须显式标注 @Anonymous；Swagger、Druid 不开放全局匿名访问
                     // 除上面外的所有请求全部需要鉴权认证
                     .anyRequest().authenticated();
             })

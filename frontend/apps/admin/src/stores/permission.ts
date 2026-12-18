@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { hasPermission } from '@shared/utils/permission'
 import Layout from '@/layouts/index.vue'
 import ParentView from '@/components/ParentView/index.vue'
 import InnerLink from '@/layouts/components/InnerLink/index.vue'
@@ -66,8 +67,8 @@ function filterChildren(childrenMap: BackendRoute[], lastRouter: BackendRoute | 
   return children
 }
 
-function hasPermission(required: string[], user: ReturnType<typeof useUserStore>) {
-  return user.permissions.some(permission => permission === '*:*:*' || required.includes(permission))
+function hasRoutePermission(required: string[], user: ReturnType<typeof useUserStore>) {
+  return hasPermission(user.permissions, required)
 }
 
 function hasRole(required: string[], user: ReturnType<typeof useUserStore>) {
@@ -77,7 +78,7 @@ function hasRole(required: string[], user: ReturnType<typeof useUserStore>) {
 export function filterDynamicRoutes(routes: BackendRoute[]): BackendRoute[] {
   const user = useUserStore()
   return routes.filter(route => {
-    if (route.permissions) return hasPermission(route.permissions, user)
+    if (route.permissions) return hasRoutePermission(route.permissions, user)
     if (route.roles) return hasRole(route.roles, user)
     return false
   })

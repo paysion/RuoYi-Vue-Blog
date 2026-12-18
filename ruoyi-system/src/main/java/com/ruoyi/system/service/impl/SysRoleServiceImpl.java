@@ -224,6 +224,18 @@ public class SysRoleServiceImpl implements ISysRoleService
     }
 
     /**
+     * 查询角色关联的用户ID
+     *
+     * @param roleId 角色ID
+     * @return 用户ID列表
+     */
+    @Override
+    public List<Long> selectUserIdsByRoleId(Long roleId)
+    {
+        return roleMapper.selectUserIdsByRoleId(roleId);
+    }
+
+    /**
      * 新增保存角色信息
      * 
      * @param role 角色信息

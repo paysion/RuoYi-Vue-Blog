@@ -164,8 +164,7 @@ public class BlogFrontCommentServiceImpl implements IBlogFrontCommentService {
             return false;
         }
         if (!comment.getUserId().equals(userId)
-                && !SecurityUtils.isAdmin()
-                && !SecurityUtils.hasRole("editor")) {
+                && !SecurityUtils.hasPermi("blog_comment:comment:remove")) {
             return false;
         }
         comment.setStatus("2");

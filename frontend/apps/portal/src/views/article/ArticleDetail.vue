@@ -260,7 +260,7 @@ import {
   listComments
 } from '@shared/api/blog_comment/frontComment'
 import { renderMarkdown } from '@shared/utils/markdown'
-import { checkPermi, checkRole } from '@/utils/permission'
+import { checkPermi } from '@/utils/permission'
 import { resolveResourceUrl } from '@shared/utils/blogResource'
 import { isAdminOrigin, portalAdminUrl } from '@/utils/appUrls'
 import ArticleTableOfContents from '@/components/ArticleTableOfContents.vue'
@@ -329,8 +329,7 @@ export default {
       if (!this.article || !checkPermi(['blog_article:article:edit'])) {
         return false
       }
-      const roles = this.$store.getters.roles || []
-      if (roles.includes('admin') || roles.includes('editor')) {
+      if (checkPermi(['blog_article:article:manage:all'])) {
         return true
       }
       const userId = this.$store.state.user.id
@@ -343,7 +342,7 @@ export default {
       return this.$store.state.user.id
     },
     canManageComments() {
-      return checkRole(['admin', 'editor'])
+      return checkPermi(['blog_comment:comment:remove'])
     },
     userAvatar() {
       return resolveResourceUrl(this.$store.state.user.avatar)

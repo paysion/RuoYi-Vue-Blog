@@ -4,6 +4,7 @@ import com.ruoyi.blog.article.mapper.EmailMapper;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
+import com.ruoyi.framework.web.service.TokenService;
 import com.ruoyi.system.service.ISysUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ public class PasswordResetService
     private final EmailMapper emailMapper;
     private final IMailServiceService mailService;
     private final ISysUserService userService;
+    private final TokenService tokenService;
 
     /**
      * 发送成功率不暴露邮箱是否已注册，避免账号枚举。
@@ -55,7 +57,12 @@ public class PasswordResetService
 
         String encryptedPassword = SecurityUtils.encryptPassword(password);
         int rows = userService.resetUserPwd(user.getUserId(), encryptedPassword);
-        return rows > 0 ? "" : "密码重置失败，请稍后重试";
+        if (rows > 0)
+        {
+            tokenService.invalidateUserSessions(user.getUserId());
+            return "";
+        }
+        return "密码重置失败，请稍后重试";
     }
 
     private String validatePassword(String password)

@@ -5,6 +5,7 @@ import com.ruoyi.blog.article.service.IMailServiceService;
 import com.ruoyi.common.annotation.Anonymous;
 import com.ruoyi.common.core.domain.AjaxResult;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,7 +31,7 @@ public class IMailController {
      * 测试发送封禁邮件
      *
      */
-    @Anonymous
+    @PreAuthorize("@ss.hasPermi('blog:mail:test')")
     @PostMapping("/send-blocked")
     public AjaxResult testSendBlocked(@Validated @RequestBody SendCodeRequest request) {
         try {

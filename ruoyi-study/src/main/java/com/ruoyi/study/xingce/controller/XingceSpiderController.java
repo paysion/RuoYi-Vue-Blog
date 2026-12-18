@@ -26,11 +26,9 @@ public class XingceSpiderController extends BaseController
     /**
      * 手动触发一次行测爬取（后台异步执行，结果写入日志与题库表）
      *
-     * 注意：本端点会触发数百条写入 + 图片下载，必须保留鉴权。
-     * /blog/** 在 SecurityConfig 中是 permitAll，方法级注解是唯一门禁；
-     * application.yml 的 admin.allowed-ips 只作用于登录流程，不是全局拦截器。
+     * 注意：本端点会触发批量写入 + 图片下载，必须保留方法级权限校验。
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:spider:crawl')")
     @PostMapping("/crawl")
     public AjaxResult crawl(@RequestParam(defaultValue = "江西") String province)
     {

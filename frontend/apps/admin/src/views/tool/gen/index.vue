@@ -53,7 +53,7 @@
           icon="el-icon-plus"
           size="small"
           @click="openCreateTable"
-          v-hasRole="['admin']"
+          v-hasPermi="['tool:gen:createTable']"
         >创建</el-button>
       </el-col>
       <el-col :span="1.5">

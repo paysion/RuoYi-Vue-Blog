@@ -62,7 +62,7 @@ public class XingceMaterialController extends BaseController
     /**
      * 新增行测资料分析材料
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:material:add')")
     @PostMapping
     public AjaxResult add(@RequestBody XingceMaterial xingceMaterial)
     {
@@ -72,7 +72,7 @@ public class XingceMaterialController extends BaseController
     /**
      * 修改行测资料分析材料
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:material:edit')")
     @PutMapping
     public AjaxResult edit(@RequestBody XingceMaterial xingceMaterial)
     {
@@ -82,7 +82,7 @@ public class XingceMaterialController extends BaseController
     /**
      * 删除行测资料分析材料
      */
-    @PreAuthorize("@ss.hasRole('editor')")
+    @PreAuthorize("@ss.hasPermi('study:xingce:material:remove')")
     @DeleteMapping("/{ids}")
     public AjaxResult remove(@PathVariable Long[] ids)
     {
