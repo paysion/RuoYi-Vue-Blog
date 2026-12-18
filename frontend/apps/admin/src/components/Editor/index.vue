@@ -16,7 +16,6 @@ import axios from "axios"
 import Quill from "quill"
 import { ElMessage } from "element-plus"
 import { getToken } from "@shared/utils/auth"
-import { resolveResourceUrl } from "@shared/utils/blogResource"
 import "quill/dist/quill.core.css"
 import "quill/dist/quill.snow.css"
 import "quill/dist/quill.bubble.css"
@@ -195,7 +194,7 @@ export default {
       }
       const selection = this.Quill.getSelection(true)
       const index = selection?.index ?? this.Quill.getLength()
-      this.Quill.insertEmbed(index, "image", resolveResourceUrl(fileUrl))
+      this.Quill.insertEmbed(index, "image", fileUrl)
       this.Quill.setSelection(index + 1, 0)
     },
     handlePasteCapture(event) {

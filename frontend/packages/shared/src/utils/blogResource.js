@@ -19,8 +19,8 @@ export function resolveResourceUrl(value) {
   }
 
   if (url.startsWith('/')) {
-    // /profile/** is served by the backend; other absolute paths are frontend assets.
-    return url.startsWith('/profile/') ? `${baseApi}${url}` : url
+    // /profile/**、/media/** 由后端提供；其余绝对路径视为前端静态资源。
+    return url.startsWith('/profile/') || url.startsWith('/media/') ? `${baseApi}${url}` : url
   }
 
   return `${baseApi}/${url}`

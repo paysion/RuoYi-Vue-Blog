@@ -35,6 +35,8 @@
 - 业务模块遵循 `controller / service / service.impl / mapper / domain` 分层；Controller 返回 `AjaxResult`、`TableDataInfo` 等若依既有响应结构。
 - 数据库初始化与最新基线统一使用 `sql/ruoyi.sql`，新环境直接导入；不要在不了解表结构的情况下凭空写迁移 SQL。
 - `blog_article` 的 `del_fla` 字段已移除，不要重新引入这个拼写错误或旧软删除逻辑。
+- 博客图片统一走 `com.ruoyi.common.storage.ImageStorageService`，本地与 COS 实现放在 `ruoyi-framework`；业务模块不要直接依赖腾讯云 COS SDK。
+- 数据库和文章正文中的图片只保存 `/media/<objectKey>`（必要时 URL 编码），不要写入 COS 临时域名；访问域名由 `ruoyi.storage.cos.public-base-url` 决定。
 - 前端通用 API、请求层、工具和主题样式放在 `frontend/packages/shared`，不要复制到两个应用中。
 - 跨管理端、门户端的链接统一通过各自 `src/utils/appUrls.ts` 生成，不要硬编码域名或管理端前缀。
 - 前端新代码直接使用 Pinia；管理端为兼容旧代码保留 `@/stores/compat.ts`，不要继续扩散兼容层依赖。
@@ -78,6 +80,8 @@ pnpm typecheck
 - 初始化脚本及说明：`sql/ruoyi.sql`、`sql/README.md`
 - 后端配置：`ruoyi-admin/src/main/resources/application.yml`，搜索 `【填写】` 定位必填项
 - 上传路径：`ruoyi.profile`，默认 `D:/ruoyi/uploadPath`
+- 图片存储：`ruoyi.storage.type`（`local` / `cos`），COS 使用 `COS_*` 环境变量；旧图片迁移使用 `RUOYI_MEDIA_MIGRATION_ENABLED` / `RUOYI_MEDIA_MIGRATION_APPLY`
+- 图片公共路径：`/media/<objectKey>`，后端 `/media/**` 302 到当前存储；`/profile/**` 仅保留旧本地资源
 - 默认管理员：`admin / admin123`
 - 管理端 IP 白名单：`application.yml` 末尾的 `admin.allowed-ips`
 
@@ -90,7 +94,7 @@ ruoyi (父 POM)
 ├── ruoyi-admin        # 启动类、应用配置、API 文档、若依平台管理控制器
 ├── ruoyi-blog         # 博客业务：article、comment、notification、ai、common
 ├── ruoyi-study        # 学习业务：people、shenlun、xingce、common
-├── ruoyi-framework    # 安全、Web、数据源、Redisson 等框架能力
+├── ruoyi-framework    # 安全、Web、数据源、Redisson、图片存储实现（local / COS）等框架能力
 ├── ruoyi-system       # 若依系统管理
 ├── ruoyi-common       # 通用工具、注解、枚举
 ├── ruoyi-quartz       # 定时任务

@@ -11,18 +11,17 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.common.annotation.Log;
-import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.storage.ImageStorageService;
+import com.ruoyi.common.storage.MediaResourceUtils;
+import com.ruoyi.common.storage.StoredImage;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
-import com.ruoyi.common.utils.file.FileUploadUtils;
-import com.ruoyi.common.utils.file.FileUtils;
-import com.ruoyi.common.utils.file.MimeTypeUtils;
 import com.ruoyi.framework.web.service.TokenService;
 import com.ruoyi.system.service.ISysUserService;
 
@@ -40,6 +39,9 @@ public class SysProfileController extends BaseController
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private ImageStorageService imageStorageService;
 
     /**
      * 个人信息
@@ -134,26 +136,36 @@ public class SysProfileController extends BaseController
 
         LoginUser loginUser = getLoginUser();
         String avatar = null;
+        StoredImage storedAvatar = null;
         try
         {
-            avatar = FileUploadUtils.upload(RuoYiConfig.getAvatarPath(), file, MimeTypeUtils.IMAGE_EXTENSION, true);
+            storedAvatar = imageStorageService.store(file, "avatar");
+            avatar = storedAvatar.publicPath();
             if (!userService.updateUserAvatar(loginUser.getUserId(), avatar))
             {
-                deleteUploadedAvatar(avatar);
+                deleteStoredImage(storedAvatar.objectKey());
                 return error("头像更新失败，请稍后重试");
             }
         }
         catch (Exception e)
         {
             logger.error("用户头像更新失败，userId={}，avatar={}", loginUser.getUserId(), avatar, e);
-            deleteUploadedAvatar(avatar);
+            if (storedAvatar != null)
+            {
+                deleteStoredImage(storedAvatar.objectKey());
+            }
             return error("头像更新失败，请稍后重试");
         }
 
         String oldAvatar = loginUser.getUser().getAvatar();
         if (StringUtils.isNotEmpty(oldAvatar) && !oldAvatar.equals(avatar))
         {
-            FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(oldAvatar));
+            // 只删除新的 /media 托管对象；历史 /profile 文件保留，便于切换和回滚。
+            String oldObjectKey = MediaResourceUtils.extractManagedObjectKey(oldAvatar);
+            if (oldObjectKey != null)
+            {
+                deleteStoredImage(oldObjectKey);
+            }
         }
 
         AjaxResult ajax = AjaxResult.success();
@@ -171,11 +183,15 @@ public class SysProfileController extends BaseController
         return ajax;
     }
 
-    private void deleteUploadedAvatar(String avatar)
+    private void deleteStoredImage(String objectKey)
     {
-        if (StringUtils.isNotEmpty(avatar))
+        try
         {
-            FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(avatar));
+            imageStorageService.delete(objectKey);
+        }
+        catch (Exception e)
+        {
+            logger.warn("删除旧头像失败，objectKey={}", objectKey, e);
         }
     }
 }

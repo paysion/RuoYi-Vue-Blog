@@ -151,7 +151,7 @@ public class GkzhentiSpider extends GkzhentiSpiderSupport
         String paperHtml = httpGetWithRetry(BASE_URL + "/paper/" + meta.id, 3);
         Document doc = Jsoup.parse(paperHtml);
 
-        // 2. 图片落地 + 改写 src 为本地 /profile 路径
+        // 2. 图片保存到统一图片存储 + 改写 src 为 /media 路径
         rewriteImages(doc, meta.id);
 
         // 3. 解析题目与材料（模块名称到ID的映射一次取全，避免逐题查库）

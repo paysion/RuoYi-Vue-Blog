@@ -31,6 +31,10 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true
         },
+        '/media': {
+          target: apiTarget,
+          changeOrigin: true
+        },
         '/v3/api-docs': {
           target: apiTarget,
           changeOrigin: true

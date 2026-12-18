@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.storage.ImageFileValidator;
+import com.ruoyi.common.storage.ImageStorageService;
+import com.ruoyi.common.storage.StoredImage;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.file.FileUploadUtils;
 import com.ruoyi.common.utils.file.FileUtils;
@@ -33,6 +36,9 @@ public class CommonController
 
     @Autowired
     private ServerConfig serverConfig;
+
+    @Autowired
+    private ImageStorageService imageStorageService;
 
     private static final String FILE_DELIMITER = ",";
 
@@ -76,15 +82,11 @@ public class CommonController
     {
         try
         {
-            // 上传文件路径
-            String filePath = RuoYiConfig.getUploadPath();
-            // 上传并返回新文件名称
-            String fileName = FileUploadUtils.upload(filePath, file);
-            String url = serverConfig.getUrl() + fileName;
+            UploadResult result = storeFile(file);
             AjaxResult ajax = AjaxResult.success();
-            ajax.put("url", url);
-            ajax.put("fileName", fileName);
-            ajax.put("newFileName", FileUtils.getName(fileName));
+            ajax.put("url", result.url());
+            ajax.put("fileName", result.fileName());
+            ajax.put("newFileName", result.newFileName());
             ajax.put("originalFilename", file.getOriginalFilename());
             return ajax;
         }
@@ -102,20 +104,16 @@ public class CommonController
     {
         try
         {
-            // 上传文件路径
-            String filePath = RuoYiConfig.getUploadPath();
             List<String> urls = new ArrayList<String>();
             List<String> fileNames = new ArrayList<String>();
             List<String> newFileNames = new ArrayList<String>();
             List<String> originalFilenames = new ArrayList<String>();
             for (MultipartFile file : files)
             {
-                // 上传并返回新文件名称
-                String fileName = FileUploadUtils.upload(filePath, file);
-                String url = serverConfig.getUrl() + fileName;
-                urls.add(url);
-                fileNames.add(fileName);
-                newFileNames.add(FileUtils.getName(fileName));
+                UploadResult result = storeFile(file);
+                urls.add(result.url());
+                fileNames.add(result.fileName());
+                newFileNames.add(result.newFileName());
                 originalFilenames.add(file.getOriginalFilename());
             }
             AjaxResult ajax = AjaxResult.success();
@@ -158,5 +156,24 @@ public class CommonController
         {
             log.error("下载文件失败", e);
         }
+    }
+
+    private UploadResult storeFile(MultipartFile file) throws Exception
+    {
+        if (ImageFileValidator.isSupportedImageFilename(file.getOriginalFilename()))
+        {
+            StoredImage storedImage = imageStorageService.store(file, "common/image");
+            return new UploadResult(storedImage.publicPath(), storedImage.publicPath(),
+                    FileUtils.getName(storedImage.objectKey()));
+        }
+
+        String filePath = RuoYiConfig.getUploadPath();
+        String fileName = FileUploadUtils.upload(filePath, file);
+        String url = serverConfig.getUrl() + fileName;
+        return new UploadResult(url, fileName, FileUtils.getName(fileName));
+    }
+
+    private record UploadResult(String url, String fileName, String newFileName)
+    {
     }
 }

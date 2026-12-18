@@ -1,5 +1,9 @@
 # 生产环境配置：由 SPRING_PROFILES_ACTIVE=prod 启用。
 # 敏感值必须来自部署环境或服务器上的外部配置文件，禁止写入仓库。
+ruoyi:
+  storage:
+    # 生产环境默认使用 COS；需要临时切回本地时可显式设置 RUOYI_STORAGE_TYPE=local
+    type: "${RUOYI_STORAGE_TYPE:cos}"
 
 spring:
   devtools:

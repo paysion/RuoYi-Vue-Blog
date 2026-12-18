@@ -14,7 +14,7 @@ import com.ruoyi.blog.article.mapper.ArticleTagRelationMapper;
 import com.ruoyi.blog.article.mapper.BlogArticleMapper;
 import com.ruoyi.blog.article.mapper.BlogArticleFolderMapper;
 import com.ruoyi.blog.article.service.IBlogArticleService;
-import com.ruoyi.blog.article.storage.ArticleImageStorageService;
+import com.ruoyi.common.storage.ImageStorageService;
 import com.ruoyi.blog.notification.service.IBlogNotificationService;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
@@ -38,7 +38,7 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Autowired
     private ArticleTagRelationMapper articleTagRelationMapper;
     @Autowired
-    private ArticleImageStorageService articleImageStorageService;
+    private ImageStorageService imageStorageService;
     @Autowired
     private BlogArticleFolderMapper blogArticleFolderMapper;
     @Autowired
@@ -326,7 +326,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Override
     public String uploadImage(MultipartFile file, String title) {
         try {
-            return articleImageStorageService.store(file, title).url();
+            // 标题参数仅为兼容现有上传接口保留，对象 key 使用随机名，避免中文和特殊字符进入 URL。
+            return imageStorageService.store(file, "blog/article").publicPath();
         } catch (Exception e) {
             throw new RuntimeException("图片上传失败：" + e.getMessage(), e);
         }

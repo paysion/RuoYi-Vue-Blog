@@ -1,9 +1,8 @@
 package com.ruoyi.study.xingce.spider;
 
-import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URLEncoder;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,17 +16,20 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
-import com.ruoyi.common.config.RuoYiConfig;
+import com.ruoyi.common.storage.ImageFileValidator;
+import com.ruoyi.common.storage.ImageStorageService;
+import com.ruoyi.common.storage.StoredImage;
 
 /**
  * 公开真题库（gwy.gkzhenti.cn）爬虫公共基类
  *
  * 承载行测/申论两个子类共用的基础设施：卷列表拉取、HTTP 重试、
- * 图片落地与本地路径改写、年份解析等。
+ * 图片存储与路径改写、年份解析等。
  *
  * 只抓题目与答案，不抓解析（解析页有数学验证码，且版权归粉笔）。
  *
@@ -44,8 +46,12 @@ public abstract class GkzhentiSpiderSupport
     protected static final String UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 
-    /** 图片落地子目录：<profile>/blog_xingce/<paperId>/（申论与行测共用，按卷 ID 天然隔离） */
+    /** 图片对象 key 前缀：blog_xingce/<paperId>/（申论与行测共用，按卷 ID 天然隔离） */
     protected static final String IMG_DIR = "blog_xingce";
+
+    /** 统一图片存储（local / cos），由 Spring 注入 */
+    @Autowired
+    protected ImageStorageService imageStorageService;
 
     /**
      * 拉取卷列表 JSON
@@ -85,7 +91,8 @@ public abstract class GkzhentiSpiderSupport
     }
 
     /**
-     * 下载题目页内 upload.gkzhenti.cn 图片到本地，并把 src 改写为 /profile 资源路径
+     * 下载题目页内 upload.gkzhenti.cn 图片并保存到统一图片存储，把 src 改写为 /media 资源路径；
+     * 保存失败时保留原远程地址，不再写入新的 /profile 引用。
      */
     protected void rewriteImages(Document doc, String paperId)
     {
@@ -97,13 +104,13 @@ public abstract class GkzhentiSpiderSupport
             {
                 continue;
             }
-            String local = downloadImage(paperId, src, cache);
-            img.attr("src", local != null ? local : ("https:" + src));
+            String storedPath = downloadImage(paperId, src, cache);
+            img.attr("src", storedPath != null ? storedPath : ("https:" + src));
         }
     }
 
     /**
-     * 下载单张图片，返回本地 /profile 路径；失败返回 null（保留原远程地址）
+     * 下载单张图片，返回统一存储的 /media 路径；下载、格式校验或上传失败时返回 null（保留原远程地址）
      */
     protected String downloadImage(String paperId, String src, Map<String, String> cache)
     {
@@ -136,19 +143,31 @@ public abstract class GkzhentiSpiderSupport
             {
                 filename = filename + "." + extFromContentType(resp.contentType());
             }
-
-            File dir = new File(RuoYiConfig.getProfile(), IMG_DIR + File.separator + paperId);
-            if (!dir.exists() && !dir.mkdirs())
+            if (!ImageFileValidator.isSupportedImageFilename(filename))
             {
-                log.warn("[真题爬取] 图片目录创建失败：{}", dir.getAbsolutePath());
+                log.info("[真题爬取] 跳过暂不支持的图片格式 {}，保留源站地址：{}", filename, src);
                 return null;
             }
-            File file = new File(dir, filename);
-            Files.write(file.toPath(), bytes);
+            if (imageStorageService == null)
+            {
+                log.warn("[真题爬取] 图片存储服务未注入，保留源站地址：{}", src);
+                return null;
+            }
 
-            String local = "/profile/" + IMG_DIR + "/" + paperId + "/" + filename;
-            cache.put(src, local);
-            return local;
+            String objectKey = IMG_DIR + "/" + paperId + "/" + filename;
+            try
+            {
+                StoredImage stored = imageStorageService.store(
+                        objectKey, new ByteArrayInputStream(bytes), bytes.length,
+                        ImageFileValidator.getContentType(ImageFileValidator.getExtension(filename)));
+                cache.put(src, stored.publicPath());
+                return stored.publicPath();
+            }
+            catch (Exception e)
+            {
+                log.warn("[真题爬取] 图片保存到存储失败，保留源站地址 {}：{}", src, e.getMessage());
+                return null;
+            }
         }
         catch (Exception e)
         {

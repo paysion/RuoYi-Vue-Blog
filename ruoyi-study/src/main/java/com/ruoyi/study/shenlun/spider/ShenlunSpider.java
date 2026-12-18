@@ -115,7 +115,7 @@ public class ShenlunSpider extends GkzhentiSpiderSupport
         String paperHtml = httpGetWithRetry(BASE_URL + "/paper/" + meta.id, 3);
         Document doc = Jsoup.parse(paperHtml);
 
-        // 2. 图片落地 + 改写 src 为本地 /profile 路径（与行测共用图片目录，按卷ID天然隔离）
+        // 2. 图片保存到统一图片存储 + 改写 src 为 /media 路径（与行测共用图片目录，按卷ID天然隔离）
         rewriteImages(doc, meta.id);
         String contentHtml = doc.getElementById("printcontent") != null
                 ? doc.getElementById("printcontent").html() : doc.body().html();

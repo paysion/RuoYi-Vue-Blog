@@ -17,6 +17,8 @@
 
 在此文件内搜索 `【填写】`，按提示配置。
 
+本机开发建议使用项目根目录的 `.env` 覆盖环境变量：复制 `.env.example` 为 `.env`（已被 Git 忽略）并填写，IDEA 运行 `RuoYiApplication` 时加载该文件即可。日常本地开发保持 `RUOYI_STORAGE_TYPE=local`；要在本机验证 COS 时再改成 `cos` 并填写 `COS_SECRET_ID` / `COS_SECRET_KEY`。
+
 ### 1. MySQL
 
 默认连接 `127.0.0.1:3306`，填写数据库名、用户名和密码。首次部署先按 [`sql/README.md`](sql/README.md) 导入数据库，基线文件为 `sql/ruoyi.sql`。
@@ -31,11 +33,45 @@
 
 ### 4. 上传路径
 
-`ruoyi.profile` 默认是 `D:/ruoyi/uploadPath`。
+`ruoyi.profile` 默认是 `D:/ruoyi/uploadPath`，用于保存非图片附件、本地模式图片，以及旧 `/profile/...` 图片。
 
 > **图片资源问题**：如果图片显示不了，请先将文件里的 `uploadPath` 资源全部放到 `D:/ruoyi/uploadPath`，或修改 yml 中的 `uploadPath` 到实际目录。
 
-### 5. 服务端口与管理端白名单
+### 5. 图片存储（本地 / 腾讯云 COS）
+
+博客图片统一通过 `ImageStorageService` 存储，业务数据只保存与域名无关的 `/media/<objectKey>` 路径，实际地址由后端 `/media/**` 临时跳转（302）到当前存储。
+
+- 本地开发默认使用 `local`，图片写入 `ruoyi.profile`。
+- 生产环境使用 `cos`，图片写入腾讯云 COS，浏览器上传仍由后端代理，不暴露密钥。
+- 以后备案域名下来，只需修改 `COS_PUBLIC_BASE_URL` 并重启，不需要改数据库和文章内容。
+
+常用环境变量（生产环境可写入服务器 `/opt/ruoyi-blog/config/ruoyi.env`）：
+
+| 变量 | 说明 | 默认值 |
+| --- | --- | --- |
+| `RUOYI_STORAGE_TYPE` | 存储类型：`local` 或 `cos`；生产 profile 默认 `cos` | `local` |
+| `RUOYI_STORAGE_MAX_IMAGE_SIZE` | 单张图片最大字节数 | `8388608` |
+| `COS_BUCKET` | COS 存储桶 | `pasion-blog-1304846545` |
+| `COS_REGION` | COS 地域 | `ap-shanghai` |
+| `COS_SECRET_ID` | 腾讯云 SecretId（禁止提交到仓库） | 空 |
+| `COS_SECRET_KEY` | 腾讯云 SecretKey（禁止提交到仓库） | 空 |
+| `COS_PUBLIC_BASE_URL` | 图片访问域名；以后更换备案域名只改这里 | `https://pasion-blog-1304846545.cos.ap-shanghai.myqcloud.com` |
+| `COS_PUBLIC_READ` | 上传时是否设置公共读 ACL | `true` |
+| `RUOYI_MEDIA_MIGRATION_ENABLED` | 是否启用旧 `/profile/...` 图片迁移 | `false` |
+| `RUOYI_MEDIA_MIGRATION_APPLY` | 迁移是否真正上传并写库；`false` 仅演练 | `false` |
+
+`type=cos` 时如果缺少 `COS_SECRET_ID`、`COS_SECRET_KEY`、`COS_BUCKET`、`COS_REGION` 或 `COS_PUBLIC_BASE_URL`，应用会直接启动失败，不会静默回退本地存储。
+
+#### 旧图片迁移
+
+1. 先备份数据库和 `ruoyi.profile` 对应的本地上传目录。
+2. 配置 `RUOYI_STORAGE_TYPE=cos` 及 COS 环境变量，`RUOYI_MEDIA_MIGRATION_ENABLED=true`、`RUOYI_MEDIA_MIGRATION_APPLY=false` 启动一次，查看日志中的可迁移数量、缺失文件和校验失败数量。
+3. 确认无误后设置 `RUOYI_MEDIA_MIGRATION_APPLY=true` 再启动一次，把 `/profile/...` 上传为 `legacy/...` 并回写为 `/media/legacy/...`。
+4. 迁移结束后关闭 `RUOYI_MEDIA_MIGRATION_ENABLED`。本地原文件不会删除，建议至少保留一个发布周期用于回滚。
+
+迁移只处理数据库字段中的精确 `/profile/...` 引用（含 `http://旧域名/profile/...`），找不到文件或图片校验失败时会保留原引用并记告警，重复执行是幂等的。
+
+### 6. 服务端口与管理端白名单
 
 - 后端默认端口：`8086`
 - 管理端白名单位于 yml 末尾：
