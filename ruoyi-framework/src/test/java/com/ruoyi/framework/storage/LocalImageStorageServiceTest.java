@@ -93,7 +93,7 @@ class LocalImageStorageServiceTest
                 "legacy/upload/中文 图.png", new ByteArrayInputStream(PNG_BYTES), PNG_BYTES.length, "image/png");
 
         assertThat(stored.objectKey()).isEqualTo("legacy/upload/中文 图.png");
-        assertThat(stored.publicPath()).isEqualTo("/media/legacy/upload/%E4%B8%AD%E6%96%87%20%E5%9B%BE.png");
+        assertThat(stored.publicPath()).isEqualTo("/media/legacy/upload/中文%20图.png");
         assertThat(storageService.resolveTargetUrl(stored.objectKey()))
                 .isEqualTo("/profile/legacy/upload/%E4%B8%AD%E6%96%87%20%E5%9B%BE.png");
 
@@ -131,5 +131,32 @@ class LocalImageStorageServiceTest
                 "image/svg+xml"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("仅支持");
+    }
+
+    @Test
+    void storeWithTitleShouldUseReadableTitleTimestampAndShortSuffix() throws Exception
+    {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "image.png", "image/png", PNG_BYTES);
+
+        StoredImage stored = storageService.store(file, "blog/article", "盐水/浓度问题");
+
+        assertThat(stored.objectKey()).matches(
+                "blog/article/\\d{4}/\\d{2}/\\d{2}/盐水-浓度问题-\\d{8}-\\d{6}-\\d{3}-[0-9a-f]{4}\\.png");
+        assertThat(stored.publicPath()).startsWith("/media/blog/article/")
+                .contains("盐水-浓度问题-");
+        assertThat(Files.exists(tempDir.resolve(stored.objectKey()))).isTrue();
+    }
+
+    @Test
+    void storeWithBlankTitleShouldFallbackToDefaultName() throws Exception
+    {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "image.png", "image/png", PNG_BYTES);
+
+        StoredImage stored = storageService.store(file, "blog/article", "  ");
+
+        assertThat(stored.objectKey()).matches(
+                "blog/article/\\d{4}/\\d{2}/\\d{2}/未命名-\\d{8}-\\d{6}-\\d{3}-[0-9a-f]{4}\\.png");
     }
 }

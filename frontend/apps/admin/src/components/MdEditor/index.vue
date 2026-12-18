@@ -294,8 +294,7 @@ export default {
         }
         callback([{
           url: res.data,
-          alt: uploadFile.name.replace(/\.[^.]+$/, ''),
-          title: uploadFile.name
+          alt: uploadFile.name.replace(/\.[^.]+$/, '')
         }])
         this.$modal.msgSuccess('图片已插入')
       } catch (e) {

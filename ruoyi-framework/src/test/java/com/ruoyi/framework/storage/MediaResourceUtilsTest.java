@@ -17,10 +17,12 @@ class MediaResourceUtilsTest
     }
 
     @Test
-    void toPublicPathShouldEncodeChineseAndSpaces()
+    void toPublicPathShouldKeepChineseReadableAndEncodeUnsafeCharacters()
     {
         assertThat(MediaResourceUtils.toPublicPath("blog/中文 图片.png"))
-                .isEqualTo("/media/blog/%E4%B8%AD%E6%96%87%20%E5%9B%BE%E7%89%87.png");
+                .isEqualTo("/media/blog/中文%20图片.png");
+        assertThat(MediaResourceUtils.toPublicPath("blog/a#b?c(1).png"))
+                .isEqualTo("/media/blog/a%23b%3Fc%281%29.png");
     }
 
     @Test
@@ -54,5 +56,21 @@ class MediaResourceUtilsTest
     void decodePathShouldPreservePlusSign()
     {
         assertThat(MediaResourceUtils.decodePath("a+b%20c.png")).isEqualTo("a+b c.png");
+    }
+
+    @Test
+    void sanitizeFileBaseNameShouldMatchLegacyArticleNaming()
+    {
+        assertThat(MediaResourceUtils.sanitizeFileBaseName(" 盐水/浓度:问题?* "))
+                .isEqualTo("盐水-浓度-问题");
+        assertThat(MediaResourceUtils.sanitizeFileBaseName(null)).isEqualTo("未命名");
+        assertThat(MediaResourceUtils.sanitizeFileBaseName("   ")).isEqualTo("未命名");
+        assertThat(MediaResourceUtils.sanitizeFileBaseName("///")).isEqualTo("未命名");
+    }
+
+    @Test
+    void sanitizeFileBaseNameShouldTruncateLongTitleByCodePoint()
+    {
+        assertThat(MediaResourceUtils.sanitizeFileBaseName("盐".repeat(50))).hasSize(40);
     }
 }

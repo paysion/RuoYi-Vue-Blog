@@ -168,7 +168,7 @@ class LegacyMediaMigratorTest
         when(imageStorageService.store(eq("legacy/blog_xingce/1/图.png"),
                 any(InputStream.class), eq((long) PNG_BYTES.length), eq("image/png")))
                 .thenReturn(new StoredImage("cos", "legacy/blog_xingce/1/图.png",
-                        "/media/legacy/blog_xingce/1/%E5%9B%BE.png"));
+                        "/media/legacy/blog_xingce/1/图.png"));
 
         LegacyMediaMigrator.MigrationStats stats = new LegacyMediaMigrator(
                 jdbcOperations, imageStorageService, tempDir, true).migrate();
@@ -176,7 +176,7 @@ class LegacyMediaMigratorTest
         assertThat(stats.getUpdatedRows()).isEqualTo(1);
         verify(jdbcOperations).update(
                 eq("UPDATE `blog_article` SET `content` = ? WHERE `id` = ?"),
-                eq("![图](/media/legacy/blog_xingce/1/%E5%9B%BE.png)"),
+                eq("![图](/media/legacy/blog_xingce/1/图.png)"),
                 eq(1L));
     }
 

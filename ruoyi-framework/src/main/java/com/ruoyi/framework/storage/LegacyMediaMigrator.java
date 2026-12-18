@@ -219,7 +219,7 @@ public class LegacyMediaMigrator
         }
 
         String migratedKey = MediaResourceUtils.buildMigratedKey(normalizedRelativePath);
-        String publicPath = MediaResourceUtils.PUBLIC_PREFIX + MediaResourceUtils.encodePath(migratedKey);
+        String publicPath = MediaResourceUtils.toPublicPath(migratedKey);
 
         if (!apply)
         {

@@ -45,6 +45,23 @@ public abstract class AbstractImageStorageService implements ImageStorageService
         }
     }
 
+    @Override
+    public StoredImage store(MultipartFile file, String keyPrefix, String title) throws IOException
+    {
+        String extension = ImageFileValidator.validateAndGetExtension(file, properties.getMaxImageSize());
+        String prefix = MediaResourceUtils.normalizeObjectKey(keyPrefix);
+        String baseName = MediaResourceUtils.sanitizeFileBaseName(title);
+        LocalDateTime now = LocalDateTime.now();
+        String objectKey = prefix + "/" + now.format(DATE_PATH) + "/"
+                + baseName + "-"
+                + now.format(FILE_TIMESTAMP) + "-"
+                + IdUtils.fastSimpleUUID().substring(0, 4) + "." + extension;
+        try (InputStream inputStream = file.getInputStream())
+        {
+            return putInternal(objectKey, inputStream, file.getSize());
+        }
+    }
+
     /**
      * 按指定对象 key 保存图片流。
      *

@@ -326,8 +326,8 @@ public class BlogArticleServiceImpl implements IBlogArticleService {
     @Override
     public String uploadImage(MultipartFile file, String title) {
         try {
-            // 标题参数仅为兼容现有上传接口保留，对象 key 使用随机名，避免中文和特殊字符进入 URL。
-            return imageStorageService.store(file, "blog/article").publicPath();
+            // 文章正文图片使用“文章标题-时间戳-随机后缀”命名，便于在 COS 控制台和正文中辨认。
+            return imageStorageService.store(file, "blog/article", title).publicPath();
         } catch (Exception e) {
             throw new RuntimeException("图片上传失败：" + e.getMessage(), e);
         }

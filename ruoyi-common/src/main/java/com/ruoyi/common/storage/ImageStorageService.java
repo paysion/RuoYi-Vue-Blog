@@ -13,6 +13,13 @@ public interface ImageStorageService
 {
     StoredImage store(MultipartFile file, String keyPrefix) throws IOException;
 
+    /**
+     * 按“可读标题 + 时间戳 + 短随机后缀”生成对象 key 并保存图片。
+     *
+     * <p>用于文章正文图片等需要从文件名辨认内容的场景；标题会清理非法文件名字符。</p>
+     */
+    StoredImage store(MultipartFile file, String keyPrefix, String title) throws IOException;
+
     StoredImage store(String objectKey, InputStream inputStream, long contentLength, String contentType)
             throws IOException;
 
