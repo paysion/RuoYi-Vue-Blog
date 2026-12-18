@@ -217,6 +217,20 @@ const portalRoutes: RouteRecordRaw[] = [
         meta: { title: '人民时评', roles: ['common'], section: 'shenlun', hideNavbar: true }
       },
       // 行测、申论 · 往年真题
+      // 行测 · 专项专题资料库（纯查阅型题库，独立于往年真题）
+      {
+        path: 'xingce/specials',
+        name: 'XingceSpecialList',
+        component: () => import('@/views/xingce/XingceSpecialList.vue'),
+        meta: { title: '行测专项专题', roles: ['common'], section: 'xingce' }
+      },
+      {
+        path: 'xingce/specials/:topicId',
+        name: 'XingceSpecialTopic',
+        component: () => import('@/views/xingce/XingceSpecialTopic.vue'),
+        meta: { title: '行测专项专题', roles: ['common'], section: 'xingce' }
+      },
+      // 行测、申论 · 往年真题
       {
         path: 'xingce/papers',
         name: 'XingcePaperList',
