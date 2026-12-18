@@ -48,6 +48,17 @@
           </div>
         </template>
       </nav>
+      <div class="sb-footer">
+        <button
+          type="button"
+          class="sb-back-workbench"
+          :title="sidebarCollapsed ? '返回工作台' : ''"
+          aria-label="返回工作台"
+          @click="backToWorkbench">
+          <i class="el-icon-back" aria-hidden="true"></i>
+          <span class="sb-back-label">返回工作台</span>
+        </button>
+      </div>
     </aside>
 
     <!-- ==================== 内容区 ==================== -->
@@ -174,6 +185,11 @@ export default {
     // 返回博客首页
     backToBlog() {
       this.$router.push('/blog/home')
+    },
+
+    // 返回工作台入口
+    backToWorkbench() {
+      this.$router.push({ name: 'WorkbenchHome' }).catch(() => {})
     }
   }
 }
@@ -356,6 +372,44 @@ export default {
   &.sub { padding-left: 22px; font-size: 13.5px; }
 }
 
+.sb-footer {
+  padding: 12px;
+  border-top: 1px solid $gk-glass-border;
+}
+
+.sb-back-workbench {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgba(74, 124, 116, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.36);
+  color: $gk-text-soft;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+
+  i {
+    font-size: 14px;
+  }
+
+  &:hover {
+    border-color: rgba(74, 124, 116, 0.3);
+    background: rgba(255, 255, 255, 0.66);
+    color: $gk-accent-blue;
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba(74, 124, 116, 0.34);
+    outline-offset: 3px;
+  }
+}
+
 // 桌面端收起态：保留图标导航，内容区自动让出宽度
 @media (min-width: 901px) {
   .workbench-page.sidebar-collapsed {
@@ -441,6 +495,20 @@ export default {
       right: 8px;
       font-size: 8px;
     }
+
+    .sb-footer {
+      padding: 10px 8px;
+    }
+
+    .sb-back-workbench {
+      min-height: 38px;
+      padding: 0;
+      gap: 0;
+    }
+
+    .sb-back-label {
+      display: none;
+    }
   }
 }
 
@@ -481,6 +549,16 @@ export default {
   .sb-scroll { display: flex; flex: 1; overflow-x: auto; padding: 8px; }
   .sb-group { display: none; }
   .sb-item { flex-shrink: 0; margin-bottom: 0; }
+  .sb-footer {
+    flex-shrink: 0;
+    padding: 0 8px;
+    border-top: 0;
+  }
+  .sb-back-workbench {
+    width: auto;
+    min-height: 38px;
+    white-space: nowrap;
+  }
   .wb-content { padding: 16px; }
 }
 </style>
