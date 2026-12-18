@@ -60,6 +60,26 @@ user:
     maxRetryCount: 5
     lockTime: 10
 
+# ==================== PDF 转 Word ====================
+tool:
+  pdf-convert:
+    enabled: "${WPS_CONVERT_ENABLED:true}"
+    app-id: "${WPS_CONVERT_APP_ID:}"
+    app-secret: "${WPS_CONVERT_APP_SECRET:}"
+    base-url: "${WPS_CONVERT_BASE_URL:https://solution.wps.cn}"
+    # 仅本地存储模式使用；WPS 必须能从公网访问该后端地址，部署时不要使用 localhost。
+    # COS 存储模式会自动把源 PDF 上传到 COS 并生成临时签名地址，此配置不参与 URL 拼接。
+    public-base-url: "${WPS_CONVERT_PUBLIC_BASE_URL:}"
+    max-file-size-bytes: "${WPS_CONVERT_MAX_FILE_SIZE_BYTES:52428800}"
+    connect-timeout-ms: "${WPS_CONVERT_CONNECT_TIMEOUT_MS:10000}"
+    read-timeout-ms: "${WPS_CONVERT_READ_TIMEOUT_MS:30000}"
+    poll-interval-ms: "${WPS_CONVERT_POLL_INTERVAL_MS:3000}"
+    max-poll-minutes: "${WPS_CONVERT_MAX_POLL_MINUTES:15}"
+    task-expire-minutes: "${WPS_CONVERT_TASK_EXPIRE_MINUTES:60}"
+    result-retention-days: "${WPS_CONVERT_RESULT_RETENTION_DAYS:7}"
+    worker-threads: "${WPS_CONVERT_WORKER_THREADS:2}"
+    max-scan-per-round: "${WPS_CONVERT_MAX_SCAN_PER_ROUND:6}"
+
 # ==================== Spring 核心配置 ====================
 spring:
   autoconfigure:
@@ -71,8 +91,8 @@ spring:
     active: druid,email
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 20MB
+      max-file-size: "${SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE:50MB}"
+      max-request-size: "${SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE:55MB}"
   jackson:
     time-zone: GMT+8
     date-format: yyyy-MM-dd HH:mm:ss

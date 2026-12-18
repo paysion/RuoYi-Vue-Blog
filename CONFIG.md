@@ -71,7 +71,28 @@
 
 迁移只处理数据库字段中的精确 `/profile/...` 引用（含 `http://旧域名/profile/...`），找不到文件或图片校验失败时会保留原引用并记告警，重复执行是幂等的。
 
-### 6. 服务端口与管理端白名单
+### 6. PDF 转 Word（WPS 开放平台）
+
+PDF 转 Word 通过 WPS 异步转换接口实现，源 PDF 的托管方式取决于 `RUOYI_STORAGE_TYPE`：
+
+- `local`：源 PDF 保存在 `ruoyi.profile` 下，通过 `{WPS_CONVERT_PUBLIC_BASE_URL}/open/pdf-convert/source/{token}.pdf` 提供给 WPS 下载，因此该地址必须是 WPS 可访问的公网后端地址。
+- `cos`：源 PDF 上传到 `COS_BUCKET` 的 `tool/pdf-convert/source/` 前缀下，后端生成短时签名 GET 地址交给 WPS，任务结束或失败后自动删除源对象。此模式不需要配置 `WPS_CONVERT_PUBLIC_BASE_URL`。
+
+转换结果仍保存在本地 `ruoyi.profile/tool/pdf-convert/result/`，用户下载时走后端权限校验接口，默认保留 7 天。
+
+常用环境变量：
+
+| 变量 | 说明 | 默认值 |
+| --- | --- | --- |
+| `WPS_CONVERT_ENABLED` | 是否启用 PDF 转 Word 服务 | `true` |
+| `WPS_CONVERT_APP_ID` | WPS 开放平台应用 AppId | 空 |
+| `WPS_CONVERT_APP_SECRET` | WPS 开放平台应用 AppSecret（禁止提交到仓库） | 空 |
+| `WPS_CONVERT_BASE_URL` | WPS API 地址 | `https://solution.wps.cn` |
+| `WPS_CONVERT_PUBLIC_BASE_URL` | 仅 `local` 模式使用的本系统公网后端基础地址 | 空（回退 `RUOYI_DOMAIN`） |
+| `WPS_CONVERT_TASK_EXPIRE_MINUTES` | WPS 任务过期时间，也是 COS 源文件临时地址有效期 | `60` |
+| `WPS_CONVERT_RESULT_RETENTION_DAYS` | 转换结果本地保留天数 | `7` |
+
+### 7. 服务端口与管理端白名单
 
 - 后端默认端口：`8086`
 - 管理端白名单位于 yml 末尾：

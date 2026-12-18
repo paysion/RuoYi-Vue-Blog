@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.tool.pdf.mapper.PdfConvertTaskMapper">
+
+    <resultMap id="PdfConvertTaskResult" type="com.ruoyi.tool.pdf.domain.PdfConvertTask">
+        <id property="id" column="id" />
+        <result property="userId" column="user_id" />
+        <result property="createBy" column="create_by" />
+        <result property="originalName" column="original_name" />
+        <result property="sourcePath" column="source_path" />
+        <result property="sourceToken" column="source_token" />
+        <result property="sourceSize" column="source_size" />
+        <result property="wpsTaskId" column="wps_task_id" />
+        <result property="targetFormat" column="target_format" />
+        <result property="status" column="status" />
+        <result property="progress" column="progress" />
+        <result property="wpsStatus" column="wps_status" />
+        <result property="pageBegin" column="page_begin" />
+        <result property="pageEnd" column="page_end" />
+        <result property="textUnify" column="text_unify" />
+        <result property="resultPath" column="result_path" />
+        <result property="resultName" column="result_name" />
+        <result property="resultSize" column="result_size" />
+        <result property="errorMsg" column="error_msg" />
+        <result property="expireTime" column="expire_time" />
+        <result property="submittedTime" column="submitted_time" />
+        <result property="finishTime" column="finish_time" />
+        <result property="createTime" column="create_time" />
+        <result property="updateTime" column="update_time" />
+    </resultMap>
+
+    <sql id="selectTaskColumns">
+        id, user_id, create_by, original_name, source_path, source_token, source_size,
+        wps_task_id, target_format, status, progress, wps_status, page_begin, page_end,
+        text_unify, result_path, result_name, result_size, error_msg, expire_time,
+        submitted_time, finish_time, create_time, update_time
+    </sql>
+
+    <insert id="insertTask" parameterType="com.ruoyi.tool.pdf.domain.PdfConvertTask"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tool_pdf_convert_task
+        (user_id, create_by, original_name, source_path, source_token, source_size,
+         target_format, status, progress, page_begin, page_end, text_unify,
+         expire_time, create_time, update_time)
+        VALUES
+        (#{userId}, #{createBy}, #{originalName}, #{sourcePath}, #{sourceToken}, #{sourceSize},
+         #{targetFormat}, #{status}, #{progress}, #{pageBegin}, #{pageEnd}, #{textUnify},
+         #{expireTime}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="selectTaskById" parameterType="long" resultMap="PdfConvertTaskResult">
+        SELECT <include refid="selectTaskColumns" />
+        FROM tool_pdf_convert_task
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectTaskBySourceToken" parameterType="string" resultMap="PdfConvertTaskResult">
+        SELECT <include refid="selectTaskColumns" />
+        FROM tool_pdf_convert_task
+        WHERE source_token = #{sourceToken}
+        LIMIT 1
+    </select>
+
+    <select id="selectTaskList" parameterType="com.ruoyi.tool.pdf.domain.PdfConvertTask"
+            resultMap="PdfConvertTaskResult">
+        SELECT <include refid="selectTaskColumns" />
+        FROM tool_pdf_convert_task
+        WHERE user_id = #{userId}
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        ORDER BY create_time DESC, id DESC
+        LIMIT 200
+    </select>
+
+    <select id="selectActiveTaskIds" resultType="long">
+        SELECT id
+        FROM tool_pdf_convert_task
+        WHERE status IN
+        <foreach collection="statuses" item="status" open="(" separator="," close=")">
+            #{status}
+        </foreach>
+        ORDER BY update_time ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectCleanupTaskIds" resultType="long">
+        SELECT id
+        FROM tool_pdf_convert_task
+        WHERE status IN ('SUCCESS', 'FAILED', 'INTERRUPTED', 'EXPIRED')
+          AND COALESCE(update_time, create_time) &lt; #{before}
+        ORDER BY COALESCE(update_time, create_time) ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="markSubmitting">
+        UPDATE tool_pdf_convert_task
+        SET status = 'SUBMITTING', progress = 0, error_msg = NULL, update_time = NOW()
+        WHERE id = #{id} AND status = 'CREATED'
+    </update>
+
+    <update id="markSubmitted">
+        UPDATE tool_pdf_convert_task
+        SET status = 'QUEUED', wps_task_id = #{wpsTaskId}, submitted_time = #{submittedTime},
+            error_msg = NULL, update_time = NOW()
+        WHERE id = #{id} AND status = 'SUBMITTING'
+    </update>
+
+    <update id="updateProgress">
+        UPDATE tool_pdf_convert_task
+        SET status = #{status}, progress = #{progress}, wps_status = #{wpsStatus},
+            error_msg = #{errorMsg}, update_time = NOW()
+        WHERE id = #{id}
+          AND status IN ('CREATED', 'SUBMITTING', 'QUEUED', 'PROCESSING', 'DOWNLOADING')
+    </update>
+
+    <update id="markSuccess">
+        UPDATE tool_pdf_convert_task
+        SET status = #{status}, progress = #{progress}, wps_status = #{wpsStatus},
+            result_path = #{resultPath}, result_name = #{resultName}, result_size = #{resultSize},
+            error_msg = NULL, finish_time = NOW(), update_time = NOW()
+        WHERE id = #{id}
+          AND status IN ('CREATED', 'SUBMITTING', 'QUEUED', 'PROCESSING', 'DOWNLOADING')
+    </update>
+
+    <update id="markTerminal">
+        UPDATE tool_pdf_convert_task
+        SET status = #{status}, wps_status = #{wpsStatus}, error_msg = #{errorMsg},
+            finish_time = NOW(), update_time = NOW()
+        WHERE id = #{id}
+          AND status IN ('CREATED', 'SUBMITTING', 'QUEUED', 'PROCESSING', 'DOWNLOADING')
+    </update>
+
+    <delete id="deleteTaskById" parameterType="long">
+        DELETE FROM tool_pdf_convert_task WHERE id = #{id}
+    </delete>
+
+</mapper>
