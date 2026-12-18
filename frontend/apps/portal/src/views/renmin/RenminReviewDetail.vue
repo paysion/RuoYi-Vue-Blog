@@ -1,113 +1,162 @@
 <template>
-  <div class="renmin-article-page" :style="pageStyle">
-    <div class="page">
-      <!-- 顶部标题区：返回/归档 + 居中大标题 + 右下报纸印章 -->
-      <header class="article-header">
-        <div class="header-top">
-          <button type="button" class="back-link" @click="goBack"><i class="el-icon-arrow-left"></i> 返回列表</button>
-          <button v-if="article.id" type="button" class="archive-btn" @click="toggleArchive">
-            <i :class="article.archived === '1' ? 'el-icon-folder-remove' : 'el-icon-folder-add'"></i>
-            <span>{{ article.archived === '1' ? '取消归档' : '归档' }}</span>
-          </button>
+  <div class="renmin-article-page">
+    <header class="renmin-detail-topbar">
+      <button type="button" class="detail-top-btn detail-back-btn" @click="goBack">
+        <i class="el-icon-arrow-left"></i> 返回人民时评
+      </button>
+      <button v-if="article.id" type="button" class="detail-top-btn detail-archive-btn" @click="toggleArchive">
+        <i :class="article.archived === '1' ? 'el-icon-folder-remove' : 'el-icon-folder-add'"></i>
+        <span>{{ article.archived === '1' ? '取消归档' : '归档' }}</span>
+      </button>
+    </header>
+
+    <div class="renmin-detail-shell">
+      <section class="renmin-detail-heading">
+        <h1 class="article-title">{{ cleanTitle }}</h1>
+        <div class="article-meta">
+          <span v-if="article.author">{{ article.author }}</span>
+          <span v-if="article.publishTime">{{ formatDate(article.publishTime) }}</span>
+          <span>{{ article.source || '人民日报' }}</span>
+          <span v-if="edition">{{ edition }}</span>
         </div>
+      </section>
 
-        <div class="article-heading">
-          <h1 class="article-title">{{ cleanTitle }}</h1>
-          <div class="article-meta">
-            <span v-if="article.author">{{ article.author }}</span>
-            <span v-if="article.publishTime">{{ formatDate(article.publishTime) }}</span>
-            <span>{{ article.source || '人民日报' }}</span>
-            <span v-if="edition">{{ edition }}</span>
-          </div>
-        </div>
-
-        <div class="newspaper-mark">人民日报</div>
-      </header>
-
-      <!-- 左右两栏 -->
-      <main class="article-layout">
-        <!-- 左栏：原文正文纸张 -->
+      <main class="renmin-detail-layout">
         <article v-loading="loading" class="article-paper">
-          <div v-if="article.id" class="article-content" ref="articleContent" v-html="sanitizedContent" @mouseup="handleSelection"></div>
+          <div
+            v-if="article.id"
+            class="article-content"
+            ref="articleContent"
+            v-html="sanitizedContent"
+            @mouseup="handleSelection"></div>
           <el-empty v-if="!loading && !article.id" description="文章不存在" />
           <div v-if="article.id" class="article-footer">
             <span>最后更新于 {{ footerUpdated }}</span>
-            <a v-if="article.sourceUrl" :href="article.sourceUrl" target="_blank" rel="noopener">阅读原文</a>
+            <a v-if="article.sourceUrl" :href="article.sourceUrl" target="_blank" rel="noopener">阅读原文 ↗</a>
           </div>
         </article>
 
-        <!-- 右栏：结构化批注 -->
-        <aside class="sidebar">
-          <!-- 图例 + 添加批注 -->
-          <section class="sidebar-section">
-            <h2 class="section-title"><span class="icon">◇</span>批注标签</h2>
-            <div class="legend">
-              <span v-for="l in legend" :key="l.cls" class="legend-pill" :style="{ background: l.bg, color: l.color }">
-                {{ l.label }}
-              </span>
+        <aside class="renmin-sidebar" aria-label="批注标签与研读批注">
+          <div class="sidebar-head">
+            <div class="sidebar-title-row">
+              <h2 class="section-title"><span class="section-icon">◇</span> 批注标签</h2>
+              <span class="notes-total"><strong>{{ annotations.length }}</strong> 条批注</span>
             </div>
-            <button type="button" class="annotation-button" @click="openAdd">＋ 添加批注</button>
-          </section>
 
-          <!-- 批注条目列表 -->
-          <section class="sidebar-section">
-            <h2 class="section-title"><span class="icon">▤</span>批注列表</h2>
-            <div v-for="(a, i) in annotations" :key="a.id" class="annot-item">
+            <div class="tag-filter-grid" role="group" aria-label="按批注标签筛选">
+              <button
+                v-for="l in legend"
+                :key="l.cls"
+                type="button"
+                class="tag-filter-btn"
+                :class="{ 'is-active': activeTag === l.cls }"
+                :aria-pressed="activeTag === l.cls ? 'true' : 'false'"
+                @click="toggleTag(l.cls)">
+                <i class="tag-dot" :style="{ background: l.dot }"></i>
+                <span>{{ l.label }}</span>
+                <em>{{ tagCount(l.cls) }}</em>
+              </button>
+            </div>
+
+            <button type="button" class="annotation-button" @click="openAdd">
+              <span class="plus">＋</span> 添加批注
+            </button>
+          </div>
+
+          <div class="notes-status">
+            <span>{{ filterStatusLabel }}</span>
+            <strong>{{ filterStatusCount }}</strong>
+          </div>
+
+          <div class="annotation-list">
+            <article v-for="a in filteredAnnotations" :key="a.id" class="annot-card">
               <div class="annot-item-head">
                 <span class="annot-tag" :style="tagStyle(a.tag)">{{ tagLabel(a.tag) }}</span>
                 <span class="annot-ops">
-                  <i class="el-icon-top" title="上移" @click="move(i, -1)"></i>
-                  <i class="el-icon-bottom" title="下移" @click="move(i, 1)"></i>
-                  <i class="el-icon-edit" title="编辑" @click="openEdit(a)"></i>
-                  <i class="el-icon-delete" title="删除" @click="remove(a)"></i>
+                  <button
+                    type="button"
+                    class="annot-op"
+                    title="上移"
+                    aria-label="上移批注"
+                    :disabled="!canMove(a, -1)"
+                    @click="move(a, -1)"><i class="el-icon-top"></i></button>
+                  <button
+                    type="button"
+                    class="annot-op"
+                    title="下移"
+                    aria-label="下移批注"
+                    :disabled="!canMove(a, 1)"
+                    @click="move(a, 1)"><i class="el-icon-bottom"></i></button>
+                  <button
+                    type="button"
+                    class="annot-op"
+                    title="编辑"
+                    aria-label="编辑批注"
+                    @click="openEdit(a)"><i class="el-icon-edit"></i></button>
+                  <button
+                    type="button"
+                    class="annot-op annot-op-danger"
+                    title="删除"
+                    aria-label="删除批注"
+                    @click="remove(a)"><i class="el-icon-delete"></i></button>
                 </span>
               </div>
               <div class="annot-content">{{ a.content }}</div>
-            </div>
-            <el-empty v-if="annotations.length === 0" description="暂无批注" :image-size="60" />
-          </section>
+            </article>
+
+            <el-empty
+              v-if="filteredAnnotations.length === 0"
+              :description="annotations.length ? '该标签下暂无批注' : '暂无批注'"
+              :image-size="58" />
+          </div>
         </aside>
       </main>
+    </div>
 
-      <!-- 添加/编辑弹窗 -->
-      <el-dialog v-model="dialogVisible" :title="form.id ? '编辑批注' : '添加批注'" width="420px" append-to-body>
-        <el-form label-width="52px">
-          <el-form-item label="标签">
-            <el-radio-group v-model="form.tag">
-              <el-radio v-for="c in legend" :key="c.cls" :value="c.cls">
-                <span class="tag-pill" :style="{ background: c.bg, color: c.color }">{{ c.label }}</span>
-              </el-radio>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item label="内容">
-            <el-input type="textarea" v-model="form.content" :rows="4" placeholder="输入批注内容" />
-          </el-form-item>
-        </el-form>
-        <template #footer><span>
-          <el-button size="small" @click="dialogVisible = false">取消</el-button>
-          <el-button size="small" type="primary" @click="saveAnnotation">保存</el-button>
-        </span></template>
-      </el-dialog>
+    <el-dialog
+      v-model="dialogVisible"
+      :title="form.id ? '编辑批注' : '添加批注'"
+      width="min(420px, calc(100vw - 32px))"
+      append-to-body>
+      <el-form label-width="52px">
+        <el-form-item label="标签">
+          <el-radio-group v-model="form.tag">
+            <el-radio v-for="c in legend" :key="c.cls" :value="c.cls">
+              <span class="tag-pill" :style="{ background: c.bg, color: c.color }">{{ c.label }}</span>
+            </el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="内容">
+          <el-input type="textarea" v-model="form.content" :rows="4" placeholder="输入批注内容" />
+        </el-form-item>
+      </el-form>
+      <template #footer><span>
+        <el-button size="small" @click="dialogVisible = false">取消</el-button>
+        <el-button size="small" type="primary" @click="saveAnnotation">保存</el-button>
+      </span></template>
+    </el-dialog>
 
-      <!-- 浮动标记工具栏 -->
-      <div v-if="toolbar.show" class="mark-toolbar" :style="{ left: toolbar.x + 'px', top: toolbar.y + 'px' }">
-        <button class="tb-btn" title="加粗" @mousedown.prevent @click="applyMark('bold')"><b>B</b></button>
-        <button class="tb-btn" title="下划线" @mousedown.prevent @click="applyMark('underline')"><u>U</u></button>
-        <button class="tb-btn" title="波浪线" @mousedown.prevent @click="applyMark('wavy')"><span style="text-decoration: underline wavy #e53935;">A</span></button>
-        <span v-for="c in legend" :key="c.cls" class="tb-color" :style="{ background: c.bg }"
-              :title="c.label" @mousedown.prevent @click="applyMark('highlight-' + c.cls)"></span>
-        <button class="tb-btn tb-clear" title="清除标记" @mousedown.prevent @click="clearMarks">清除</button>
-      </div>
+    <div v-if="toolbar.show" class="mark-toolbar" :style="{ left: toolbar.x + 'px', top: toolbar.y + 'px' }">
+      <button type="button" class="tb-btn" title="加粗" @mousedown.prevent @click="applyMark('bold')"><b>B</b></button>
+      <button type="button" class="tb-btn" title="下划线" @mousedown.prevent @click="applyMark('underline')"><u>U</u></button>
+      <button type="button" class="tb-btn" title="波浪线" @mousedown.prevent @click="applyMark('wavy')"><span class="tb-wavy">A</span></button>
+      <span
+        v-for="c in legend"
+        :key="c.cls"
+        class="tb-color"
+        :style="{ background: c.bg }"
+        :title="c.label"
+        @mousedown.prevent
+        @click="applyMark('highlight-' + c.cls)"></span>
+      <button type="button" class="tb-btn tb-clear" title="清除标记" @mousedown.prevent @click="clearMarks">清除</button>
     </div>
   </div>
 </template>
-
 <script>
 import DOMPurify from 'dompurify'
 import { getRenmin, listMarkers, addMarker, delMarker, listAnnotations, addAnnotation, updateAnnotation, delAnnotation, archiveRenmin, unarchiveRenmin } from '@shared/api/blog_article/renmin'
 import { getSelectionOffsets, applyMarkers } from '@shared/utils/textMarker'
 import { archiveConfirmText, unarchiveConfirm } from '@shared/utils/renminArchive'
-import bgImg from '@/assets/img/article_bg_05.webp'
 // 霞鹜文楷 web 字体（常规 + 加粗，unicode-range 按需加载）
 import 'lxgw-wenkai-webfont/lxgwwenkai-regular.css'
 import 'lxgw-wenkai-webfont/lxgwwenkai-bold.css'
@@ -118,20 +167,20 @@ export default {
     return {
       article: {},
       loading: false,
-      bgImg,
       markers: [],
       annotations: [],
+      activeTag: '',
       toolbar: { show: false, x: 0, y: 0, start: null, end: null, text: '' },
       dialogVisible: false,
       form: { id: null, articleId: null, tag: 'point', content: '', sortOrder: 0 },
       // 图例：6 类语义标签（低饱和 pastel，与正文高亮同步）
       legend: [
-        { label: '论点', cls: 'point', bg: '#eee4a5', color: '#746528' },
-        { label: '背景/问题', cls: 'issue', bg: '#efd0a8', color: '#8b5e2d' },
-        { label: '论据', cls: 'evidence', bg: '#bddde7', color: '#416e7b' },
-        { label: '原因', cls: 'reason', bg: '#e9bfd0', color: '#86546a' },
-        { label: '意义', cls: 'meaning', bg: '#d9c6e5', color: '#6d557c' },
-        { label: '金句', cls: 'quote', bg: '#c8e3b9', color: '#507443' }
+        { label: '论点', cls: 'point', bg: '#eee4a5', dot: '#d3bf58', color: '#746528' },
+        { label: '背景/问题', cls: 'issue', bg: '#efd0a8', dot: '#d6a86c', color: '#8b5e2d' },
+        { label: '论据', cls: 'evidence', bg: '#bddde7', dot: '#76b4c4', color: '#416e7b' },
+        { label: '原因', cls: 'reason', bg: '#e9bfd0', dot: '#d697b4', color: '#86546a' },
+        { label: '意义', cls: 'meaning', bg: '#d9c6e5', dot: '#b79aca', color: '#6d557c' },
+        { label: '金句', cls: 'quote', bg: '#c8e3b9', dot: '#8fc27c', color: '#507443' }
       ]
     }
   },
@@ -146,12 +195,21 @@ export default {
       const m = (this.article.title || '').match(/^(\d+版)/)
       return m ? m[1] : ''
     },
-    // 页面背景：暖纸色调遮罩 + 背景图（配合背景图营造氛围，正文纸张近不透明）
-    pageStyle() {
-      return { backgroundImage: `linear-gradient(rgba(238, 231, 216, 0.28), rgba(238, 231, 216, 0.28)), url(${this.bgImg})` }
-    },
     footerUpdated() {
       return this.formatDate(this.article.updateTime || this.article.fetchTime || this.article.publishTime)
+    },
+    filteredAnnotations() {
+      if (!this.activeTag) return this.annotations
+      return this.annotations.filter(item => item.tag === this.activeTag)
+    },
+    filterStatusLabel() {
+      if (!this.activeTag) return '全部批注'
+      const current = this.legend.find(item => item.cls === this.activeTag)
+      return current ? current.label : '全部批注'
+    },
+    filterStatusCount() {
+      if (!this.activeTag) return `${this.annotations.length} 条`
+      return `${this.filteredAnnotations.length} 条 / 共 ${this.annotations.length} 条`
     }
   },
   watch: {
@@ -164,6 +222,7 @@ export default {
     async load() {
       const id = this.$route.params.id
       if (!id) return
+      this.activeTag = ''
       this.loading = true
       try {
         const res = await getRenmin(id)
@@ -308,7 +367,7 @@ export default {
     tagLabel(cls) { const c = this.legend.find(l => l.cls === cls); return c ? c.label : cls },
     tagStyle(cls) { const c = this.legend.find(l => l.cls === cls); return c ? { background: c.bg, color: c.color } : {} },
     openAdd() {
-      this.form = { id: null, articleId: this.article.id, tag: 'point', content: '', sortOrder: this.annotations.length }
+      this.form = { id: null, articleId: this.article.id, tag: this.activeTag || 'point', content: '', sortOrder: this.annotations.length }
       this.dialogVisible = true
     },
     openEdit(a) {
@@ -334,20 +393,36 @@ export default {
         await this.loadAnnotations()
       } catch (e) { console.error('删除批注失败', e) }
     },
-    async move(index, dir) {
-      const target = index + dir
-      if (target < 0 || target >= this.annotations.length) return
-      const a = this.annotations[index]
-      const b = this.annotations[target]
-      const temp = a.sortOrder
-      a.sortOrder = b.sortOrder
-      b.sortOrder = temp
-      this.annotations.splice(index, 1)
-      this.annotations.splice(target, 0, a)
+    tagCount(cls) {
+      return this.annotations.filter(item => item.tag === cls).length
+    },
+    toggleTag(cls) {
+      this.activeTag = this.activeTag === cls ? '' : cls
+    },
+    canMove(annotation, direction) {
+      const index = this.filteredAnnotations.findIndex(item => item.id === annotation.id)
+      const target = index + direction
+      return index >= 0 && target >= 0 && target < this.filteredAnnotations.length
+    },
+    async move(annotation, direction) {
+      const index = this.filteredAnnotations.findIndex(item => item.id === annotation.id)
+      const targetIndex = index + direction
+      if (index < 0 || targetIndex < 0 || targetIndex >= this.filteredAnnotations.length) return
+      const target = this.filteredAnnotations[targetIndex]
+      const previousOrder = annotation.sortOrder
+      const targetOrder = target.sortOrder
+      annotation.sortOrder = targetOrder
+      target.sortOrder = previousOrder
+      this.annotations = [...this.annotations].sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder))
       try {
-        await updateAnnotation({ id: a.id, sortOrder: a.sortOrder })
-        await updateAnnotation({ id: b.id, sortOrder: b.sortOrder })
-      } catch (e) { console.error('排序失败', e) }
+        await Promise.all([
+          updateAnnotation({ id: annotation.id, sortOrder: annotation.sortOrder }),
+          updateAnnotation({ id: target.id, sortOrder: target.sortOrder })
+        ])
+      } catch (e) {
+        console.error('排序失败', e)
+        await this.loadAnnotations()
+      }
     }
   }
 }
@@ -355,205 +430,172 @@ export default {
 
 <style lang="scss" scoped>
 .renmin-article-page {
-  // 暖纸张主题变量
-  --rp-page-bg: #eee7d8;
-  --rp-paper: #fbf8ef;
-  --rp-side: #f5f0e5;
-  --rp-paper-deep: #eee7d8;
-  --rp-ink: #403b34;
-  --rp-ink-dark: #29251f;
-  --rp-ink-light: #918675;
-  --rp-line: #d8cebc;
-  --rp-gold: #a7894e;
-  --rp-gold-light: #eadc9f;
-  --rp-shadow: 0 14px 40px rgba(79, 62, 38, 0.08), 0 2px 8px rgba(79, 62, 38, 0.04);
-
+  min-height: 100vh;
   width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  background-color: var(--rp-page-bg);
-  background-size: cover;
-  background-position: center top;
-  background-repeat: no-repeat;
+  color: #2f3a36;
+  background:
+    radial-gradient(circle at 8% 6%, rgba(201, 220, 210, 0.76), transparent 31%),
+    radial-gradient(circle at 92% 0%, rgba(236, 221, 200, 0.72), transparent 30%),
+    linear-gradient(135deg, #f5f6f0 0%, #edf2ed 54%, #f4efe5 100%);
   background-attachment: fixed;
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
-  color: var(--rp-ink);
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.page {
-  width: min(1180px, calc(100% - 48px));
-  height: 100%;
-  box-sizing: border-box;
-  margin: 0 auto;
-  padding: 28px 0 24px;
+.renmin-detail-topbar {
   display: flex;
-  flex-direction: column;
-}
-
-/* ===== 顶部标题区 ===== */
-.article-header {
-  position: relative;
-  flex-shrink: 0;
-  padding: 0 4px 18px;
-  border-bottom: 1px solid rgba(83, 70, 51, 0.65);
-}
-
-.header-top {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  min-height: 24px;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 54px;
+  padding: 10px 24px;
+  border-bottom: 1px solid rgba(74, 124, 116, 0.13);
+  background: rgba(248, 248, 243, 0.8);
+  backdrop-filter: blur(14px);
 }
 
-.back-link,
-.archive-btn {
+.detail-top-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  box-sizing: border-box;
-  padding: 5px 10px;
-  border: 1px solid rgba(64, 54, 38, 0.62);
-  border-radius: 3px;
-  background: rgba(251, 248, 239, 0.94);
-  color: var(--rp-ink-dark);
-  box-shadow: 0 1px 3px rgba(53, 42, 26, 0.12);
-  font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.back-link:hover,
-.archive-btn:hover {
-  background: #fffdf7;
-  border-color: var(--rp-gold);
-  box-shadow: 0 2px 5px rgba(53, 42, 26, 0.16);
-}
-.back-link:focus-visible,
-.archive-btn:focus-visible {
-  outline: 2px solid var(--rp-gold);
-  outline-offset: 2px;
-}
-
-.archive-btn {
+  gap: 6px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid rgba(74, 124, 116, 0.17);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.57);
+  font-family: inherit;
   font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
 }
 
-.article-heading {
-  position: relative;
+.detail-back-btn { color: #53645e; }
+.detail-archive-btn { color: #4a7c74; }
+.detail-top-btn:hover {
+  border-color: rgba(74, 124, 116, 0.32);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.renmin-detail-shell {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding-bottom: 28px;
+}
+
+.renmin-detail-heading {
+  width: min(860px, 100%);
+  margin: 0 auto;
+  padding: 20px 0 16px;
   text-align: center;
-  padding: 14px 120px 0;
 }
 
 .article-title {
   margin: 0;
-  color: var(--rp-ink-dark);
-  font-size: clamp(25px, 2.2vw, 32px);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
+  color: #2f3a36;
+  font-family: 'STZhongsong', 'Songti SC', serif;
+  font-size: clamp(24px, 2.8vw, 31px);
+  font-weight: 700;
+  line-height: 1.42;
+  letter-spacing: 0.025em;
+  text-wrap: balance;
 }
 
 .article-meta {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 8px;
-  color: var(--rp-ink-light);
-  font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  font-size: 12px;
-}
-
-/* 报纸视觉印章 */
-.newspaper-mark {
-  position: absolute;
-  right: 10px;
-  bottom: 18px;
-  width: 60px;
-  height: 40px;
-  display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #bd5d52;
-  color: #bd5d52;
-  font-family: 'Noto Serif SC', 'Songti SC', serif;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  background: rgba(251, 248, 239, 0.55);
-
-  &::after {
-    content: 'RENMIN RIBAO';
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    color: #a69b88;
-    font-family: Arial, sans-serif;
-    font-size: 6px;
-    letter-spacing: 0.12em;
-  }
+  gap: 7px 14px;
+  margin-top: 10px;
+  color: #7a8882;
+  font-size: 11px;
 }
 
-/* ===== 主体两栏 ===== */
-.article-layout {
+.renmin-detail-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 270px;
-  grid-template-rows: minmax(0, 1fr);
-  gap: 18px;
-  align-items: stretch;
-  flex: 1;
-  min-height: 0;
-  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  gap: 16px;
+  align-items: start;
 }
 
-/* ===== 正文纸张 ===== */
 .article-paper {
-  position: relative;
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  min-height: 0;
   overflow: hidden;
-  background: rgba(251, 248, 239, 0.985);
-  border: 1px solid rgba(121, 101, 70, 0.14);
-  border-radius: 3px;
-  box-shadow: var(--rp-shadow);
+  border: 1px solid rgba(74, 124, 116, 0.13);
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.92);
+  box-shadow: 0 14px 38px rgba(56, 76, 68, 0.085);
 }
 
 .article-content {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 38px 48px 32px;
-  color: var(--rp-ink);
+  padding: 29px clamp(23px, 4vw, 43px) 20px;
+  color: #47554f;
   font-family: 'LXGW WenKai', '霞鹜文楷', 'STKaiti', 'KaiTi', serif;
-  font-size: 18px;
-  line-height: 2.08;
-  letter-spacing: 0.025em;
+  font-size: 16.5px;
+  line-height: 1.95;
+  letter-spacing: 0.01em;
 }
 
 .article-content :deep(p) {
-  margin: 0 0 1.45em;
+  margin: 0 0 1.05em;
   text-align: justify;
-  text-indent: 2em;
+  word-break: break-word;
 }
 
-/* 语义高亮：低饱和报纸划线（非荧光色块） */
-.article-content :deep(span[class^='highlight-']) {
-  border-radius: 3px;
-  padding: 1px 4px;
+.article-content :deep(blockquote) {
+  margin: 18px 0 12px;
+  padding: 13px 16px;
+  color: #3e5e57;
+  border-left: 3px solid #6f9b92;
+  border-radius: 0 10px 10px 0;
+  background: rgba(74, 124, 116, 0.08);
+  font-family: 'STZhongsong', 'Songti SC', serif;
+  line-height: 1.78;
 }
-.article-content :deep(.highlight-point) { background: #eee4a5; }
-.article-content :deep(.highlight-issue) { background: #efd0a8; }
-.article-content :deep(.highlight-evidence) { background: #bddde7; }
-.article-content :deep(.highlight-reason) { background: #e9bfd0; }
-.article-content :deep(.highlight-meaning) { background: #d9c6e5; }
-.article-content :deep(.highlight-quote) { background: #c8e3b9; }
-/* 加粗/下划线标记 */
+
+.article-content :deep(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.article-content :deep(span[class^='highlight-']) {
+  padding: 1px 3px;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.article-content :deep(.highlight-point) {
+  background: rgba(211, 191, 88, 0.22);
+  border-bottom: 1px solid rgba(183, 158, 48, 0.46);
+}
+
+.article-content :deep(.highlight-issue) {
+  background: rgba(214, 168, 108, 0.2);
+  border-bottom: 1px solid rgba(190, 132, 64, 0.42);
+}
+
+.article-content :deep(.highlight-evidence) {
+  background: rgba(118, 180, 196, 0.2);
+  border-bottom: 1px solid rgba(78, 146, 165, 0.45);
+}
+
+.article-content :deep(.highlight-reason) {
+  background: rgba(214, 151, 180, 0.2);
+  border-bottom: 1px solid rgba(184, 102, 140, 0.4);
+}
+
+.article-content :deep(.highlight-meaning) {
+  background: rgba(183, 154, 202, 0.2);
+  border-bottom: 1px solid rgba(143, 111, 167, 0.42);
+}
+
+.article-content :deep(.highlight-quote) {
+  background: rgba(143, 194, 124, 0.22);
+  border-bottom: 1px solid rgba(100, 154, 81, 0.42);
+}
+
 .article-content :deep(.marker-bold) { font-weight: 700; }
 .article-content :deep(.marker-underline) { text-decoration: underline; }
 .article-content :deep(.marker-wavy) {
@@ -564,130 +606,359 @@ export default {
   padding-bottom: 5px;
 }
 
-/* ===== 正文底部 ===== */
 .article-footer {
-  flex-shrink: 0;
-  padding: 18px 48px 28px;
-  border-top: 1px solid var(--rp-line);
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  color: var(--rp-ink-light);
-  font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  font-size: 12px;
-
-  a {
-    color: var(--rp-gold);
-    text-decoration: none;
-  }
-  a:hover { color: var(--rp-ink-dark); }
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 clamp(23px, 4vw, 43px);
+  padding: 14px 0 17px;
+  color: #91a09a;
+  border-top: 1px solid rgba(74, 124, 116, 0.11);
+  font-size: 10px;
 }
 
-/* ===== 侧栏 ===== */
-.sidebar {
-  min-height: 0;
-  overflow-y: auto;
-  background: rgba(245, 240, 229, 0.985);
-  border: 1px solid rgba(121, 101, 70, 0.14);
-  border-radius: 3px;
-  box-shadow: var(--rp-shadow);
+.article-footer a {
+  color: #4a7c74;
+  font-weight: 700;
+  text-decoration: none;
 }
 
-.sidebar-section {
-  padding: 22px 20px;
+.article-footer a:hover { color: #315f58; }
+
+.renmin-sidebar {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(74, 124, 116, 0.14);
+  border-radius: 16px;
+  background: rgba(252, 251, 246, 0.9);
+  box-shadow: 0 14px 36px rgba(56, 76, 68, 0.08);
+  backdrop-filter: blur(12px);
 }
-.sidebar-section + .sidebar-section {
-  border-top: 1px solid var(--rp-line);
+
+.sidebar-head {
+  padding: 16px 16px 14px;
+  border-bottom: 1px solid rgba(74, 124, 116, 0.11);
+}
+
+.sidebar-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  color: #33443f;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.section-icon { color: #4a7c74; font-family: sans-serif; font-size: 15px; }
+
+.notes-total {
+  color: #8b9892;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.notes-total strong { color: #3d685f; font-size: 12px; }
+
+.tag-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.tag-filter-btn {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 16px;
-  color: #4c453a;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-}
-.section-title .icon { color: var(--rp-gold); font-family: sans-serif; font-size: 16px; }
-
-/* 图例胶囊 */
-.legend { display: flex; flex-wrap: wrap; gap: 7px; }
-.legend-pill {
-  font-size: 12px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(150, 132, 95, 0.16);
-}
-
-/* 添加批注按钮 */
-.annotation-button {
-  width: 100%;
-  height: 40px;
-  margin-top: 18px;
-  border: 1px solid #cfc4ae;
-  border-radius: 3px;
-  background: transparent;
-  color: #756a59;
+  gap: 6px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 5px 8px;
+  color: #65736d;
+  border: 1px solid rgba(74, 124, 116, 0.11);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.5);
+  font-family: inherit;
+  font-size: 10.5px;
+  text-align: left;
   cursor: pointer;
-  font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
-  font-size: 13px;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
-.annotation-button:hover { background: var(--rp-paper-deep); border-color: #b9a98d; }
 
-/* 批注条目 */
-.annot-item { padding: 13px 0; border-bottom: 1px dashed rgba(216, 206, 188, 0.8); }
-.annot-item:last-child { border-bottom: none; }
-.annot-item-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.annot-tag { font-size: 12px; padding: 3px 10px; border-radius: 999px; }
-.annot-ops i { font-size: 14px; color: #9aa3b2; cursor: pointer; margin-left: 8px; }
-.annot-ops i:hover { color: var(--rp-gold); }
-.annot-content { font-size: 13px; line-height: 1.7; color: #333; }
+.tag-filter-btn:hover { border-color: rgba(74, 124, 116, 0.24); }
 
-/* 弹窗标签胶囊 */
-.tag-pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.tag-filter-btn.is-active {
+  color: #315f58;
+  border-color: rgba(74, 124, 116, 0.36);
+  background: rgba(74, 124, 116, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(74, 124, 116, 0.08);
+}
 
-/* ===== 浮动标记工具栏 ===== */
+.tag-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.tag-filter-btn span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-filter-btn em {
+  margin-left: auto;
+  color: #9aa6a1;
+  font-size: 10px;
+  font-style: normal;
+}
+
+.annotation-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 11px;
+  color: #fff;
+  border: 0;
+  border-radius: 10px;
+  background: #4a7c74;
+  box-shadow: 0 6px 15px rgba(58, 103, 95, 0.16);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.annotation-button:hover { background: #3f6d66; }
+.annotation-button .plus { font-size: 14px; line-height: 1; }
+
+.notes-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px 0;
+  color: #7d8a84;
+  font-size: 10px;
+}
+
+.notes-status strong { color: #456e66; font-size: 10.5px; }
+
+.annotation-list {
+  display: grid;
+  gap: 9px;
+  padding: 10px 14px 15px;
+}
+
+.annot-card {
+  padding: 12px 12px 13px;
+  border: 1px solid rgba(74, 124, 116, 0.11);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.annot-card:hover { border-color: rgba(74, 124, 116, 0.22); }
+.annot-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.annot-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.annot-ops { display: inline-flex; align-items: center; gap: 1px; }
+.annot-op {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: #a0ada7;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.annot-op:hover { color: #4a7c74; background: rgba(74, 124, 116, 0.08); }
+.annot-op:disabled { opacity: 0.35; cursor: not-allowed; }
+.annot-op-danger:hover { color: #b35e52; background: rgba(179, 94, 82, 0.08); }
+
+.annot-content {
+  color: #52615b;
+  font-size: 11.8px;
+  line-height: 1.68;
+  word-break: break-word;
+}
+
+.annotation-list :deep(.el-empty) {
+  padding: 16px 0 10px;
+}
+
+.tag-pill {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
 .mark-toolbar {
   position: fixed;
   transform: translate(-50%, -130%);
   display: flex;
   align-items: center;
   gap: 4px;
-  background: #fff;
-  border: 1px solid var(--rp-line);
-  border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
   padding: 6px 8px;
+  border: 1px solid rgba(74, 124, 116, 0.2);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 30px rgba(45, 78, 70, 0.16);
   z-index: 1000;
 }
-.tb-btn { border: none; background: transparent; cursor: pointer; font-size: 14px; padding: 4px 8px; border-radius: 4px; color: #333; }
-.tb-btn:hover { background: var(--rp-paper-deep); }
-.tb-color { width: 16px; height: 16px; border-radius: 3px; cursor: pointer; display: inline-block; border: 1px solid rgba(0, 0, 0, 0.08); }
-.tb-clear { color: #b91c1c; font-size: 12px; }
 
-/* ===== 移动端适配 ===== */
-@media (max-width: 900px) {
-  .renmin-article-page { height: auto; min-height: 100vh; overflow: visible; }
-  .page { width: min(100% - 24px, 760px); height: auto; display: block; padding-top: 18px; }
-  .article-layout { grid-template-columns: 1fr; grid-template-rows: auto; flex: none; align-items: start; }
-  .article-paper { overflow: visible; }
-  .article-content { flex: none; overflow: visible; }
-  .sidebar { min-height: 0; overflow: visible; }
-  .article-heading { padding-left: 50px; padding-right: 50px; }
-  .newspaper-mark { display: none; }
+.tb-btn {
+  padding: 4px 8px;
+  color: #52625c;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 14px;
+  cursor: pointer;
 }
 
-@media (max-width: 600px) {
-  .renmin-article-page { background-attachment: scroll; }
-  .page { width: calc(100% - 14px); padding-bottom: 30px; }
-  .article-title { font-size: 22px; letter-spacing: 0.04em; }
-  .article-heading { padding-left: 8px; padding-right: 8px; }
-  .article-content { padding: 28px 20px 40px; font-size: 15px; line-height: 2; }
-  .article-footer { padding-left: 20px; padding-right: 20px; }
-  .article-content :deep(p) { text-align: left; }
-  .sidebar-section { padding: 18px; }
+.tb-btn:hover { background: rgba(74, 124, 116, 0.09); }
+.tb-wavy { text-decoration: underline wavy #e53935; }
+
+.tb-color {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.tb-clear { color: #b35e52; font-size: 12px; }
+
+@media (min-width: 901px) {
+  .renmin-article-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .renmin-detail-topbar { flex: 0 0 auto; }
+
+  .renmin-detail-shell {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    box-sizing: border-box;
+  }
+
+  .renmin-detail-heading { flex: 0 0 auto; }
+
+  .renmin-detail-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .article-paper {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .article-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(74, 124, 116, 0.34) transparent;
+  }
+
+  .article-content::-webkit-scrollbar { width: 8px; }
+  .article-content::-webkit-scrollbar-track { background: transparent; }
+  .article-content::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: rgba(74, 124, 116, 0.3);
+    background-clip: padding-box;
+  }
+  .article-content::-webkit-scrollbar-thumb:hover {
+    background: rgba(74, 124, 116, 0.48);
+    background-clip: padding-box;
+  }
+
+  .article-footer { flex: 0 0 auto; }
+
+  .renmin-sidebar {
+    align-self: start;
+    max-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(74, 124, 116, 0.28) transparent;
+  }
+}
+
+@media (max-width: 900px) {
+  .renmin-detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .renmin-sidebar { overflow: visible; }
+}
+
+@media (max-width: 720px) {
+  .renmin-detail-topbar { padding: 10px 18px; }
+  .renmin-detail-shell { width: calc(100% - 36px); }
+}
+
+@media (max-width: 540px) {
+  .renmin-detail-topbar { padding: 10px 16px; }
+  .detail-top-btn { padding: 6px 8px; font-size: 11px; }
+  .renmin-detail-shell { width: calc(100% - 32px); padding-bottom: 20px; }
+  .renmin-detail-heading { padding: 16px 0 14px; }
+  .article-title { font-size: 22px; }
+  .article-meta { gap: 5px 10px; font-size: 10px; }
+  .renmin-detail-layout { gap: 12px; }
+  .article-content {
+    padding: 22px 17px 18px;
+    font-size: 15px;
+    line-height: 1.9;
+  }
+  .article-content :deep(p) { margin-bottom: 0.95em; text-align: left; }
+  .article-content :deep(blockquote) { padding: 11px 13px; }
+  .article-footer { margin: 0 17px; padding: 12px 0 15px; align-items: flex-start; flex-direction: column; gap: 6px; }
+  .sidebar-head { padding: 15px 14px 13px; }
+  .notes-status { padding: 10px 14px 0; }
+  .annotation-list { padding: 10px 12px 13px; }
 }
 </style>

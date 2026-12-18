@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.study.xingce.mapper.XingceSpecialMapper">
+
+    <resultMap type="XingceSpecialTopic" id="XingceSpecialTopicResult">
+        <result property="id"                column="id"                 />
+        <result property="moduleKey"         column="module_key"         />
+        <result property="moduleName"        column="module_name"        />
+        <result property="moduleShort"       column="module_short"       />
+        <result property="moduleDescription" column="module_description" />
+        <result property="accent"            column="accent"             />
+        <result property="tint"              column="tint"               />
+        <result property="icon"              column="icon"               />
+        <result property="moduleSort"        column="module_sort"        />
+        <result property="name"              column="name"               />
+        <result property="description"       column="description"        />
+        <result property="tags"              column="tags"               />
+        <result property="sort"              column="sort"               />
+        <result property="questionCount"     column="question_count"     />
+    </resultMap>
+
+    <resultMap type="XingceSpecialQuestion" id="XingceSpecialQuestionResult">
+        <result property="id"              column="id"               />
+        <result property="topicId"         column="topic_id"         />
+        <result property="topicName"       column="topic_name"       />
+        <result property="moduleKey"       column="module_key"       />
+        <result property="year"            column="year"             />
+        <result property="region"          column="region"           />
+        <result property="paperTitle"      column="paper_title"      />
+        <result property="qid"             column="qid"              />
+        <result property="questionNo"      column="question_no"      />
+        <result property="questionKind"    column="question_kind"    />
+        <result property="stem"            column="stem"             />
+        <result property="options"         column="options"          />
+        <result property="answer"          column="answer"           />
+        <result property="explanation"     column="explanation"      />
+        <result property="materialId"      column="material_id"      />
+        <result property="materialTitle"   column="material_title"   />
+        <result property="materialContent" column="material_content" />
+        <result property="sourceFile"      column="source_file"      />
+    </resultMap>
+
+    <sql id="specialTopicColumns">
+        t.id,
+        t.module_key,
+        t.module_name,
+        t.module_short,
+        t.module_description,
+        t.accent,
+        t.tint,
+        t.icon,
+        t.module_sort,
+        t.name,
+        t.description,
+        t.tags,
+        t.sort,
+        (select count(*) from blog_xingce_special_question q where q.topic_id = t.id) as question_count
+    </sql>
+
+    <select id="selectSpecialTopicList" resultMap="XingceSpecialTopicResult">
+        select <include refid="specialTopicColumns"/>
+        from blog_xingce_special_topic t
+        order by t.module_sort asc, t.sort asc, t.id asc
+    </select>
+
+    <select id="selectSpecialTopicById" parameterType="String" resultMap="XingceSpecialTopicResult">
+        select <include refid="specialTopicColumns"/>
+        from blog_xingce_special_topic t
+        where t.id = #{id}
+    </select>
+
+    <sql id="specialQuestionColumns">
+        q.id,
+        q.topic_id,
+        q.topic_name,
+        q.module_key,
+        q.year,
+        q.region,
+        q.paper_title,
+        q.qid,
+        q.question_no,
+        q.question_kind,
+        q.stem,
+        q.options,
+        q.answer,
+        q.explanation,
+        q.material_id,
+        m.title as material_title,
+        m.content as material_content,
+        q.source_file
+    </sql>
+
+    <sql id="specialQuestionKeywordWhere">
+        and (
+            q.stem like concat('%', #{keyword}, '%')
+            or q.explanation like concat('%', #{keyword}, '%')
+            or q.paper_title like concat('%', #{keyword}, '%')
+            or q.region like concat('%', #{keyword}, '%')
+            or q.qid like concat('%', #{keyword}, '%')
+            or q.topic_name like concat('%', #{keyword}, '%')
+        )
+    </sql>
+
+    <select id="selectSpecialQuestionList" resultMap="XingceSpecialQuestionResult">
+        select <include refid="specialQuestionColumns"/>
+        from blog_xingce_special_question q
+        left join blog_xingce_special_material m on m.id = q.material_id
+        <where>
+            <if test="topicId != null and topicId != ''">and q.topic_id = #{topicId}</if>
+            <if test="year != null and year != ''">and q.year = #{year}</if>
+            <if test="region != null and region != ''">and q.region = #{region}</if>
+            <if test="keyword != null and keyword != ''"><include refid="specialQuestionKeywordWhere"/></if>
+        </where>
+        order by q.year desc, q.paper_title asc, q.question_no asc, q.id asc
+    </select>
+
+    <select id="selectSpecialYearsByTopic" resultType="String">
+        select distinct year
+        from blog_xingce_special_question
+        where topic_id = #{topicId} and year is not null and year != ''
+        order by year desc
+    </select>
+
+    <select id="selectSpecialRegionsByTopic" resultType="String">
+        select distinct region
+        from blog_xingce_special_question
+        where topic_id = #{topicId} and region is not null and region != ''
+        order by region asc
+    </select>
+
+    <select id="selectSpecialSearchMatches" resultMap="XingceSpecialQuestionResult">
+        select q.id,
+               q.topic_id,
+               q.topic_name,
+               q.module_key,
+               q.year,
+               q.region,
+               q.paper_title,
+               q.qid,
+               q.question_no,
+               q.question_kind,
+               q.stem,
+               q.source_file
+        from blog_xingce_special_question q
+        join (
+            select topic_id, min(id) as id
+            from blog_xingce_special_question q2
+            where 1 = 1
+            <choose>
+                <when test="keyword != null and keyword != ''">
+                    and (
+                        q2.stem like concat('%', #{keyword}, '%')
+                        or q2.explanation like concat('%', #{keyword}, '%')
+                        or q2.paper_title like concat('%', #{keyword}, '%')
+                        or q2.region like concat('%', #{keyword}, '%')
+                        or q2.qid like concat('%', #{keyword}, '%')
+                        or q2.topic_name like concat('%', #{keyword}, '%')
+                    )
+                </when>
+                <otherwise>and 1 = 0</otherwise>
+            </choose>
+            group by topic_id
+        ) hit on hit.id = q.id
+        order by q.module_key asc, q.topic_id asc
+        limit #{limit}
+    </select>
+
+    <select id="countSpecialPapers" resultType="int">
+        select count(distinct paper_title) from blog_xingce_special_question where paper_title is not null and paper_title != ''
+    </select>
+
+    <select id="countSpecialQuestions" resultType="int">
+        select count(*) from blog_xingce_special_question
+    </select>
+
+    <select id="selectSpecialYears" resultType="String">
+        select distinct year from blog_xingce_special_question where year is not null and year != '' order by year asc
+    </select>
+
+</mapper>

@@ -111,9 +111,9 @@
       </nav>
 
       <div class="bw-sidebar-footer">
-        <button type="button" class="bw-home-link" @click="goBlogHome">
+        <button type="button" class="bw-home-link" aria-label="返回工作台" @click="goWorkbenchHome">
           <i class="el-icon-back"></i>
-          返回博客首页
+          返回工作台
         </button>
       </div>
     </aside>
@@ -305,9 +305,6 @@ export default {
     },
     goWorkbenchHome() {
       this.$router.push({ name: 'WorkbenchHome' })
-    },
-    goBlogHome() {
-      this.$router.push('/blog/home')
     },
     async loadFolders() {
       if (!this.loggedIn) return
